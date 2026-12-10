@@ -65,3 +65,59 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí, registrar el repo en GVSDealer como marketplace
 - Answer: ok
 - Answered: 2026-12-10
+
+## Q-8
+- Refs: MK1
+- Status: open
+- Asked: 2026-12-10
+- Question: ¿Tiene el marketplace su propio docs/marca.md que remite al del Portal?
+- Recommendation: Sí: docs/marca.md propio que declara canónica la hoja del Portal y solo añade lo del marketplace, como ade, terminal y shared-dealer
+
+## Q-9
+- Refs: MK1
+- Status: open
+- Asked: 2026-12-10
+- Question: ¿Cómo llegan los estilos del Portal: (a) copia con sello y check de deriva, (b) CSS cargado desde la web del Portal, (c) paquete npm publicado por el Portal?
+- Recommendation: a: copia de los tokens (base.css, tokens.json) y el logo, con el commit del Portal apuntado y un check que avisa si el Portal cambió; fuentes con los mismos paquetes @fontsource
+
+## Q-10
+- Refs: MK1
+- Status: open
+- Asked: 2026-12-10
+- Question: ¿Con qué stack se hace la página?
+- Recommendation: Mismo stack que el Portal: Vite + React + TypeScript, con su test de reglas de marca adaptado
+
+## Q-11
+- Refs: MK1
+- Status: open
+- Asked: 2026-12-10
+- Question: ¿Dónde se publica la página?
+- Recommendation: GitHub Pages de este repo, enlazado desde el Portal
+
+## Q-12
+- Refs: MK1
+- Status: open
+- Asked: 2026-12-10
+- Question: ¿En qué idiomas?
+- Recommendation: Los mismos idiomas que el Portal, con su mismo sistema i18n
+
+## Q-13
+- Refs: MK1
+- Status: open
+- Asked: 2026-12-10
+- Question: ¿Qué formato y ubicación tiene el manifiesto de producto?
+- Recommendation: galivelop-product.json en la raíz del repo de producto, leído en el tag de la última release: id, nombre, descripción por idioma, icono, licencia, web y, por plataforma, patrón del asset, tipo de instalación (appimage, deb, nsis, script, plugin) e instrucciones
+
+## Q-14
+- Refs: MK1
+- Status: open
+- Asked: 2026-12-10
+- Question: ¿Cómo y cuándo se regenera el catálogo?
+- Recommendation: Action con cron diario y lanzamiento manual que regenera catálogo y página; el marketplace se suscribe por GVSDealer a los anuncios de versión de los productos
+
+## Q-15
+- Refs: MK1
+- Status: open
+- Asked: 2026-12-10
+- Question: ¿Cómo consiguen los productos su manifiesto?
+- Recommendation: Sí: una Petición por GVSDealer a cada repo de producto para que añada su manifiesto
