@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/installer-inventory`, sale de `version/0.1.0` |
-| **Fase / tarea** | Definir el marketplace: inventario de instaladores de los repos hermanos en curso. Presupuesto de compactaciones: 0 |
-| **Último punto estable** | Fusión del PR #1 en `version/0.1.0`: workflow v0.10.2, MIT y README |
-| **Siguiente paso** | Crear una rama desde `version/0.1.0` e inventariar los instaladores de los repos hermanos de `Desarrollos/`; después decidir formato y distribución |
+| **Fase / tarea** | Definir el marketplace: inventario hecho (`docs/research/installers.md`); falta decidir formato y distribución. Presupuesto de compactaciones: 0 |
+| **Último punto estable** | Inventario de instaladores e integración GVSDealer activada |
+| **Siguiente paso** | Sesión de diseño (grilling, Opus high): qué es el marketplace, formato del catálogo y distribución |
 | **Check** | `python3 .claude/gw/scripts/ci-local.py --validate`: verde (aún no hay código ni tests propios: deuda hasta que exista) |
 
 ## Para la próxima publicación
