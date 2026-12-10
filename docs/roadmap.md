@@ -1,0 +1,60 @@
+# Roadmap
+
+Todo lo anterior a la `1.0.0` es **beta**: la página lo dice y el formato del manifiesto todavía puede cambiar. La
+`1.0.0` cierra la beta. Diseño y decisiones: `docs/design/marketplace.md`.
+
+Estado de cada fila: `pendiente`, `en curso` o `hecho (fecha)`; lo marca `python3 .claude/gw/scripts/roadmap.py done <id>`.
+
+## `0.1.0` Beta: catálogo y página
+
+| Id | Tarea | Estado |
+|---|---|---|
+| MK1 | Diseño: decisiones, glosario, ADR 0001, roadmap. | en curso |
+| MK2 | Esqueleto Vite + React + TS como el Portal; `npm run check` (tipos, tests, build) en el check y en el CI. | pendiente |
+| MK3 | Esquema del manifiesto, `products.json` y manifiestos de ejemplo para los tests. | pendiente |
+| MK4 | Generador de `catalog.json`: última release estable, manifiesto en su tag, descargas por patrón, `SHA256SUMS`, última entrada buena y avisos. | pendiente |
+| MK5 | Marca: `docs/marca.md` que remite al Portal; copia de tokens, logo y fuentes con el commit del Portal apuntado; check de deriva. | pendiente |
+| MK6 | Página: portada, detalle, detección de plataforma, i18n como el Portal, distintivo «Beta». | pendiente |
+| MK7 | Action de Pages: cron diario y lanzamiento manual; avisos visibles. | pendiente |
+| MK8 | GVSDealer: Petición de manifiesto a cada producto, suscripción a sus anuncios, Petición al Portal para enlazar. | pendiente |
+
+## `0.2.0` Beta: todos los productos
+
+| Id | Tarea | Estado |
+|---|---|---|
+| MK9 | Seguimiento de las Peticiones de MK8 hasta que cada producto público con release tenga manifiesto. | pendiente |
+| MK10 | SEO y vista previa de enlaces de la página (skill `gw-seo`). | pendiente |
+| MK11 | Guía para autores de productos: cómo escribir el manifiesto y publicar descargas y `SHA256SUMS`. | pendiente |
+
+## `0.3.0` Beta: cliente en Linux
+
+| Id | Tarea | Estado |
+|---|---|---|
+| MK12 | Cliente de línea de órdenes que lee `catalog.json`: listar, instalar, actualizar y quitar; comprueba la sha256. Tipos `appimage` y `script`. | pendiente |
+| MK13 | Tipos `deb` y `plugin` en el cliente. Prueba en la Steam Deck (pendiente de máquina). | pendiente |
+
+## `0.4.0` Beta: cliente en Windows
+
+| Id | Tarea | Estado |
+|---|---|---|
+| MK14 | Tipo `nsis` y el cliente en Windows x64. Prueba en una máquina Windows (pendiente de máquina). | pendiente |
+
+## `0.5.0` Beta: app de escritorio
+
+| Id | Tarea | Estado |
+|---|---|---|
+| MK15 | App de escritorio del cliente con la marca del Portal, empaquetada como los demás productos (AppImage, deb, NSIS). | pendiente |
+
+## `0.9.0` Beta: estabilización
+
+| Id | Tarea | Estado |
+|---|---|---|
+| MK16 | Esquema del manifiesto `v1` congelado: desde aquí solo se amplía sin romper. | pendiente |
+| MK17 | `SHA256SUMS` obligatorio para entrar en el catálogo. | pendiente |
+| MK18 | Repaso de errores y documentación de usuario. | pendiente |
+
+## `1.0.0` Fin de la beta
+
+| Id | Tarea | Estado |
+|---|---|---|
+| MK19 | Quitar el distintivo «Beta», publicar la release estable y anunciarla por GVSDealer. | pendiente |

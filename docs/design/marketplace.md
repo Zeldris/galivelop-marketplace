@@ -30,16 +30,6 @@ Decisiones tomadas en la sesión de diseño; las preguntas y respuestas completa
 | 22 | Un producto sin manifiesto no aparece; no hay fichas escritas a mano. | Q-21 |
 | 23 | La v0.1.0 tiene esquema, `products.json`, generador de `catalog.json`, página, Action de Pages, `docs/marca.md` y las Peticiones a los productos. El cliente que instala, en una versión posterior. | Q-22 |
 
-## Tareas de la v0.1.0 (propuesta)
+## Tareas
 
-Cada una sale de `version/0.1.0` en su rama y vuelve por PR.
-
-| Id | Tarea | Depende de |
-|---|---|---|
-| MK2 | Esqueleto Vite + React + TS como el Portal, `npm run check` (tipos, tests, build) en el check del proyecto y en el CI. | — |
-| MK3 | Esquema del manifiesto (`schema/galivelop-product.schema.json`), `products.json` y manifiestos de ejemplo para los tests. | MK2 |
-| MK4 | Generador de `catalog.json`: lista de repos, última release estable, manifiesto en su tag, assets por patrón, `SHA256SUMS`, última entrada buena y avisos. Tests con respuestas de la API grabadas. | MK3 |
-| MK5 | Marca: `docs/marca.md` que remite al Portal; copia de tokens, logo y fuentes con el commit del Portal apuntado; check de deriva. | MK2 |
-| MK6 | Página: portada, detalle, detección de plataforma, i18n como el Portal, test de reglas de marca adaptado. | MK4, MK5 |
-| MK7 | Action de Pages: cron diario y lanzamiento manual, build del catálogo y la página, avisos visibles. | MK6 |
-| MK8 | Por GVSDealer: Petición de manifiesto a cada producto, suscripción a sus anuncios y Petición al Portal para enlazar el marketplace. | MK3 |
+Las tareas y versiones hasta la `1.0.0` (fin de la beta) están en `docs/roadmap.md`.
