@@ -8,15 +8,15 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `chore/gw-install` |
-| **Fase / tarea** | Instalación de Galivelop-workflow v0.10.2 |
-| **Último punto estable** | El commit de instalación del workflow en esta rama |
-| **Siguiente paso** | Crear `version/0.1.0`, fusionar en ella `chore/gw-install` por PR y definir el marketplace: inventariar los instaladores de los repos hermanos de `Desarrollos/` y decidir formato y distribución |
+| **Rama** | `version/0.1.0`; el trabajo nuevo sale de ella en su propia rama |
+| **Fase / tarea** | Workflow instalado (PR #1). Siguiente tarea: definir el marketplace |
+| **Último punto estable** | Fusión del PR #1 en `version/0.1.0`: workflow v0.10.2, MIT y README |
+| **Siguiente paso** | Crear una rama desde `version/0.1.0` e inventariar los instaladores de los repos hermanos de `Desarrollos/`; después decidir formato y distribución |
 | **Check** | `python3 .claude/gw/scripts/ci-local.py --validate`: verde (aún no hay código ni tests propios: deuda hasta que exista) |
 
 ## Para la próxima publicación
 
-La instalación del workflow: PR a `version/0.1.0` y, después, PR de `version/0.1.0` a `main`.
+PR de `version/0.1.0` a `main` con la instalación del workflow, tras las tres fases de «Antes de ir a `main`».
 
 ## Hecho (5 últimas)
 
