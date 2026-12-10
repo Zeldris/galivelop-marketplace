@@ -140,49 +140,70 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-16
 - Refs: MK1
-- Status: open
+- Status: answered
 - Asked: 2026-12-10
 - Question: ¿Qué archivos tiene el catálogo y qué publica?
 - Recommendation: products.json en este repo con la lista de repos (owner/nombre); el build genera catalog.json, publicado en Pages junto a la página, con cada manifiesto resuelto: versión, fecha, URL y tamaño de cada asset y su sha256 si lo hay
+- Answer: ok
+- Answered: 2026-12-11
 
 ## Q-17
 - Refs: MK1
-- Status: open
+- Status: answered
 - Asked: 2026-12-10
 - Question: ¿Qué pasa con un manifiesto inválido o una release incompleta?
 - Recommendation: El esquema JSON del manifiesto vive en este repo; un manifiesto inválido o una release sin el asset esperado no rompe el build: se mantiene la última entrada buena y la Action deja un aviso visible
+- Answer: ok
+- Answered: 2026-12-11
 
 ## Q-18
 - Refs: MK1
-- Status: open
+- Status: answered
 - Asked: 2026-12-10
 - Question: ¿Se muestran y exigen sumas sha256?
 - Recommendation: La sha256 se muestra cuando el producto publica SHA256SUMS; recomendada en el esquema, no obligatoria
+- Answer: ok
+- Answered: 2026-12-11
 
 ## Q-19
 - Refs: MK1
-- Status: open
+- Status: answered
 - Asked: 2026-12-10
 - Question: ¿Cómo se estructura la página?
 - Recommendation: Una portada con una tarjeta por producto y una página de detalle por producto; el botón de descarga principal es el de la plataforma que se detecta, con las demás debajo
+- Answer: ok
+- Answered: 2026-12-11
 
 ## Q-20
 - Refs: MK1
-- Status: open
+- Status: answered
 - Asked: 2026-12-10
 - Question: ¿Qué versiones se muestran?
 - Recommendation: Solo la última release estable; las prereleases (a, b, rc) no se muestran
+- Answer: ok
+- Answered: 2026-12-11
 
 ## Q-21
 - Refs: MK1
-- Status: open
+- Status: answered
 - Asked: 2026-12-10
 - Question: ¿Qué pasa con un producto que aún no tiene manifiesto?
 - Recommendation: Un producto sin manifiesto no aparece; no hay fichas escritas a mano
+- Answer: ok
+- Answered: 2026-12-11
 
 ## Q-22
 - Refs: MK1
-- Status: open
+- Status: answered
 - Asked: 2026-12-10
 - Question: ¿Qué entra en la versión 0.1.0?
 - Recommendation: v0.1.0: esquema del manifiesto, products.json, generador de catalog.json, página, Action de Pages, marca.md y las Peticiones a los productos; el cliente que instala, en una versión posterior
+- Answer: ok
+- Answered: 2026-12-11
+
+## Q-23
+- Refs: MK1
+- Status: open
+- Asked: 2026-12-11
+- Question: ¿En qué lenguaje se escribe el generador de catalog.json?
+- Recommendation: TypeScript con Node, el mismo toolchain que la página: un solo check (npm run check) y los tipos del catálogo compartidos entre generador y página

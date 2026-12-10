@@ -27,4 +27,15 @@ mantiene al día (skill `domain-modeling`). El flujo nunca sobrescribe este arch
 
 ## Términos del proyecto
 
-<!-- **Término**: definición, y dónde vive en el código. -->
+- **Producto**: algo de Galivelop que una persona puede descargar e instalar, publicado desde su propio repo público.
+  _Evitar_: app, proyecto, paquete.
+- **Manifiesto**: la ficha que un producto publica sobre sí mismo (qué es y qué se descarga en cada plataforma), en su
+  propio repo. _Evitar_: ficha, metadatos.
+- **Lista de productos**: los repos cuyo manifiesto recoge el marketplace; es lo único que el marketplace decide.
+- **Catálogo**: el resultado de recoger los manifiestos de la lista de productos, con su versión y sus descargas
+  resueltas; lo leen la página y el futuro cliente. _Evitar_: índice, tienda.
+- **Entrada**: lo que el catálogo dice de un producto.
+- **Descarga**: lo que se baja para una plataforma concreta de una versión de un producto. _Evitar_: asset (en
+  textos para personas), binario.
+- **Tipo de instalación**: cómo se instala una descarga: `appimage`, `deb`, `nsis`, `script` o `plugin`.
+- **Plataforma**: sistema y arquitectura donde se instala una descarga: Linux x86_64 o Windows x64.

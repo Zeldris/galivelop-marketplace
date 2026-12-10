@@ -11,7 +11,7 @@
 | **Rama** | `claude/installer-inventory`, sale de `version/0.1.0` |
 | **Fase / tarea** | Definir el marketplace: inventario hecho (`docs/research/installers.md`); falta decidir formato y distribución. Presupuesto de compactaciones: 0 |
 | **Último punto estable** | Inventario de instaladores e integración GVSDealer activada |
-| **Siguiente paso** | Diseño MK1, ronda 3 de grilling: Q-16 a Q-22 en `docs/questions.md`, esperando respuesta; rondas 1 y 2 decididas en `docs/design/marketplace.md` |
+| **Siguiente paso** | Diseño MK1 casi cerrado: rondas 1-3 en `docs/design/marketplace.md`, glosario y ADR 0001. Esperando Q-23 (lenguaje del generador) y la confirmación de las tareas MK2-MK8; después, abrir MK2 desde `version/0.1.0` |
 | **Check** | `python3 .claude/gw/scripts/ci-local.py --validate`: verde (aún no hay código ni tests propios: deuda hasta que exista) |
 
 ## Para la próxima publicación
