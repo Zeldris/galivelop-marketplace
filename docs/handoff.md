@@ -11,7 +11,7 @@
 | **Rama** | `claude/installer-inventory`, sale de `version/0.1.0` |
 | **Fase / tarea** | Definir el marketplace: inventario hecho (`docs/research/installers.md`); falta decidir formato y distribución. Presupuesto de compactaciones: 0 |
 | **Último punto estable** | Inventario de instaladores e integración GVSDealer activada |
-| **Siguiente paso** | Diseño MK1, ronda 2 de grilling: Q-8 a Q-15 en `docs/questions.md`, esperando respuesta. Marca del Portal: `docs/marca.md` canónica, tokens en `src/estilos/base.css` y `front/tokens.json`, Vite + React + TS, fuentes @fontsource, sin paquete compartido |
+| **Siguiente paso** | Diseño MK1, ronda 3 de grilling: Q-16 a Q-22 en `docs/questions.md`, esperando respuesta; rondas 1 y 2 decididas en `docs/design/marketplace.md` |
 | **Check** | `python3 .claude/gw/scripts/ci-local.py --validate`: verde (aún no hay código ni tests propios: deuda hasta que exista) |
 
 ## Para la próxima publicación

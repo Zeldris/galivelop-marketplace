@@ -68,56 +68,121 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-8
 - Refs: MK1
-- Status: open
+- Status: answered
 - Asked: 2026-12-10
 - Question: ¿Tiene el marketplace su propio docs/marca.md que remite al del Portal?
 - Recommendation: Sí: docs/marca.md propio que declara canónica la hoja del Portal y solo añade lo del marketplace, como ade, terminal y shared-dealer
+- Answer: ok
+- Answered: 2026-12-10
 
 ## Q-9
 - Refs: MK1
-- Status: open
+- Status: answered
 - Asked: 2026-12-10
 - Question: ¿Cómo llegan los estilos del Portal: (a) copia con sello y check de deriva, (b) CSS cargado desde la web del Portal, (c) paquete npm publicado por el Portal?
 - Recommendation: a: copia de los tokens (base.css, tokens.json) y el logo, con el commit del Portal apuntado y un check que avisa si el Portal cambió; fuentes con los mismos paquetes @fontsource
+- Answer: ok
+- Answered: 2026-12-10
 
 ## Q-10
 - Refs: MK1
-- Status: open
+- Status: answered
 - Asked: 2026-12-10
 - Question: ¿Con qué stack se hace la página?
 - Recommendation: Mismo stack que el Portal: Vite + React + TypeScript, con su test de reglas de marca adaptado
+- Answer: ok
+- Answered: 2026-12-10
 
 ## Q-11
 - Refs: MK1
-- Status: open
+- Status: answered
 - Asked: 2026-12-10
 - Question: ¿Dónde se publica la página?
 - Recommendation: GitHub Pages de este repo, enlazado desde el Portal
+- Answer: ok
+- Answered: 2026-12-10
 
 ## Q-12
 - Refs: MK1
-- Status: open
+- Status: answered
 - Asked: 2026-12-10
 - Question: ¿En qué idiomas?
 - Recommendation: Los mismos idiomas que el Portal, con su mismo sistema i18n
+- Answer: ok
+- Answered: 2026-12-10
 
 ## Q-13
 - Refs: MK1
-- Status: open
+- Status: answered
 - Asked: 2026-12-10
 - Question: ¿Qué formato y ubicación tiene el manifiesto de producto?
 - Recommendation: galivelop-product.json en la raíz del repo de producto, leído en el tag de la última release: id, nombre, descripción por idioma, icono, licencia, web y, por plataforma, patrón del asset, tipo de instalación (appimage, deb, nsis, script, plugin) e instrucciones
+- Answer: ok
+- Answered: 2026-12-10
 
 ## Q-14
 - Refs: MK1
-- Status: open
+- Status: answered
 - Asked: 2026-12-10
 - Question: ¿Cómo y cuándo se regenera el catálogo?
 - Recommendation: Action con cron diario y lanzamiento manual que regenera catálogo y página; el marketplace se suscribe por GVSDealer a los anuncios de versión de los productos
+- Answer: ok
+- Answered: 2026-12-10
 
 ## Q-15
 - Refs: MK1
-- Status: open
+- Status: answered
 - Asked: 2026-12-10
 - Question: ¿Cómo consiguen los productos su manifiesto?
 - Recommendation: Sí: una Petición por GVSDealer a cada repo de producto para que añada su manifiesto
+- Answer: ok
+- Answered: 2026-12-10
+
+## Q-16
+- Refs: MK1
+- Status: open
+- Asked: 2026-12-10
+- Question: ¿Qué archivos tiene el catálogo y qué publica?
+- Recommendation: products.json en este repo con la lista de repos (owner/nombre); el build genera catalog.json, publicado en Pages junto a la página, con cada manifiesto resuelto: versión, fecha, URL y tamaño de cada asset y su sha256 si lo hay
+
+## Q-17
+- Refs: MK1
+- Status: open
+- Asked: 2026-12-10
+- Question: ¿Qué pasa con un manifiesto inválido o una release incompleta?
+- Recommendation: El esquema JSON del manifiesto vive en este repo; un manifiesto inválido o una release sin el asset esperado no rompe el build: se mantiene la última entrada buena y la Action deja un aviso visible
+
+## Q-18
+- Refs: MK1
+- Status: open
+- Asked: 2026-12-10
+- Question: ¿Se muestran y exigen sumas sha256?
+- Recommendation: La sha256 se muestra cuando el producto publica SHA256SUMS; recomendada en el esquema, no obligatoria
+
+## Q-19
+- Refs: MK1
+- Status: open
+- Asked: 2026-12-10
+- Question: ¿Cómo se estructura la página?
+- Recommendation: Una portada con una tarjeta por producto y una página de detalle por producto; el botón de descarga principal es el de la plataforma que se detecta, con las demás debajo
+
+## Q-20
+- Refs: MK1
+- Status: open
+- Asked: 2026-12-10
+- Question: ¿Qué versiones se muestran?
+- Recommendation: Solo la última release estable; las prereleases (a, b, rc) no se muestran
+
+## Q-21
+- Refs: MK1
+- Status: open
+- Asked: 2026-12-10
+- Question: ¿Qué pasa con un producto que aún no tiene manifiesto?
+- Recommendation: Un producto sin manifiesto no aparece; no hay fichas escritas a mano
+
+## Q-22
+- Refs: MK1
+- Status: open
+- Asked: 2026-12-10
+- Question: ¿Qué entra en la versión 0.1.0?
+- Recommendation: v0.1.0: esquema del manifiesto, products.json, generador de catalog.json, página, Action de Pages, marca.md y las Peticiones a los productos; el cliente que instala, en una versión posterior
