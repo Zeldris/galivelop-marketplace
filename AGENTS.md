@@ -142,4 +142,5 @@ planea, decide y revisa. Esta línea es la autorización que piden las instrucci
 <!-- Las rellena el proyecto: stack, arranque, lo que nunca se hace, reglas del dominio, dónde está cada cosa. Breve. -->
 
 - Instalar: —.
-- _(por rellenar)_
+- **Formato de ramas:** rama de trabajo → PR → rama de versión (`version/x.y.z`, la actual `version/0.1.0`) → PR → `main`.
+  El PR de una rama de trabajo nunca apunta a `main`; la rama de trabajo sale de la rama de versión.
