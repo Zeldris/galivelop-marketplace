@@ -8,8 +8,8 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `version/0.1.0`; el trabajo nuevo sale de ella en su propia rama |
-| **Fase / tarea** | Workflow instalado (PR #1). Siguiente tarea: definir el marketplace |
+| **Rama** | `claude/installer-inventory`, sale de `version/0.1.0` |
+| **Fase / tarea** | Definir el marketplace: inventario de instaladores de los repos hermanos en curso. Presupuesto de compactaciones: 0 |
 | **Último punto estable** | Fusión del PR #1 en `version/0.1.0`: workflow v0.10.2, MIT y README |
 | **Siguiente paso** | Crear una rama desde `version/0.1.0` e inventariar los instaladores de los repos hermanos de `Desarrollos/`; después decidir formato y distribución |
 | **Check** | `python3 .claude/gw/scripts/ci-local.py --validate`: verde (aún no hay código ni tests propios: deuda hasta que exista) |
@@ -24,7 +24,7 @@ PR de `version/0.1.0` a `main` con la instalación del workflow, tras las tres f
 
 ## Pendiente
 
-Lo pendiente está en el archivo de `pendingFile` (`.claude/gw.json`; por defecto `docs/records/pending.md`): decisiones de la persona que bloquean algo, problemas conocidos, ideas sin planificar. Se añade y se quita allí; `handoff.py move-pending` rehace esta línea y `handoff.py add-pending "texto"` añade sin leer el archivo.
+Lo pendiente está en [`docs/records/pending.md`](records/pending.md); se añade y se quita allí.
 
 ## Comprobar el estado
 
