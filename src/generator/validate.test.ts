@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import manifestSchema from '../../schema/galivelop-product.schema.json';
 import productsSchema from '../../schema/products.schema.json';
-import { INSTALL_TYPES, LANGUAGES, PACKAGE_TYPES, PLATFORMS, type Download, type Manifest } from '../data/types.ts';
+import { INSTALL_TYPES, LANGUAGES, PACKAGE_TYPES, PLATFORM_TYPES, PLATFORMS, type Download, type Manifest } from '../data/types.ts';
 import { validateManifest, validateProductList } from './validate.ts';
 
 const root = new URL('../../', import.meta.url);
@@ -140,6 +140,28 @@ describe('manifest validation', () => {
     );
   });
 
+  it.each([...INSTALL_TYPES])('rejects the type %s twice in one platform', (type) => {
+    const platform = type === 'nsis' ? 'windows-x64' : 'linux-x64';
+    const downloads = [{ type, asset: 'a' }, { type, asset: 'b' }];
+    expect(withField('platforms', { [platform]: downloads })).toBe(
+      `/platforms/${platform}: must contain at least 0 and no more than 1 valid item(s). Only one ${type} download per platform.`,
+    );
+  });
+
+  it('accepts the same type on two platforms, next to different types', () => {
+    const downloads = [{ type: 'script', asset: 'a' }, { type: 'plugin', asset: 'b' }];
+    expect(withField('platforms', { 'linux-x64': downloads, 'windows-x64': downloads })).toBe('');
+  });
+
+  it.each([
+    ['linux-x64', '(appimage, deb, script, plugin). nsis is only for windows-x64.'],
+    ['windows-x64', '(nsis, script, plugin). appimage and deb are only for linux-x64.'],
+  ])('reports an unknown type under %s once, with the types allowed there', (platform, allowed) => {
+    expect(withDownload(platform, { type: 'msi', asset: 'a' })).toBe(
+      `/platforms/${platform}/0/type: must be equal to one of the allowed values ${allowed}`,
+    );
+  });
+
   it.each(['dir/a.deb', 'a?.deb', 'a[0-9].deb', '{a,b}.deb', ''])('rejects the asset pattern %j', (asset) => {
     expect(withDownload('linux-x64', { type: 'deb', asset })).toMatch(/0\/asset: must match pattern .*only wildcard/);
   });
@@ -174,6 +196,13 @@ describe('product list validation', () => {
     expect(listErrors({ repos: [repo] })).toMatch(/\/repos\/0: must match pattern .*owner\/name/);
   });
 
+  it('rejects repos that differ only in letter case, keeping mixed case valid', () => {
+    expect(listErrors({ repos: ['Zeldris/Galivelop-workflow', 'zeldris/other'] })).toBe('');
+    expect(listErrors({ repos: ['Zeldris/Galivelop-workflow', 'a/b', 'zeldris/galivelop-WORKFLOW'] })).toBe(
+      "/repos/2: 'zeldris/galivelop-WORKFLOW' repeats /repos/0 (letter case does not count)",
+    );
+  });
+
   it('rejects a repeated repo', () => {
     expect(listErrors({ repos: ['a/b', 'a/b'] })).toContain('/repos: must NOT have duplicate items');
   });
@@ -183,11 +212,26 @@ describe('types and schema', () => {
   const { $defs, properties } = manifestSchema;
 
   it('share the enums', () => {
-    expect($defs.download.properties.type.enum).toEqual([...INSTALL_TYPES]);
+    const platformTypes = PLATFORMS.map((platform) => properties.platforms.properties[platform].items.properties.type.enum);
+    expect(platformTypes).toEqual(PLATFORMS.map((platform) => [...PLATFORM_TYPES[platform]]));
+    expect(new Set(platformTypes.flat())).toEqual(new Set(INSTALL_TYPES));
     expect($defs.download.allOf[0].if?.properties?.type.enum).toEqual([...PACKAGE_TYPES]);
     expect(Object.keys(properties.platforms.properties)).toEqual([...PLATFORMS]);
     expect($defs.localizedText.required).toEqual([...LANGUAGES]);
     expect(Object.keys($defs.localizedText.properties)).toEqual([...LANGUAGES]);
+  });
+
+  // Checked by `tsc` (npm run build): an unused `@ts-expect-error` is an error.
+  it('reject a package type on the wrong platform', () => {
+    const wrong: Manifest['platforms'][] = [
+      // @ts-expect-error nsis is only for windows-x64
+      { 'linux-x64': [{ type: 'nsis', asset: 'a' }] },
+      // @ts-expect-error appimage is only for linux-x64
+      { 'windows-x64': [{ type: 'appimage', asset: 'a' }] },
+      // @ts-expect-error deb is only for linux-x64
+      { 'windows-x64': [{ type: 'deb', asset: 'a' }] },
+    ];
+    for (const platforms of wrong) expect(withField('platforms', platforms)).toContain('/type: must be equal to one of');
   });
 
   it('share the field names', () => {

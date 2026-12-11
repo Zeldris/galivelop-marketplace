@@ -8,7 +8,7 @@
   "required": ["repos"],
   "properties": {
     "repos": {
-      "description": "Repositories as owner/name, without repeats.",
+      "description": "Repositories as owner/name, without repeats; letter case does not make two names different (checked by the generator).",
       "type": "array",
       "uniqueItems": true,
       "items": {
