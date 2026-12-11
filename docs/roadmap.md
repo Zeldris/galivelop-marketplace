@@ -9,7 +9,7 @@ Estado de cada fila: `pendiente`, `en curso` o `hecho (fecha)`; lo marca `python
 
 | Id | Tarea | Estado |
 |---|---|---|
-| MK1 | Diseño: decisiones, glosario, ADR 0001, roadmap. | en curso |
+| MK1 | Diseño: decisiones, glosario, ADR 0001, roadmap. | hecho (2026-12-11) |
 | MK2 | Esqueleto Vite + React + TS como el Portal; `npm run check` (tipos, tests, build) en el check y en el CI. | pendiente |
 | MK3 | Esquema del manifiesto, `products.json` y manifiestos de ejemplo para los tests. | pendiente |
 | MK4 | Generador de `catalog.json`: última release estable, manifiesto en su tag, descargas por patrón, `SHA256SUMS`, última entrada buena y avisos. | pendiente |

@@ -29,6 +29,11 @@ Decisiones tomadas en la sesión de diseño; las preguntas y respuestas completa
 | 21 | Solo la última release estable; las prereleases (a, b, rc) no se muestran. | Q-20 |
 | 22 | Un producto sin manifiesto no aparece; no hay fichas escritas a mano. | Q-21 |
 | 23 | La v0.1.0 tiene esquema, `products.json`, generador de `catalog.json`, página, Action de Pages, `docs/marca.md` y las Peticiones a los productos. El cliente que instala, en una versión posterior. | Q-22 |
+| 24 | El generador de `catalog.json` se escribe en TypeScript con Node: un solo check y tipos del catálogo compartidos con la página. | Q-23 |
+| 25 | Roadmap por versiones hasta la `1.0.0` en `docs/roadmap.md`; todo lo anterior es beta. | Q-24 |
+| 26 | La beta se ve: distintivo «Beta» en la página, `beta: true` en `catalog.json`, versiones 0.x. | Q-25 |
+| 27 | La app de escritorio del cliente entra antes de la `1.0.0` (en la `0.5.0`). | Q-26 |
+| 28 | Desde la `0.9.0`, un producto sin `SHA256SUMS` no entra en el catálogo. | Q-27 |
 
 ## Tareas
 

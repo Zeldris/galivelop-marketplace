@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/installer-inventory`, sale de `version/0.1.0` |
-| **Fase / tarea** | Definir el marketplace: inventario hecho (`docs/research/installers.md`); falta decidir formato y distribución. Presupuesto de compactaciones: 0 |
-| **Último punto estable** | Inventario de instaladores e integración GVSDealer activada |
-| **Siguiente paso** | Diseño MK1: roadmap hasta la 1.0.0 (fin de la beta) en `docs/roadmap.md`; esperando Q-23 a Q-27. Después, abrir MK2 desde `version/0.1.0` |
+| **Fase / tarea** | MK1 (diseño) hecho: `docs/design/marketplace.md`, `docs/roadmap.md`, `GLOSSARY.md`, ADR 0001. Presupuesto de compactaciones: 0 |
+| **Último punto estable** | Diseño del marketplace cerrado (Q-1 a Q-27 respondidas) |
+| **Siguiente paso** | Abrir PR de `claude/installer-inventory` a `version/0.1.0` (solo documentación y config) y, tras fusionarlo, empezar MK2 en su rama desde `version/0.1.0` |
 | **Check** | `python3 .claude/gw/scripts/ci-local.py --validate`: verde (aún no hay código ni tests propios: deuda hasta que exista) |
 
 ## Para la próxima publicación
@@ -20,6 +20,7 @@ PR de `version/0.1.0` a `main` con la instalación del workflow, tras las tres f
 
 ## Hecho (5 últimas)
 
+1. 2026-12-11 — MK1: diseño del marketplace, roadmap hasta la 1.0.0 (fin de la beta), GVSDealer activado y repo registrado.
 1. 2026-12-10 — Repo público creado y workflow v0.10.2 instalado, con licencia MIT.
 
 ## Pendiente

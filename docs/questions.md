@@ -203,35 +203,45 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-23
 - Refs: MK1
-- Status: open
+- Status: answered
 - Asked: 2026-12-11
 - Question: ¿En qué lenguaje se escribe el generador de catalog.json?
 - Recommendation: TypeScript con Node, el mismo toolchain que la página: un solo check (npm run check) y los tipos del catálogo compartidos entre generador y página
+- Answer: ok
+- Answered: 2026-12-11
 
 ## Q-24
 - Refs: MK1
-- Status: open
+- Status: answered
 - Asked: 2026-12-11
 - Question: ¿Vale el reparto por versiones de docs/roadmap.md?
 - Recommendation: Sí: 0.1.0 catálogo y página, 0.2.0 todos los productos, 0.3.0 cliente en Linux, 0.4.0 en Windows, 0.5.0 app de escritorio, 0.9.0 estabilización y 1.0.0 fin de la beta
+- Answer: ok
+- Answered: 2026-12-11
 
 ## Q-25
 - Refs: MK1
-- Status: open
+- Status: answered
 - Asked: 2026-12-11
 - Question: ¿Cómo se ve que es beta?
 - Recommendation: Sí: distintivo «Beta» en la página y beta: true en catalog.json hasta la 1.0.0; versiones 0.x
+- Answer: ok
+- Answered: 2026-12-11
 
 ## Q-26
 - Refs: MK1
-- Status: open
+- Status: answered
 - Asked: 2026-12-11
 - Question: ¿La app de escritorio entra antes de la 1.0.0 o después?
 - Recommendation: Antes de la 1.0.0: la beta se cierra con el cliente completo
+- Answer: ok
+- Answered: 2026-12-11
 
 ## Q-27
 - Refs: MK1
-- Status: open
+- Status: answered
 - Asked: 2026-12-11
 - Question: ¿SHA256SUMS pasa a ser obligatorio antes de la 1.0.0?
 - Recommendation: Sí: desde la 0.9.0 un producto sin SHA256SUMS no entra en el catálogo
+- Answer: ok
+- Answered: 2026-12-11
