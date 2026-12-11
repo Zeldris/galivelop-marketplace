@@ -45,6 +45,23 @@ Decisiones tomadas en la sesión de diseño; las preguntas y respuestas completa
 - `nsis` solo en `windows-x64`; `appimage` y `deb`, solo en `linux-x64`.
 - El generador valida con `src/generator/validate.ts` (solo Node); los tipos compartidos están en `src/data/types.ts`.
 
+## Generador del catálogo (MK4)
+
+`npm run catalog` (`node src/generator/cli.ts [--products products.json] [--previous <archivo o URL https>]
+[--out public/catalog.json]`) escribe el catálogo, en el orden de `products.json`. `GITHUB_TOKEN` es opcional y solo
+se envía a `api.github.com`. Los tipos del catálogo están en `src/data/types.ts`.
+
+- **Release estable:** ni borrador, ni prerelease, ni tag con sufijo `a`, `b`, `rc`, `alpha` o `beta`. Gana la versión
+  numérica más alta (un tag numérico gana a uno que no lo es); entre tags no numéricos, la publicada más tarde.
+- **No se listan** (y pierden su entrada anterior): un repo privado o inexistente, o uno sin release estable.
+- **Última entrada buena:** si falta el manifiesto, no es válido, un patrón no casa con exactamente un archivo, no se
+  puede bajar `SHA256SUMS` o la API falla (red, cuota, 5xx), se conserva la entrada anterior con un aviso; sin entrada
+  anterior, el producto no aparece. Un repo sin manifiesto y sin entrada anterior solo deja una nota.
+- **Id repetido:** solo aparece el primer repo de la lista.
+- **Paran el build:** un `products.json` no válido y un catálogo anterior ilegible o mal formado. Que no exista
+  (archivo ausente o HTTP 404) equivale a vacío.
+- Avisos y notas salen como órdenes de GitHub Actions (`::warning::`, `::notice::`) y la última línea los cuenta.
+
 ## Tareas
 
 Las tareas y versiones hasta la `1.0.0` (fin de la beta) están en `docs/roadmap.md`.

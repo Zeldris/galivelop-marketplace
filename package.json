@@ -12,6 +12,7 @@
     "build": "tsc -b && vite build && cp dist/index.html dist/404.html",
     "preview": "vite preview",
     "test": "vitest run",
+    "catalog": "node src/generator/cli.ts",
     "check": "vitest run && npm run build"
   },
   "dependencies": {
