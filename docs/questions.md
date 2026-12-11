@@ -290,3 +290,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: publicar y dejarlo pendiente
 - Answer: publicar y dejarlo pendiente
 - Answered: 2026-12-11
+
+## Q-33
+- Refs: MK9
+- Status: open
+- Asked: 2026-12-11
+- Question: La 0.2.0 está publicada: ¿creo la etiqueta v0.2.0 sobre 54e9925 y envío gvsd announce 0.2.0?
+- Recommendation: sí a las dos, tras revisar la web

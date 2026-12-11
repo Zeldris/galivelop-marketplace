@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/v020-mk9`, desde `version/0.2.0` |
-| **Fase / tarea** | Publicación de la 0.2.0 con MK9 abierta. MK9: el catálogo tiene su primer producto (GVTerm, terminal v1.1.2); faltan los demás. La web publicada (0.1.0, https://zeldris.github.io/galivelop-marketplace/) aún lo muestra vacío hasta que corra `pages.yml` |
-| **Último punto estable** | `main` en `5ae97b7` |
-| **Siguiente paso** | Retro aprobada (Q-31) y PowerShell sin bloquear (Q-32): PR a `version/0.2.0` y PR a `main`. Después: `gh workflow run pages.yml`, revisar la web, confirmar `gvsd announce` y enviar el sitemap en Search Console |
+| **Rama** | `claude/v030-mk9`, desde `version/0.3.0` |
+| **Fase / tarea** | MK9 en curso: la 0.2.0 está en `main` (PR #11) y publicada en https://zeldris.github.io/galivelop-marketplace/ con GVTerm 1.1.2; faltan los manifiestos de los demás productos |
+| **Último punto estable** | `main` en `54e9925` |
+| **Siguiente paso** | La persona revisa la web y decide Q-33 (etiqueta `v0.2.0` y `gvsd announce 0.2.0`), y envía el sitemap en Search Console. Después, seguir MK9 y empezar la 0.3.0 (MK12) |
 | **Check** | `bash .claude/gw/scripts/check.sh` (workflows, tests, tipos, build), antes `npm ci`: verde |
 
 Peticiones de MK8 (las sigue MK9): terminal `P-ws75p0`, shared-dealer `P-wffbca`, image-generator `P-5p8wmc`,
@@ -21,15 +21,15 @@ vistas, sin aceptar; workflow, voice-generator y instalador-wmf-tarkor sin acuse
 
 ## Para la próxima publicación
 
-Con GVTerm en la web: `gvsd announce` de la versión publicada (la Petición `P-37qzyb` al Portal espera ese anuncio; `0.1.0` no se anunció).
+La 0.2.0 está en `main` y en la web. `gvsd announce 0.2.0` cuando la persona la revise (la Petición `P-37qzyb` al Portal espera ese anuncio).
 
 ## Hecho (5 últimas)
 
-1. 2026-12-11 — MK8: Petición de manifiesto a los seis productos, suscripción a sus anuncios y Petición al Portal.
-2. 2026-12-11 — MK7: `pages.yml` (cron diario y a mano, solo desde `main`) y prueba de humo `--smoke` en los PR.
-3. 2026-12-11 — MK6: página con portada, detalle, plataforma detectada, es/gl/en y «Beta»; `/gl/` y `/en/` en el build.
-4. 2026-12-11 — MK5: tokens, logo y fuentes copiados del Portal (`npm run brand:sync` y `brand:check`) y `docs/marca.md`.
-5. 2026-12-11 — MK4: generador de `catalog.json` (`npm run catalog`) con última entrada buena y avisos.
+1. 2026-12-11 — 0.2.0 en `main` y publicada: SEO (MK10), guía para autores (MK11), esquema más estricto (MK20).
+2. 2026-12-11 — MK8: Petición de manifiesto a los seis productos, suscripción a sus anuncios y Petición al Portal.
+3. 2026-12-11 — MK7: `pages.yml` (cron diario y a mano, solo desde `main`) y prueba de humo `--smoke` en los PR.
+4. 2026-12-11 — MK6: página con portada, detalle, plataforma detectada, es/gl/en y «Beta»; `/gl/` y `/en/` en el build.
+5. 2026-12-11 — MK5: tokens, logo y fuentes copiados del Portal (`npm run brand:sync` y `brand:check`) y `docs/marca.md`.
 
 ## Pendiente
 
