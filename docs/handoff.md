@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/v010-release`, sale de `version/0.1.0` |
-| **Fase / tarea** | 0.1.0 en `main` y publicada en https://zeldris.github.io/galivelop-marketplace/ (catálogo vacío). El anuncio espera a que haya al menos un producto (decidido el 2026-12-11) |
+| **Rama** | `version/0.2.0`; `claude/v020-mk20` fusionada en ella (PR #7). La siguiente tarea sale en una rama nueva desde `version/0.2.0` |
+| **Fase / tarea** | MK20 cerrada. La 0.1.0 está publicada en https://zeldris.github.io/galivelop-marketplace/ (catálogo vacío); su anuncio espera a que haya al menos un producto (decidido el 2026-12-11) |
 | **Último punto estable** | `main` en `5ae97b7` |
-| **Siguiente paso** | La persona elige tarea mientras MK9 espera a los productos (propuesta: MK20, endurecer el esquema antes del primer manifiesto). Cuando el catálogo tenga un producto: la persona revisa la web en un navegador y confirma `gvsd announce 0.1.0` |
+| **Siguiente paso** | MK10 (SEO y vista previa de enlaces, skill `gw-seo`), salvo que la persona pida otra tarea; MK9 sigue abierta a la espera de las Peticiones. Cuando el catálogo tenga un producto: la persona revisa la web en un navegador y confirma `gvsd announce 0.1.0` |
 | **Check** | `bash .claude/gw/scripts/check.sh` (workflows, tests, tipos, build), antes `npm ci`: verde |
 
 Peticiones de MK8 (las sigue MK9): terminal `P-ws75p0`, shared-dealer `P-wffbca`, image-generator `P-5p8wmc`,

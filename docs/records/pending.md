@@ -6,10 +6,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 
 - (revisión MK2) `.gitignore`: `node_modules/` no ignora el enlace que `worktreeLinks` crea en los worktrees; quitar la barra.
 - (revisión MK2) `.claude/gw.json`: `languages.ui` es es, en y la decisión 13 pide es, gl, en; falta `gl`.
-- (revisión MK3, MK20) `schema/galivelop-product.schema.json:47`: se puede repetir el tipo de instalación dentro de una plataforma.
-- (revisión MK3, MK20) `schema/products.schema.json:13`: no detecta duplicados que solo cambian mayúsculas.
-- (revisión MK3, MK20) `src/generator/validate.ts:15`: un tipo inválido da dos errores de enum contradictorios.
-- (revisión MK3, MK20) `src/data/types.ts:38`: `platforms` acepta `nsis` en `linux-x64` y `appimage` o `deb` en `windows-x64`.
 - (revisión MK3) `schema/examples/galivelop-image-generator.json:18` y `schema/examples/galivelop-workflow.json:18`: requisitos y órdenes sin fecha ni fuente.
 - (revisión MK3) `src/generator/validate.test.ts`: el comentario de los nombres de release dice dos versiones y terminal tiene una.
 - (MK8) galivelop-voice-generator no tiene licencia, y `license` es obligatoria en el manifiesto (pedida en `P-r3rscf`).
@@ -32,3 +28,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - (revisión MK7) `pages.yml`: si la web publicada da 404 y a la vez falla la API, se publica un catálogo vacío en verde.
 - (revisión MK7) `pages.yml`: `concurrency` solo está en `deploy`; una ejecución con un build más antiguo puede desplegar la última. Moverlo al workflow.
 - (MK8) El `$id` del esquema apunta a `main`, donde no está hasta publicar la 0.1.0; las Peticiones citan el commit `d71f8d9`.
+- (revisión MK20) `src/generator/validate.ts` (`describe`): el tipo repetido se anuncia como `must contain at least 0 and no more than 1 valid item(s)`.
+- (revisión MK20) `src/generator/validate.ts` (`validateProductList`): los repos repetidos por mayúsculas no se avisan hasta que la lista pasa el esquema.
+- (revisión MK20) Un tipo inválido sin `asset` da dos errores (`enum` e `instructions` obligatorias).

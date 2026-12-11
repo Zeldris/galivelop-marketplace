@@ -13,15 +13,18 @@ function describe({ instancePath, keyword, message, params, parentSchema }: Erro
   const where = instancePath || '/';
   const extra = keyword === 'additionalProperties' ? ` '${params.additionalProperty}'` : '';
   const allowed = keyword === 'enum' ? ` (${params.allowedValues.join(', ')})` : '';
-  const rule = keyword === 'pattern' || keyword === 'enum' ? parentSchema?.description : undefined;
+  const rule = ['pattern', 'enum', 'contains'].includes(keyword) ? parentSchema?.description : undefined;
   return `${where}: ${message}${extra}${allowed}${rule ? `. ${rule}` : ''}`;
 }
 
 function run<T>(check: ValidateFunction, value: unknown): Validation<T> {
   if (check(value)) return { ok: true, value: value as T };
-  // `if` errors only repeat that the `then` branch failed.
-  const errors = (check.errors ?? []).filter((error) => error.keyword !== 'if').map(describe);
-  return { ok: false, errors };
+  // `if` errors only repeat that the `then` branch failed; those inside `contains` are about the items it skips.
+  const errors = (check.errors ?? [])
+    .filter((error) => error.keyword !== 'if' && !error.schemaPath.includes('/contains/'))
+    .map(describe);
+  // A rule shared through `$ref` repeats the error of the schema that includes it.
+  return { ok: false, errors: [...new Set(errors)] };
 }
 
 const manifest = ajv.compile(manifestSchema);
@@ -32,5 +35,22 @@ export function validateManifest(value: unknown): Validation<Manifest> {
 }
 
 export function validateProductList(value: unknown): Validation<ProductList> {
-  return run<ProductList>(productList, value);
+  const result = run<ProductList>(productList, value);
+  if (!result.ok) return result;
+  const errors = caseRepeats(result.value.repos);
+  return errors.length ? { ok: false, errors } : result;
+}
+
+// GitHub ignores letter case in owner/name, and JSON Schema's `uniqueItems` cannot.
+function caseRepeats(repos: string[]): string[] {
+  const seen = new Map<string, number>();
+  return repos.flatMap((repo, index) => {
+    const key = repo.toLowerCase();
+    const first = seen.get(key);
+    if (first === undefined) {
+      seen.set(key, index);
+      return [];
+    }
+    return [`/repos/${index}: '${repo}' repeats /repos/${first} (letter case does not count)`];
+  });
 }

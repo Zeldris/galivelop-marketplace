@@ -19,11 +19,17 @@ export type InstallType = (typeof INSTALL_TYPES)[number];
 type PackageType = (typeof PACKAGE_TYPES)[number];
 type RepoType = Exclude<InstallType, PackageType>;
 
+/** Install types allowed on each platform. */
+export const PLATFORM_TYPES = {
+  'linux-x64': ['appimage', 'deb', 'script', 'plugin'],
+  'windows-x64': ['nsis', 'script', 'plugin'],
+} as const satisfies Record<Platform, readonly InstallType[]>;
+
 /** `asset` is a release file name pattern with `*` as only wildcard. Without it, `instructions` are mandatory. */
-export type Download =
-  | { type: PackageType; asset: string; instructions?: LocalizedText }
-  | { type: RepoType; asset: string; instructions?: LocalizedText }
-  | { type: RepoType; asset?: undefined; instructions: LocalizedText };
+export type Download<T extends InstallType = InstallType> =
+  | { type: Extract<T, PackageType>; asset: string; instructions?: LocalizedText }
+  | { type: Extract<T, RepoType>; asset: string; instructions?: LocalizedText }
+  | { type: Extract<T, RepoType>; asset?: undefined; instructions: LocalizedText };
 
 export interface Manifest {
   schemaVersion: 1;
@@ -35,7 +41,7 @@ export interface Manifest {
   /** SPDX identifier. */
   license: string;
   website: string;
-  platforms: Partial<Record<Platform, Download[]>>;
+  platforms: { [P in Platform]?: Download<(typeof PLATFORM_TYPES)[P][number]>[] };
 }
 
 export interface ProductList {
