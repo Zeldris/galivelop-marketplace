@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/v010-release`, sale de `version/0.1.0` |
-| **Fase / tarea** | MK8 fusionada en `version/0.1.0` (PR #4): las tareas de la 0.1.0 están todas hechas. Falta publicarla. Presupuesto de compactaciones: 1 |
+| **Fase / tarea** | Publicando la 0.1.0: fase 1 (SHIP) y retro escritas, check en verde; falta la decisión de la retro y la fase 3. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | `version/0.1.0` en `cfdbee2` |
-| **Siguiente paso** | Las tres fases de «Antes de ir a `main`» y el PR de `version/0.1.0` a `main` |
+| **Siguiente paso** | La persona decide la retro (`docs/records/retro-2026-12-11-publicacion-0.1.0.md`); aplicar, `reviewed.sh`, PR a `version/0.1.0` y PR de esta a `main` |
 | **Check** | `bash .claude/gw/scripts/check.sh` (workflows, tests, tipos, build), antes `npm ci`: verde |
 
 Peticiones de MK8 (las sigue MK9): terminal `P-ws75p0`, shared-dealer `P-wffbca`, image-generator `P-5p8wmc`,
