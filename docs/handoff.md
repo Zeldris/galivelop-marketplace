@@ -9,7 +9,7 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/mk6-page`, sale de `claude/mk5-brand` (MK2 a MK5 aún sin PR) |
-| **Fase / tarea** | MK6 (página) en curso: arreglo de `valueOf` hecho; página repartida a un subagente en `agent/MK6-page`. Presupuesto de compactaciones: 0. Preguntas abiertas: Q-28 y Q-29 |
+| **Fase / tarea** | MK6 (página) hecha y revisada en `agent/MK6-page`, pendiente de fusionar. Presupuesto de compactaciones: 0. Preguntas abiertas: Q-28 y Q-29 |
 | **Último punto estable** | MK5 en `claude/mk5-brand`, sin PR (MK2 a MK4 tampoco) |
 | **Siguiente paso** | Revisar y fusionar `agent/MK6-page` (portada, detalle, plataforma, i18n, «Beta») |
 | **Check** | `bash .claude/gw/scripts/check.sh` (workflows, tests, tipos, build), antes `npm ci`: verde |
