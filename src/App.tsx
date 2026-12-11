@@ -7,6 +7,7 @@ import { useLanguage } from './i18n/Language';
 import { Home } from './pages/Home';
 import { Product } from './pages/Product';
 import type { Route } from './routing';
+import { pageTitle } from './seo/title.ts';
 
 export interface PageProps {
   catalog: CatalogState;
@@ -68,14 +69,16 @@ export function App(props: Omit<PageProps, 'catalog'>) {
     );
   }, []);
 
-  const { t } = useLanguage();
+  const { language } = useLanguage();
   const id = props.route.page === 'product' ? props.route.id : null;
   const name =
     catalog.status === 'ready' ? catalog.catalog.products.find((p) => p.id === id)?.name : undefined;
-  const title = name ? `${name} · ${t('home.title')}` : t('home.title');
+  const title = pageTitle(language, name);
+  // Until the catalog is here, the title written by the build stays.
+  const ready = catalog.status === 'ready';
   useEffect(() => {
-    document.title = title;
-  }, [title]);
+    if (ready) document.title = title;
+  }, [ready, title]);
 
   // After moving to another page, the keyboard and screen readers start at its content.
   const shown = useRef(id);
