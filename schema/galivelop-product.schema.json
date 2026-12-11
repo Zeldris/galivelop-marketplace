@@ -12,9 +12,10 @@
       "const": 1
     },
     "id": {
-      "description": "Product identifier: lowercase letters and digits in groups separated by single hyphens.",
+      "description": "Product identifier: lowercase letters and digits in groups separated by single hyphens; gl, en, assets and brand are reserved for the addresses of the site.",
       "type": "string",
-      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "not": { "enum": ["gl", "en", "assets", "brand"] }
     },
     "name": {
       "description": "Product name as shown to people; not empty.",

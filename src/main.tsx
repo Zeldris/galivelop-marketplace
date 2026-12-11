@@ -13,6 +13,11 @@ import {
   LanguageProvider,
   saveLanguage,
 } from './i18n/Language';
+import { detectPlatform } from './platform';
+import { needsPush, parseRoute, routeAddress, type Route } from './routing';
+import './styles/marketplace.css';
+
+const platform = detectPlatform(navigator);
 
 /** What follows the language base in the current address. */
 function pathInLanguage(): string {
@@ -22,9 +27,11 @@ function pathInLanguage(): string {
 
 /**
  * Each language has its address (Spanish without a prefix, /gl/… and /en/…) so that search engines index all three.
- * Changing language changes the prefix and stays on the page.
+ * Changing language changes the prefix and stays on the page. The build copies index.html to gl/ and en/ so that those
+ * addresses answer 200; product addresses are still served by 404.html.
  */
 function Root() {
+  const [route, setRoute] = useState<Route>(() => parseRoute(location.pathname));
   const [language, setLanguage] = useState<Language>(() => {
     const initial = initialLanguage();
     // No prefix but another language chosen before: move to its address.
@@ -48,16 +55,30 @@ function Root() {
     setLanguage(next);
   }, []);
 
-  // Going back or forward between languages, the language follows the address.
+  const navigate = useCallback(
+    (next: Route) => {
+      if (needsPush(language, next, location.pathname)) {
+        history.pushState(null, '', routeAddress(language, next));
+      }
+      setRoute(next);
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    },
+    [language],
+  );
+
+  // Going back or forward, the language and the page follow the address.
   useEffect(() => {
-    const follow = () => setLanguage(languageFromPath(location.pathname) ?? 'es');
+    const follow = () => {
+      setLanguage(languageFromPath(location.pathname) ?? 'es');
+      setRoute(parseRoute(location.pathname));
+    };
     window.addEventListener('popstate', follow);
     return () => window.removeEventListener('popstate', follow);
   }, []);
 
   return (
     <LanguageProvider language={language} changeLanguage={changeLanguage}>
-      <App />
+      <App route={route} platform={platform} navigate={navigate} />
     </LanguageProvider>
   );
 }

@@ -42,6 +42,7 @@ Decisiones tomadas en la sesión de diseño; las preguntas y respuestas completa
 - `asset` es un nombre de archivo de la release en el que `*` es el único comodín (sin `/` ni `? [ ] { }`). Es
   obligatorio en `appimage`, `deb` y `nsis`; en `script` y `plugin` es opcional y, sin él, son obligatorias las
   `instructions` en es, gl y en. Pendiente de confirmar: Q-29 en `docs/questions.md`.
+- Los `id` `gl`, `en`, `assets` y `brand` están reservados: chocarían con direcciones de la web.
 - `nsis` solo en `windows-x64`; `appimage` y `deb`, solo en `linux-x64`.
 - El generador valida con `src/generator/validate.ts` (solo Node); los tipos compartidos están en `src/data/types.ts`.
 

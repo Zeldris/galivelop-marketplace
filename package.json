@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && cp dist/index.html dist/404.html",
+    "build": "tsc -b && vite build && mkdir -p dist/gl dist/en && cp dist/index.html dist/404.html && cp dist/index.html dist/gl/index.html && cp dist/index.html dist/en/index.html",
     "preview": "vite preview",
     "test": "vitest run",
     "catalog": "node src/generator/cli.ts",
