@@ -56,6 +56,12 @@ describe('manifest validation', () => {
     expect(withDownload('linux-x64', { type: 'deb', asset: 'a.deb', extra: 1 })).toContain(`/platforms/linux-x64/0: ${extra}`);
   });
 
+  it('does not ask for instructions on a download of an unknown type', () => {
+    const errors = withDownload('linux-x64', { type: 'bogus' });
+    expect(errors).toContain('/platforms/linux-x64/0/type: must be equal to one of the allowed values');
+    expect(errors).not.toContain('instructions');
+  });
+
   it('reports each error once', () => {
     expect(withField('platforms', { 'linux-x64': {} })).toBe('/platforms/linux-x64: must be array');
   });
@@ -148,7 +154,7 @@ describe('manifest validation', () => {
     const platform = type === 'nsis' ? 'windows-x64' : 'linux-x64';
     const downloads = [{ type, asset: 'a' }, { type, asset: 'b' }];
     expect(withField('platforms', { [platform]: downloads })).toBe(
-      `/platforms/${platform}: must contain at least 0 and no more than 1 valid item(s). Only one ${type} download per platform.`,
+      `/platforms/${platform}: Only one ${type} download per platform.`,
     );
   });
 
@@ -207,6 +213,12 @@ describe('product list validation', () => {
     );
   });
 
+  it('reports repeats by letter case together with other errors', () => {
+    const errors = listErrors({ repos: ['a/b', 'A/B', 'bad'] });
+    expect(errors).toContain("/repos/1: 'A/B' repeats /repos/0 (letter case does not count)");
+    expect(errors).toContain('/repos/2: must match pattern');
+  });
+
   it('rejects a repeated repo', () => {
     expect(listErrors({ repos: ['a/b', 'a/b'] })).toContain('/repos: must NOT have duplicate items');
   });
@@ -246,7 +258,7 @@ describe('types and schema', () => {
 });
 
 describe('asset patterns of the examples', () => {
-  // Real release asset names (gh release view, 2026-12-11), from two versions of each product.
+  // Real release asset names (gh release view, 2026-12-11), from the latest release of each product (two for those with an older one).
   const releases: Record<string, string[][]> = {
     'galivelop-terminal': [
       ['galivelop-terminal-linux.AppImage', 'galivelop-terminal-linux.deb', 'galivelop-terminal-windows.exe', 'SHA256SUMS'],
