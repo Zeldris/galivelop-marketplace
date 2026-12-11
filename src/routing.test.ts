@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LANGUAGES } from './data/types';
-import { isPlainClick, parseRoute, routeAddress, type Route } from './routing';
+import { isPlainClick, needsPush, parseRoute, routeAddress, type Route } from './routing';
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -26,6 +26,13 @@ describe('routing', () => {
 
   it('keeps a longer path as an id that no product has', () => {
     expect(parseRoute(`${BASE}a/b/`)).toEqual({ page: 'product', id: 'a/b' });
+  });
+
+  it('adds no history entry for the address already shown', () => {
+    expect(needsPush('es', { page: 'home' }, BASE)).toBe(false);
+    expect(needsPush('gl', { page: 'product', id: 'demo' }, `${BASE}gl/demo/`)).toBe(false);
+    expect(needsPush('es', { page: 'home' }, `${BASE}demo/`)).toBe(true);
+    expect(needsPush('en', { page: 'home' }, BASE)).toBe(true);
   });
 
   it('leaves modified and non-primary clicks to the browser', () => {

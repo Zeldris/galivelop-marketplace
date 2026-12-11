@@ -64,6 +64,10 @@ describe('manifest validation', () => {
     expect(withField('id', id)).toMatch(/\/id: must match pattern .*Product identifier/);
   });
 
+  it.each(['gl', 'en', 'assets', 'brand'])('rejects the reserved id %j', (id) => {
+    expect(withField('id', id)).toMatch(/\/id: must NOT be valid/);
+  });
+
   it.each(['name', 'license'])('rejects an empty %s', (field) => {
     expect(withField(field, ' ')).toMatch(new RegExp(`/${field}: must match pattern .*not blank`));
   });

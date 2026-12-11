@@ -21,6 +21,11 @@ export function routeAddress(language: Language, route: Route): string {
   return route.page === 'home' ? base : `${base}${route.id}/`;
 }
 
+/** Whether going to a route adds a history entry: not when the address is already the current one. */
+export function needsPush(language: Language, route: Route, pathname: string): boolean {
+  return routeAddress(language, route) !== pathname;
+}
+
 /** A click the page handles itself; with modifiers or other buttons the browser opens the link its way. */
 export function isPlainClick(e: {
   button: number;

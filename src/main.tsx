@@ -14,7 +14,7 @@ import {
   saveLanguage,
 } from './i18n/Language';
 import { detectPlatform } from './platform';
-import { parseRoute, routeAddress, type Route } from './routing';
+import { needsPush, parseRoute, routeAddress, type Route } from './routing';
 import './styles/marketplace.css';
 
 const platform = detectPlatform(navigator);
@@ -57,7 +57,9 @@ function Root() {
 
   const navigate = useCallback(
     (next: Route) => {
-      history.pushState(null, '', routeAddress(language, next));
+      if (needsPush(language, next, location.pathname)) {
+        history.pushState(null, '', routeAddress(language, next));
+      }
       setRoute(next);
       window.scrollTo({ top: 0, behavior: 'instant' });
     },
