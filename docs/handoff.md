@@ -12,7 +12,7 @@
 | **Fase / tarea** | MK2 (esqueleto Vite + React + TS) hecho. Siguiente: MK3, sin empezar |
 | **Último punto estable** | MK2 en `claude/mk2-skeleton`, sin PR a `version/0.1.0` todavía |
 | **Siguiente paso** | MK3 según `docs/roadmap.md`: esquema del manifiesto, `products.json` y manifiestos de ejemplo (decisiones 14, 17, 18, 19, 21 y 24 de `docs/design/marketplace.md`); los tipos compartidos van en `src/data/types.ts` |
-| **Check** | `python3 .claude/gw/scripts/ci-local.py --validate` y `npm run check` (tests, tipos, build), antes `npm ci`: verde |
+| **Check** | `bash .claude/gw/scripts/check.sh` (workflows, tests, tipos, build), antes `npm ci`: verde |
 
 ## Para la próxima publicación
 
@@ -31,6 +31,6 @@ Lo pendiente está en [`docs/records/pending.md`](records/pending.md); se añade
 ## Comprobar el estado
 
 - Últimos commits: `git fetch origin <rama> && git log --oneline -5 origin/<rama>`.
-- El check: `python3 .claude/gw/scripts/ci-local.py --validate`.
+- El check: `bash .claude/gw/scripts/check.sh`.
 - Flujo bien montado: `python3 .claude/gw/scripts/doctor.py`.
 - Estado de la bitácora tal como lo recibe una sesión nueva: `python3 .claude/gw/scripts/recover.py --state`.

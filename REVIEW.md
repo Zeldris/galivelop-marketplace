@@ -2,7 +2,7 @@
 # Guía de revisión
 
 Lo que el revisor (`/code-review`, o cualquier agente que revise un diff) comprueba en cada diff de galivelop-marketplace,
-además de los fallos de siempre. Lo mecánico ya lo hacen el check (`python3 .claude/gw/scripts/ci-local.py --validate`) y los ganchos de git; aquí está lo que
+además de los fallos de siempre. Lo mecánico ya lo hacen el check (`bash .claude/gw/scripts/check.sh`) y los ganchos de git; aquí está lo que
 pide criterio. Cada regla acaba en `(check: …)`, con lo que la hace cumplir, o en `(criterio)` si no hay check; una
 regla mecánica marcada `(criterio)` pide su check. La rellena el proyecto; el flujo nunca la sobrescribe una vez
 creada.
