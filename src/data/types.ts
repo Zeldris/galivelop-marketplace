@@ -42,3 +42,45 @@ export interface ProductList {
   /** `owner/name` */
   repos: string[];
 }
+
+// Catalog (catalog.json), written by src/generator and read by the page and, later, the client.
+
+export interface CatalogAsset {
+  name: string;
+  url: string;
+  /** Bytes. */
+  size: number;
+  /** Lowercase hex; only when the release publishes SHA256SUMS. */
+  sha256?: string;
+}
+
+export interface CatalogDownload {
+  type: InstallType;
+  instructions?: LocalizedText;
+  asset?: CatalogAsset;
+}
+
+export interface CatalogProduct {
+  /** `owner/name` */
+  repo: string;
+  id: string;
+  name: string;
+  description: LocalizedText;
+  /** Absolute URL of the icon at the release tag. */
+  icon: string;
+  license: string;
+  website: string;
+  /** The tag without its leading `v`. */
+  version: string;
+  tag: string;
+  publishedAt: string;
+  releaseUrl: string;
+  platforms: Partial<Record<Platform, CatalogDownload[]>>;
+}
+
+export interface Catalog {
+  schemaVersion: 1;
+  beta: true;
+  generatedAt: string;
+  products: CatalogProduct[];
+}
