@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Catalog, CatalogProduct } from '../data/types.ts';
 import { catalog as fixture, product as fixtureProduct } from '../test/fixtures.ts';
-import { chooseDownload, DEFAULT_CATALOG_URL, ID_PATTERN, isValidId, loadCatalog, parseCatalog, RESERVED_IDS } from './catalog.ts';
+import { validateProduct, chooseDownload, DEFAULT_CATALOG_URL, ID_PATTERN, isValidId, loadCatalog, parseCatalog, RESERVED_IDS } from './catalog.ts';
 
 const clone = <T>(value: T): T => structuredClone(value);
 const char = (code: number) => String.fromCodePoint(code);
@@ -100,6 +100,15 @@ describe('parseCatalog', () => {
   it('rejects a repeated id', () => {
     const value = { ...clone(fixture), products: [clone(fixtureProduct), clone(fixtureProduct)] };
     expect(() => parseCatalog(value)).toThrow("products[1].id: 'demo' is repeated");
+  });
+});
+
+describe('validateProduct', () => {
+  it('checks one entry with the same rules, naming the field', () => {
+    expect(() => validateProduct(clone(fixtureProduct))).not.toThrow();
+    expect(() => validateProduct({ ...clone(fixtureProduct), license: 'MIT\nX' })).toThrow('entry.license: has control characters');
+    expect(() => validateProduct(clone(fixtureProduct), 'products[3]')).not.toThrow();
+    expect(() => validateProduct({ ...clone(fixtureProduct), id: 'en' }, 'products[3]')).toThrow('products[3].id: not a valid product id');
   });
 });
 

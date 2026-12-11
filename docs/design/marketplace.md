@@ -65,6 +65,9 @@ se envía a `api.github.com`. Los tipos del catálogo están en `src/data/types.
 - **Última entrada buena:** si falta el manifiesto, no es válido, un patrón no casa con exactamente un archivo, no se
   puede bajar `SHA256SUMS` o la API falla (red, cuota, 5xx), se conserva la entrada anterior con un aviso; sin entrada
   anterior, el producto no aparece. Un repo sin manifiesto y sin entrada anterior solo deja una nota.
+- **Lo que el cliente rechazaría:** cada entrada, nueva o anterior, pasa también la validación de `gvmarket`
+  (`validateProduct` de `src/client/catalog.ts`): una que no pasa es un error de ese producto como los demás, con
+  aviso y el campo; se conserva la anterior si pasa y, si no, el producto no aparece.
 - **Id repetido:** solo aparece el primer repo de la lista.
 - **Paran el build:** un `products.json` no válido y un catálogo anterior ilegible o mal formado. Que no exista
   (archivo ausente o HTTP 404) equivale a vacío.

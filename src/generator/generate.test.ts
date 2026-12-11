@@ -190,6 +190,31 @@ describe('manifest', () => {
   });
 });
 
+describe('entries the client would refuse', () => {
+  // The schema only asks for a non-blank name; gvmarket refuses control characters there, and with them the catalog.
+  const escape = { ...good, manifest: manifest({ name: `Bad${String.fromCodePoint(0x1b)}[2J` }) };
+  const refused = 'gvmarket would refuse the entry: entry.name: has control characters';
+
+  it('are not listed without a previous entry', async () => {
+    const { products, warnings } = await one(escape);
+    expect(products).toEqual([]);
+    expect(warnings).toContain(`${refused}. Not listed.`);
+  });
+
+  it('keep a previous entry that passes', async () => {
+    const { products, warnings } = await one(escape, { previous: [old] });
+    expect(products).toEqual([old]);
+    expect(warnings).toContain(`${refused}. Keeping the previous entry.`);
+  });
+
+  it('drop a previous entry that fails too, whatever made the new one fail', async () => {
+    const bad = { ...old, website: 'http://example.com/product' };
+    const { products, warnings } = await one({ ...good, manifest: '{' }, { previous: [bad] });
+    expect(products).toEqual([]);
+    expect(warnings).toContain('Not listed: the previous entry fails too (entry.website: not an https URL).');
+  });
+});
+
 describe('assets', () => {
   const withAssets = (pattern: string, names: string[]) => ({
     releases: [release('v1.0.0', {}, names)],

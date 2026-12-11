@@ -1,4 +1,5 @@
 // Builds the catalog: one entry per repository of the list, falling back to the previous entry when something fails.
+import { validateProduct } from '../client/catalog.ts';
 import { PLATFORMS, type Catalog, type CatalogDownload, type CatalogProduct, type Manifest } from '../data/types.ts';
 import type { GitHub, Release, ReleaseAsset } from './github.ts';
 import { latestStable, matchesPattern, parseChecksums } from './release.ts';
@@ -35,8 +36,11 @@ export async function generateCatalog(options: Options): Promise<Catalog> {
     } catch (error) {
       if (!(error instanceof ProductError)) unreadable?.(repo);
       const reason = error instanceof Error ? error.message : String(error);
-      warn(`${repo}: ${reason}. ${last ? 'Keeping the previous entry' : 'Not listed'}.`);
-      product = last ?? null;
+      const lastProblem = last ? clientProblem(last) : null;
+      const kept = last && !lastProblem ? last : null;
+      const outcome = kept ? 'Keeping the previous entry' : last ? `Not listed: the previous entry fails too (${lastProblem})` : 'Not listed';
+      warn(`${repo}: ${reason}. ${outcome}.`);
+      product = kept;
     }
     if (!product) continue;
     const { id } = product;
@@ -113,7 +117,7 @@ async function entry(repo: string, release: Release, manifest: Manifest, github:
 
   const { id, name, description, license, website } = manifest;
   const tag = release.tag_name;
-  return {
+  const product: CatalogProduct = {
     repo,
     id,
     name,
@@ -127,6 +131,19 @@ async function entry(repo: string, release: Release, manifest: Manifest, github:
     releaseUrl: release.html_url,
     platforms,
   };
+  const problem = clientProblem(product);
+  if (problem) throw new ProductError(`gvmarket would refuse the entry: ${problem}`);
+  return product;
+}
+
+/** Why the client would refuse this entry (and with it the whole catalog), or `null`. */
+function clientProblem(product: CatalogProduct): string | null {
+  try {
+    validateProduct(product);
+    return null;
+  } catch (error) {
+    return (error as Error).message;
+  }
 }
 
 function onlyMatch(assets: ReleaseAsset[], pattern: string): ReleaseAsset {

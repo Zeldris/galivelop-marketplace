@@ -118,7 +118,11 @@ function download(value: unknown, where: string): void {
   }
 }
 
-function product(value: unknown, where: string): void {
+/**
+ * Throws with the first problem of one catalog entry. The generator runs it too (src/generator/generate.ts), so it
+ * never publishes an entry that would make the client refuse the whole catalog.
+ */
+export function validateProduct(value: unknown, where = 'entry'): asserts value is CatalogProduct {
   if (!isObject(value)) fail(where, 'not an object');
   if (!isValidId(value.id)) fail(`${where}.id`, 'not a valid product id');
   if (!REPO.test(text(value.repo, `${where}.repo`))) fail(`${where}.repo`, 'not owner/name');
@@ -143,7 +147,7 @@ export function parseCatalog(value: unknown): Catalog {
   const seen = new Set<string>();
   value.products.forEach((item, index) => {
     const where = `products[${index}]`;
-    product(item, where);
+    validateProduct(item, where);
     const { id } = item as CatalogProduct;
     if (seen.has(id)) fail(`${where}.id`, `'${id}' is repeated`);
     seen.add(id);

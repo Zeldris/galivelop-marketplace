@@ -189,8 +189,10 @@ describe('nothing to fall back on', () => {
       schemaVersion: 1,
       products: repos.map((repo) => ({
         ...Object.fromEntries(
-          ['id', 'name', 'icon', 'license', 'website', 'version', 'tag', 'publishedAt', 'releaseUrl'].map((key) => [key, 'x']),
+          ['id', 'name', 'license', 'version', 'tag', 'publishedAt'].map((key) => [key, 'x']),
         ),
+        // Valid URLs: the generator keeps a previous entry only if gvmarket would accept it.
+        ...Object.fromEntries(['icon', 'website', 'releaseUrl'].map((key) => [key, `https://example.com/${key}`])),
         repo,
         description: text,
         platforms: {},
