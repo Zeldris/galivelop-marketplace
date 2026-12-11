@@ -1,0 +1,93 @@
+# Builds catalog.json and the page and publishes them on GitHub Pages (MK7): daily and by hand, from main only.
+# GitHub disables the schedule of a public repository after 60 days without activity (docs.github.com,
+# "Events that trigger workflows", 2026-12-11).
+name: Pages
+
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+  # Smoke test only: nothing is published from a pull request.
+  pull_request:
+    paths:
+      - ".github/workflows/pages.yml"
+      - "products.json"
+      - "schema/**"
+      - "src/generator/**"
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+      - run: npm ci
+      - name: Catalog against the real GitHub
+        run: npm run catalog -- --smoke
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  build:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+      - run: npm ci
+      # Gives the address of the site, also with a custom domain.
+      - id: site
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      # Always with --previous: without it, an API outage would publish an empty catalog.
+      - name: Catalog
+        shell: bash
+        run: |
+          status=0
+          npm run catalog -- --previous "$SITE_URL/catalog.json" | tee "$RUNNER_TEMP/catalog.log" || status=$?
+          {
+            echo '### Catalog'
+            echo '```'
+            grep -E '^(::|public/)' "$RUNNER_TEMP/catalog.log" || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SITE_URL: ${{ steps.site.outputs.base_url }}
+      - name: Page
+        run: BASE_PATH="$SITE_PATH/" npm run build
+        env:
+          SITE_PATH: ${{ steps.site.outputs.base_path }}
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    # One publication at a time; a running one is not cut off.
+    concurrency:
+      group: pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

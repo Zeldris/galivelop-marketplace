@@ -1,0 +1,37 @@
+{
+  "name": "galivelop-marketplace",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build && mkdir -p dist/gl dist/en && cp dist/index.html dist/404.html && cp dist/index.html dist/gl/index.html && cp dist/index.html dist/en/index.html",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "catalog": "node src/generator/cli.ts",
+    "brand:sync": "node src/brand/cli.ts sync",
+    "brand:check": "node src/brand/cli.ts check",
+    "check": "vitest run && npm run build && npm run brand:check"
+  },
+  "dependencies": {
+    "@fontsource-variable/big-shoulders-display": "^5.3.1",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/literata": "^5.3.1",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.4",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.1",
+    "ajv": "^8.20.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.2",
+    "vitest": "^5.0.3"
+  }
+}

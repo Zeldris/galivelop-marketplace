@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "galivelop-terminal",
+  "name": "GVTerm",
+  "description": {
+    "es": "Mod de Claude Code con barra de estado y panel de sesión, temas de terminal e instalador de escritorio.",
+    "gl": "Mod de Claude Code con barra de estado e panel de sesión, temas de terminal e instalador de escritorio.",
+    "en": "A Claude Code mod with a status line and session panel, terminal themes and a desktop installer."
+  },
+  "icon": "installer/app/iconos/icon.png",
+  "license": "MIT",
+  "website": "https://github.com/Zeldris/galivelop-terminal",
+  "platforms": {
+    "linux-x64": [
+      { "type": "appimage", "asset": "galivelop-terminal-linux.AppImage" },
+      { "type": "deb", "asset": "galivelop-terminal-linux.deb" }
+    ],
+    "windows-x64": [{ "type": "nsis", "asset": "galivelop-terminal-windows.exe" }]
+  }
+}

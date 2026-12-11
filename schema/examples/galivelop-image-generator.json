@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "galivelop-image-generator",
+  "name": "Galivelop IG",
+  "description": {
+    "es": "Generador de imágenes con IA local, por lotes, sobre stable-diffusion.cpp.",
+    "gl": "Xerador de imaxes con IA local, por lotes, sobre stable-diffusion.cpp.",
+    "en": "Local AI image generator that works in batches on top of stable-diffusion.cpp."
+  },
+  "icon": "docs/icono.svg",
+  "license": "MIT",
+  "website": "https://github.com/Zeldris/galivelop-image-generator",
+  "platforms": {
+    "linux-x64": [
+      {
+        "type": "script",
+        "instructions": {
+          "es": "Necesita Vulkan y Python 3.10 o posterior. Clona el repositorio con git y ejecuta ./instalar.sh.",
+          "gl": "Precisa Vulkan e Python 3.10 ou posterior. Clona o repositorio con git e executa ./instalar.sh.",
+          "en": "Needs Vulkan and Python 3.10 or later. Clone the repository with git and run ./instalar.sh."
+        }
+      }
+    ]
+  }
+}

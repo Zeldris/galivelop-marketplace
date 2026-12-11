@@ -1,0 +1,362 @@
+/* The marketplace's own sheet: the Portal's idioms (header, product cards, buttons, product page, downloads) with the
+   tokens of portal/base.css. What is new here is listed in docs/marca.md, «Propio del marketplace». */
+
+/* ---------- Header ---------- */
+
+.saltar {
+  position: absolute;
+  left: 16px;
+  top: 12px;
+  transform: translateY(-200%);
+  opacity: 0;
+  padding: var(--espacio-8) var(--espacio-14);
+  background: var(--celeste-intenso);
+  color: var(--sobre-intenso);
+  z-index: var(--z-saltar);
+}
+
+.saltar:focus {
+  transform: none;
+  opacity: 1;
+}
+
+.cabecera {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-cabecera);
+  background: var(--superficie);
+  border-bottom: 1px solid var(--filete);
+}
+
+.cabecera-fila {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--espacio-12);
+  min-height: 68px;
+  padding-block: var(--espacio-8);
+}
+
+.cabecera-logo {
+  text-decoration: none;
+}
+
+.beta {
+  padding: var(--espacio-2) var(--espacio-8);
+  font: var(--datos);
+  font-size: var(--letra-70);
+  letter-spacing: var(--datos-espaciado);
+  text-transform: uppercase;
+  color: var(--texto);
+  border: 1px solid var(--celeste-hondo);
+  background: var(--tinte);
+}
+
+.idiomas {
+  display: flex;
+  margin-left: auto;
+  padding: var(--espacio-4);
+  border: 1px solid var(--borde);
+  background: var(--superficie);
+}
+
+.idiomas button {
+  min-height: 24px;
+  border: 0;
+  background: transparent;
+  padding: var(--espacio-4) var(--espacio-10);
+  font: var(--datos);
+  font-size: var(--letra-70);
+  letter-spacing: var(--datos-espaciado);
+  color: var(--texto-3);
+  cursor: pointer;
+}
+
+.idiomas button[aria-pressed='true'] {
+  background: var(--tinta);
+  color: var(--papel);
+}
+
+@media (max-width: 430px) {
+  .cabecera .logo-texto {
+    font-size: var(--letra-125);
+  }
+  .cabecera-fila {
+    gap: var(--espacio-8);
+  }
+}
+
+/* ---------- Pages ---------- */
+
+.pagina {
+  padding-block: var(--espacio-bloque);
+  overflow-wrap: anywhere;
+}
+
+/* It takes the focus after moving between pages; it is not a control, so no ring. */
+.pagina:focus {
+  outline: none;
+}
+
+.entrada {
+  max-width: 34em;
+  margin-top: var(--espacio-16);
+  font-size: var(--letra-entrada);
+}
+
+.aviso {
+  margin-top: var(--espacio-24);
+  padding: var(--espacio-24);
+  border: 1px dashed var(--borde);
+  background: var(--superficie);
+}
+
+.volver {
+  margin-top: var(--espacio-16);
+}
+
+.dato {
+  font: var(--datos);
+  letter-spacing: var(--datos-espaciado);
+  text-transform: uppercase;
+  color: var(--texto-2);
+}
+
+.secundario {
+  color: var(--texto-2);
+}
+
+.producto-icono {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+}
+
+/* ---------- Home: one card per product ---------- */
+
+.rejilla-productos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: var(--espacio-18);
+  margin: var(--espacio-32) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Chamfer of the cards (rule 3): clip-path cuts the corner and `::before` draws the diagonal of the border. */
+.tarjeta-producto {
+  --borde-chaflan: var(--borde);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espacio-12);
+  padding: var(--espacio-24);
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-top: 3px solid var(--celeste-hondo);
+  clip-path: polygon(0 0, calc(100% - var(--chaflan)) 0, 100% var(--chaflan), 100% 100%, 0 100%);
+}
+
+.tarjeta-producto::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: calc(100% + 1px - var(--chaflan));
+  width: calc(var(--chaflan) * 1.4142);
+  height: 1px;
+  pointer-events: none;
+  background: var(--borde-chaflan);
+  transform: rotate(45deg);
+  transform-origin: 0 50%;
+}
+
+.tarjeta-producto:hover,
+.tarjeta-producto:focus-within {
+  --borde-chaflan: var(--tinta);
+  border-color: var(--tinta);
+}
+
+.tarjeta-producto .producto-icono {
+  width: 48px;
+  height: 48px;
+}
+
+.tarjeta-producto h2 {
+  font-size: var(--letra-150);
+  line-height: 1.1;
+}
+
+.tarjeta-producto h2 a {
+  color: var(--texto);
+  text-decoration: none;
+}
+
+.tarjeta-producto h2 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+/* The ring goes on the whole card, inside it so that the clip-path does not cut it. */
+.tarjeta-producto h2 a:focus-visible {
+  outline: none;
+}
+
+.tarjeta-producto h2 a:focus-visible::after {
+  outline: 2px solid var(--foco);
+  outline-offset: var(--foco-chaflan);
+}
+
+/* ---------- Product page ---------- */
+
+.producto-cabeza {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espacio-16);
+  margin-bottom: var(--espacio-32);
+}
+
+.producto-cabeza h1 {
+  font-size: var(--letra-hero);
+  line-height: 0.95;
+}
+
+.producto-cabeza .entrada {
+  margin-top: 0;
+}
+
+.producto-ficha,
+.descarga-datos {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--espacio-4) var(--espacio-16);
+  margin: 0;
+}
+
+.producto-ficha dt,
+.descarga-datos dt {
+  font: var(--datos);
+  letter-spacing: var(--datos-espaciado);
+  text-transform: uppercase;
+  color: var(--texto-3);
+}
+
+.producto-ficha dd,
+.descarga-datos dd {
+  margin: 0;
+}
+
+.producto-enlaces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-12) var(--espacio-24);
+}
+
+.producto-titulo {
+  margin-bottom: var(--espacio-24);
+  padding-bottom: var(--espacio-10);
+  border-bottom: 2px solid var(--tinta);
+  font-size: var(--letra-titulo-3);
+}
+
+.descarga-principal {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espacio-12);
+  margin-bottom: var(--espacio-40);
+  padding: var(--espacio-24);
+  border: 1px solid var(--borde);
+  border-top: 3px solid var(--celeste-hondo);
+  background: var(--superficie);
+}
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--espacio-12) var(--espacio-20);
+  font: var(--datos);
+  font-size: var(--letra-80);
+  letter-spacing: var(--datos-espaciado);
+  text-transform: uppercase;
+  text-decoration: none;
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--chaflan-pequeno)) 0,
+    100% var(--chaflan-pequeno),
+    100% 100%,
+    0 100%
+  );
+  transition:
+    transform var(--transicion),
+    background var(--transicion);
+}
+
+.boton:hover {
+  transform: translateY(-1px);
+}
+
+/* The chamfer would cut an outer ring: it is drawn inside, in the colour of the text. */
+.boton:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: var(--foco-chaflan);
+}
+
+.boton-primario {
+  background: var(--celeste-hondo);
+  color: var(--blanco);
+}
+
+.boton-primario:hover {
+  background: color-mix(in srgb, var(--celeste-hondo) 65%, var(--noche));
+}
+
+.descargas-grupo + .descargas-grupo {
+  margin-top: var(--espacio-32);
+}
+
+.descargas-grupo h3 {
+  font-size: var(--letra-150);
+}
+
+.descargas-lista {
+  display: grid;
+  gap: var(--espacio-18);
+  margin: var(--espacio-16) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.descarga {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espacio-12);
+  padding: var(--espacio-20);
+  border: 1px solid var(--borde);
+  background: var(--superficie);
+}
+
+.descarga-tipo {
+  font-weight: 600;
+}
+
+.descarga-archivo,
+.descarga-archivo-nombre {
+  min-height: 24px;
+  font-family: var(--fuente-datos);
+  font-size: var(--letra-95);
+}
+
+.descarga-datos code {
+  font-family: var(--fuente-datos);
+  font-size: var(--letra-80);
+  user-select: all;
+}
+
+.instrucciones {
+  white-space: pre-line;
+}
