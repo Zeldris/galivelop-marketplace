@@ -275,14 +275,18 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-31
 - Refs: MK9
-- Status: open
+- Status: answered
 - Asked: 2026-12-11
 - Question: Retro de la 0.2.0: ¿aplico P1 (test de versión), P2 (core.hooksPath) y P3 (barrido MK21)? a) todas b) otra selección
 - Recommendation: a (aplicar P1, P2 y P3)
+- Answer: a (aplicar P1, P2 y P3)
+- Answered: 2026-12-11
 
 ## Q-32
 - Refs: MK11
-- Status: open
+- Status: answered
 - Asked: 2026-12-11
 - Question: La orden de PowerShell para SHA256SUMS de docs/authors-guide.md no se ha ejecutado: ¿la compruebas en Windows antes de publicar la 0.2.0 o se publica y queda pendiente?
 - Recommendation: publicar y dejarlo pendiente
+- Answer: publicar y dejarlo pendiente
+- Answered: 2026-12-11
