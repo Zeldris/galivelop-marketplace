@@ -260,3 +260,6 @@
 {"agent":"gw-worker","branch":"claude/v030-mk22","cacheRead":94059,"cacheWrite":1888,"date":"2026-12-11","input":6,"model":"claude-sonnet-5-5","output":1618,"recorded":"2026-12-11T21:13:34Z","refs":["MK22"],"session":"380da923"}
 {"agent":"main","branch":"claude/v030-mk22","cacheRead":467600,"cacheWrite":11617,"date":"2026-12-11","input":20,"model":"claude-sonnet-5-5","output":3885,"recorded":"2026-12-11T21:13:34Z","refs":["MK22"],"session":"380da923"}
 {"agent":"main","branch":"claude/v030-mk22","cacheRead":118861,"cacheWrite":2257,"date":"2026-12-11","input":4,"model":"claude-sonnet-5-5","output":813,"recorded":"2026-12-11T21:13:40Z","refs":["MK22"],"session":"380da923"}
+{"agent":"gw-reviewer","branch":"claude/v030-mk22","cacheRead":54572,"cacheWrite":12143,"date":"2026-12-11","input":4,"model":"claude-sonnet-5-5","output":2956,"recorded":"2026-12-11T21:15:26Z","refs":["MK22"],"session":"380da923"}
+{"agent":"main","branch":"claude/v030-mk22","cacheRead":822489,"cacheWrite":12676,"date":"2026-12-11","input":26,"model":"claude-sonnet-5-5","output":5682,"recorded":"2026-12-11T21:15:26Z","refs":["MK22"],"session":"380da923"}
+{"agent":"main","branch":"claude/v030-mk22","cacheRead":223796,"cacheWrite":1958,"date":"2026-12-11","input":6,"model":"claude-sonnet-5-5","output":990,"recorded":"2026-12-11T21:16:06Z","refs":["MK22"],"session":"380da923"}
