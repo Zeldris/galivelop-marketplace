@@ -38,6 +38,10 @@ Decisiones tomadas en la sesión de diseño; las preguntas y respuestas completa
 | 30 | Tipo `script` en el cliente: con asset, se descarga, se comprueba la sha256 y se ejecuta solo si la persona confirma; sin asset, solo se enseñan las instrucciones. En MK12, quitar vale solo para AppImage. | Q-35 |
 | 31 | Descarga sin sha256: el cliente avisa y pide confirmación. | Q-36 |
 | 32 | La orden es `gvmarket`; los AppImage van a `~/Applications` con acceso en el menú, y el registro de lo instalado a `~/.local/share/gvmarket`. | Q-37 |
+| 33 | Tipo `deb` en el cliente: descarga, comprueba la sha256 y, con confirmación, instala con `apt install ./<archivo>` (con `pkexec`, o `sudo` en una terminal), nunca con `dpkg -i` ni en silencio. `remove` ejecuta `apt remove` con confirmación; el nombre del paquete sale de `dpkg-deb -f` y se guarda en el registro, nunca del catálogo. | Chat 2026-12-11 |
+| 34 | Sin `apt` o `dpkg` (la Steam Deck usa `pacman`), el cliente enseña solo las instrucciones y no falla. | Chat 2026-12-11 |
+| 35 | Tipo `plugin`: sigue siendo solo instrucciones y URL de la release hasta que haya un producto real con ese tipo. | Chat 2026-12-11 |
+| 36 | Prioridad de tipos en `linux-x64`: `appimage`, `deb`, `script`; con `deb` y sin `apt`, se cae a `script`. MK13 pasa a la `0.4.0`, con MK23, para que la `0.3.0` no espere a la prueba en la Steam Deck. | Chat 2026-12-11 |
 
 ## Manifiesto: esquema y comprobación (MK3)
 
