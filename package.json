@@ -15,6 +15,7 @@
     "catalog": "node src/generator/cli.ts",
     "brand:sync": "node src/brand/cli.ts sync",
     "brand:check": "node src/brand/cli.ts check",
+    "client:build": "node scripts/build-client.ts",
     "check": "vitest run && npm run build && python3 .claude/skills/gw-seo/scripts/check_seo.py dist --langs es,gl,en && npm run brand:check"
   },
   "dependencies": {
@@ -30,6 +31,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.1",
     "ajv": "^8.20.0",
+    "postject": "^1.0.0-alpha.6",
     "typescript": "^7.0.2",
     "vite": "^8.3.2",
     "vitest": "^5.0.3"

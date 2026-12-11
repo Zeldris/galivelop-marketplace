@@ -14,6 +14,8 @@ las crea una vez; desde entonces son del proyecto.
 ## Costes conocidos
 
 <!-- Lo que se ha visto que cuesta mucho en este proyecto (archivos grandes leídos enteros, salidas largas...). -->
+- Marcar una fila del roadmap: siempre `python3 .claude/gw/scripts/roadmap.py done <id>`, nunca `sed -i` por número de línea
+  (en MK22 falló y costó un reintento con `--force` y 3 lecturas de `docs/roadmap.md`, ~1.000 tokens).
 
 ## Ajustes en vigor
 
@@ -22,3 +24,6 @@ las crea una vez; desde entonces son del proyecto.
 ## Referencias medidas
 
 <!-- Cifras medidas con las que comparar: fecha, sesión, contexto medio, llamadas, total. -->
+- 2026-12-11, `claude/v030-mk22` (solo el cierre; el log de la sesión larga se perdió con el `/clear`): 9 llamadas,
+  contexto medio 38.014 (suelo 35.378, techo 40.023), caché 93 %, arranque fijo ~13.154 por llamada (35 %).
+- Al cerrar cada tarea, antes del `/clear`: `python3 .claude/skills/gw-opt-tokens/scripts/measure.py --hours 0` y apuntar aquí la cifra.

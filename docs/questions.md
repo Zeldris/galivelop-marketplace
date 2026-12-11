@@ -290,3 +290,48 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: publicar y dejarlo pendiente
 - Answer: publicar y dejarlo pendiente
 - Answered: 2026-12-11
+
+## Q-33
+- Refs: MK9
+- Status: answered
+- Asked: 2026-12-11
+- Question: La 0.2.0 está publicada: ¿creo la etiqueta v0.2.0 sobre 54e9925 y envío gvsd announce 0.2.0?
+- Recommendation: sí a las dos, tras revisar la web
+- Answer: sí a las dos
+- Answered: 2026-12-11
+
+## Q-34
+- Refs: MK12
+- Status: answered
+- Asked: 2026-12-11
+- Question: ¿Cómo llega el cliente al usuario? a) TypeScript con los tipos del catálogo, ejecutable de Linux que no necesita Node b) paquete npm c) script de Python
+- Recommendation: a: ejecutable de Linux sin Node, en TypeScript
+- Answer: a
+- Answered: 2026-12-11
+
+## Q-35
+- Refs: MK12
+- Status: answered
+- Asked: 2026-12-11
+- Question: Tipo script: a) con archivo, se descarga, se comprueba la sha256 y se ejecuta solo si se confirma; sin archivo, solo instrucciones; quitar vale en MK12 solo para AppImage b) nunca se ejecutan scripts
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-11
+
+## Q-36
+- Refs: MK12
+- Status: answered
+- Asked: 2026-12-11
+- Question: Descarga sin sha256: a) avisar y pedir confirmación b) negarse a instalar
+- Recommendation: a: avisar y pedir confirmación
+- Answer: a
+- Answered: 2026-12-11
+
+## Q-37
+- Refs: MK12
+- Status: answered
+- Asked: 2026-12-11
+- Question: ¿Orden gvmarket, AppImage en ~/Applications con acceso en el menú y registro de lo instalado en ~/.local/share/gvmarket?
+- Recommendation: sí
+- Answer: sí
+- Answered: 2026-12-11

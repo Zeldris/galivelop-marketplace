@@ -34,6 +34,14 @@ Decisiones tomadas en la sesión de diseño; las preguntas y respuestas completa
 | 26 | La beta se ve: distintivo «Beta» en la página, `beta: true` en `catalog.json`, versiones 0.x. | Q-25 |
 | 27 | La app de escritorio del cliente entra antes de la `1.0.0` (en la `0.5.0`). | Q-26 |
 | 28 | Desde la `0.9.0`, un producto sin `SHA256SUMS` no entra en el catálogo. | Q-27 |
+| 29 | El cliente de línea de órdenes es TypeScript, comparte los tipos del catálogo y se publica como un ejecutable de Linux x86_64 que no necesita Node. | Q-34 |
+| 30 | Tipo `script` en el cliente: con asset, se descarga, se comprueba la sha256 y se ejecuta solo si la persona confirma; sin asset, solo se enseñan las instrucciones. En MK12, quitar vale solo para AppImage. | Q-35 |
+| 31 | Descarga sin sha256: el cliente avisa y pide confirmación. | Q-36 |
+| 32 | La orden es `gvmarket`; los AppImage van a `~/Applications` con acceso en el menú, y el registro de lo instalado a `~/.local/share/gvmarket`. | Q-37 |
+| 33 | Tipo `deb` en el cliente: descarga, comprueba la sha256 y, con confirmación, instala con `apt install ./<archivo>` (con `pkexec`, o `sudo` en una terminal), nunca con `dpkg -i` ni en silencio. `remove` ejecuta `apt remove` con confirmación; el nombre del paquete sale de `dpkg-deb -f` y se guarda en el registro, nunca del catálogo. | Chat 2026-12-11 |
+| 34 | Sin `apt` o `dpkg` (la Steam Deck usa `pacman`), el cliente enseña solo las instrucciones y no falla. | Chat 2026-12-11 |
+| 35 | Tipo `plugin`: sigue siendo solo instrucciones y URL de la release hasta que haya un producto real con ese tipo. | Chat 2026-12-11 |
+| 36 | Prioridad de tipos en `linux-x64`: `appimage`, `deb`, `script`; con `deb` y sin `apt`, se cae a `script`. MK13 pasa a la `0.4.0`, con MK23, para que la `0.3.0` no espere a la prueba en la Steam Deck. | Chat 2026-12-11 |
 
 ## Manifiesto: esquema y comprobación (MK3)
 
@@ -61,9 +69,16 @@ se envía a `api.github.com`. Los tipos del catálogo están en `src/data/types.
 - **Última entrada buena:** si falta el manifiesto, no es válido, un patrón no casa con exactamente un archivo, no se
   puede bajar `SHA256SUMS` o la API falla (red, cuota, 5xx), se conserva la entrada anterior con un aviso; sin entrada
   anterior, el producto no aparece. Un repo sin manifiesto y sin entrada anterior solo deja una nota.
+- **Lo que el cliente rechazaría:** cada entrada, nueva o anterior, pasa también la validación de `gvmarket`
+  (`validateProduct` de `src/client/catalog.ts`): una que no pasa es un error de ese producto como los demás, con
+  aviso y el campo; se conserva la anterior si pasa y, si no, el producto no aparece.
 - **Id repetido:** solo aparece el primer repo de la lista.
 - **Paran el build:** un `products.json` no válido y un catálogo anterior ilegible o mal formado. Que no exista
   (archivo ausente o HTTP 404) equivale a vacío.
+- Con `--previous` y sin ninguna entrada anterior de un repo de la lista (ausente, vacío o solo de repos que ya no
+  están), un fallo pasajero de GitHub en cualquier petición (red, 429, 5xx o 403 por límite de peticiones) también lo
+  para y no se escribe el catálogo. Un fallo que se repite en cada ejecución (otro 403, un 404, una respuesta rara) no
+  lo para: ese producto no se lista y el resto se publica.
 - Avisos y notas salen como órdenes de GitHub Actions (`::warning::`, `::notice::`) y la última línea los cuenta.
 
 ## Publicación en Pages (MK7)
@@ -73,7 +88,11 @@ se envía a `api.github.com`. Los tipos del catálogo están en `src/data/types.
 - El catálogo se genera siempre con `--previous <web publicada>/catalog.json`; la dirección la da la propia web de
   Pages, así que un dominio propio no cambia el workflow.
 - Los avisos y notas salen como anotaciones y en el resumen de la ejecución.
-- En un pull request que toque el generador, el esquema o `products.json` no se publica nada: corre la prueba de humo
+- Una sola ejecución entera a la vez por rama (`concurrency` del workflow): un build más antiguo no puede desplegar
+  después. La que está en marcha no se corta; la que está esperando la cancela otra más nueva (docs.github.com,
+  «Control the concurrency of workflows and jobs», consultado el 2026-12-11). Los pull requests van aparte.
+- En un pull request que toque el generador, sus tipos (`src/data/`), el esquema, `products.json`, las dependencias o
+  `tsconfig*.json` no se publica nada: corre la prueba de humo
   `npm run catalog -- --smoke` contra GitHub real, que falla si algún repo de la lista no se pudo leer (no por un
   manifiesto ausente o mal hecho).
 - Para que publique hace falta activar una vez Pages en el repo, con «GitHub Actions» como origen.
@@ -87,6 +106,32 @@ portada y `<id>/index.html` de cada producto (así responden 200), además de `4
 y `robots.txt`. Cada página lleva su `lang`, título, descripción, canonical, hreflang, Open Graph y un texto estático
 que React sustituye al montar. La dirección del sitio es `SITE_URL` (la da Pages en el workflow). Sin catálogo no hay
 páginas de producto; con uno mal formado, el build falla. `npm run check` pasa `check_seo.py` sobre el resultado.
+
+## Cliente `gvmarket` (MK12)
+
+Contrato de las decisiones 29-32; el código va en `src/client/` y comparte `src/data/types.ts`.
+
+- **Órdenes:** `gvmarket list`, `install <id>`, `update [<id>]`, `remove <id>`. `--catalog <archivo o URL https>`
+  cambia el catálogo; por defecto, el publicado en Pages. Mensajes en es, gl y en según `LC_ALL`, `LC_MESSAGES` o
+  `LANG` (otro idioma: en).
+- **El catálogo es dato ajeno:** se valida antes de usarlo (id con el patrón y los reservados del esquema y sin
+  repetidos, textos sin caracteres de control, URLs https, nombre de asset sin `/` ni `..`, tamaño entero, sha256 de
+  64 hexadecimales). Un catálogo que no se puede leer o no pasa para la orden sin cambiar nada.
+- **Descarga:** solo https (también tras redirigir), a un archivo temporal; si el tamaño o la sha256 no coinciden, se
+  borra y falla. Sin sha256, avisa y pide confirmación.
+- **Confirmación:** solo en una terminal; sin ella la respuesta es no. No hay opción que la salte.
+- **Tipo que se usa** de las descargas `linux-x64`: `appimage`; si no hay, `script`. Con otro tipo solo se enseñan las
+  instrucciones y la URL de la release.
+- **AppImage:** `~/Applications/<id>.AppImage`, ejecutable; acceso `gvmarket-<id>.desktop` en
+  `~/.local/share/applications` e icono en `~/.local/share/gvmarket/icons/` (sin icono, se instala igual). Un archivo
+  de ese nombre que `gvmarket` no instaló no se sobrescribe. Una descarga fallida deja la versión anterior.
+- **Script:** con asset, se descarga y se comprueba, se enseña dónde está y se ejecuta (por su shebang; sin él, con
+  `bash`) solo si se confirma; sin asset, se enseñan las instrucciones. Se registra si termina con 0.
+- **Registro:** `~/.local/share/gvmarket/installed.json` (`XDG_DATA_HOME` manda si está). `remove` borra solo las
+  rutas que se calculan del id, nunca una leída del registro; un producto de tipo `script` no se puede quitar.
+- **Actualizar:** hay actualización cuando el tag del catálogo difiere del instalado.
+- **Ejecutable:** `npm run client:build` deja en `dist-client/gvmarket` un ejecutable de Linux x86_64 sin Node
+  (Node SEA).
 
 ## Tareas
 
