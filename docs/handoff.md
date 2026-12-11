@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `version/0.1.0`; el trabajo nuevo sale de ella en su propia rama |
-| **Fase / tarea** | Workflow instalado (PR #1). Siguiente tarea: definir el marketplace |
-| **Último punto estable** | Fusión del PR #1 en `version/0.1.0`: workflow v0.10.2, MIT y README |
-| **Siguiente paso** | Crear una rama desde `version/0.1.0` e inventariar los instaladores de los repos hermanos de `Desarrollos/`; después decidir formato y distribución |
+| **Rama** | `claude/installer-inventory`, sale de `version/0.1.0` |
+| **Fase / tarea** | MK1 (diseño) hecho: `docs/design/marketplace.md`, `docs/roadmap.md`, `GLOSSARY.md`, ADR 0001. Presupuesto de compactaciones: 0 |
+| **Último punto estable** | Diseño del marketplace cerrado (Q-1 a Q-27 respondidas) |
+| **Siguiente paso** | PR de `claude/installer-inventory` a `version/0.1.0` abierto: fusionarlo (con confirmación de la persona y CI en verde) y empezar MK2 en su rama desde `version/0.1.0` |
 | **Check** | `python3 .claude/gw/scripts/ci-local.py --validate`: verde (aún no hay código ni tests propios: deuda hasta que exista) |
 
 ## Para la próxima publicación
@@ -20,11 +20,12 @@ PR de `version/0.1.0` a `main` con la instalación del workflow, tras las tres f
 
 ## Hecho (5 últimas)
 
-1. 2026-12-10 — Repo público creado y workflow v0.10.2 instalado, con licencia MIT.
+1. 2026-12-11 — MK1: diseño del marketplace, roadmap hasta la 1.0.0 (fin de la beta), GVSDealer activado y repo registrado.
+2. 2026-12-10 — Repo público creado y workflow v0.10.2 instalado, con licencia MIT.
 
 ## Pendiente
 
-Lo pendiente está en el archivo de `pendingFile` (`.claude/gw.json`; por defecto `docs/records/pending.md`): decisiones de la persona que bloquean algo, problemas conocidos, ideas sin planificar. Se añade y se quita allí; `handoff.py move-pending` rehace esta línea y `handoff.py add-pending "texto"` añade sin leer el archivo.
+Lo pendiente está en [`docs/records/pending.md`](records/pending.md); se añade y se quita allí.
 
 ## Comprobar el estado
 

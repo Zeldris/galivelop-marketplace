@@ -340,7 +340,9 @@
     "^\\.agents/skills/.*\\.md$"
   ],
   "roadmap": false,
-  "roadmapFiles": [],
+  "roadmapFiles": [
+    {"path": "docs/roadmap.md", "done": "hecho", "open": ["pendiente", "en curso"]}
+  ],
   "selector": {
     "cases": []
   },
@@ -546,7 +548,7 @@
     "splitLines": 600
   },
   "gvsd": {
-    "enabled": false,
+    "enabled": true,
     "timeoutSeconds": 15,
     "installRef": "version/0.1.0",
     "fieldMaxChars": 200
