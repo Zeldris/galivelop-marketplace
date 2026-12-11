@@ -1,0 +1,48 @@
+// Where gvmarket keeps things. Every path of a product is computed from its id, never read from the registry.
+import { isAbsolute, join } from 'node:path';
+import { isValidId } from './catalog.ts';
+
+export interface ClientPaths {
+  /** `$XDG_DATA_HOME/gvmarket`, or `~/.local/share/gvmarket`. */
+  dataDir: string;
+  /** `<dataDir>/installed.json` */
+  registry: string;
+  /** `<dataDir>/icons` */
+  iconsDir: string;
+  /** `~/Applications` */
+  applicationsDir: string;
+  /** `$XDG_DATA_HOME/applications`, or `~/.local/share/applications`. */
+  desktopDir: string;
+}
+
+/** `home` and `XDG_DATA_HOME` come from the environment; a relative `XDG_DATA_HOME` is ignored, as the XDG spec says. */
+export function clientPaths(env: Record<string, string | undefined>, home: string): ClientPaths {
+  if (!home || !isAbsolute(home)) throw new Error(`home folder '${home}': not an absolute path`);
+  const xdg = env.XDG_DATA_HOME;
+  const dataHome = xdg && isAbsolute(xdg) ? xdg : join(home, '.local', 'share');
+  const dataDir = join(dataHome, 'gvmarket');
+  return {
+    dataDir,
+    registry: join(dataDir, 'installed.json'),
+    iconsDir: join(dataDir, 'icons'),
+    applicationsDir: join(home, 'Applications'),
+    desktopDir: join(dataHome, 'applications'),
+  };
+}
+
+function checked(id: string): string {
+  if (!isValidId(id)) throw new Error(`'${id}': not a valid product id`);
+  return id;
+}
+
+/** `~/Applications/<id>.AppImage` */
+export const appImagePath = (paths: ClientPaths, id: string): string => join(paths.applicationsDir, `${checked(id)}.AppImage`);
+
+/** `<desktopDir>/gvmarket-<id>.desktop` */
+export const desktopPath = (paths: ClientPaths, id: string): string => join(paths.desktopDir, `gvmarket-${checked(id)}.desktop`);
+
+/** `<iconsDir>/<id>.<extension>`; the extension is a short lowercase word (`png`, `svg`). */
+export function iconPath(paths: ClientPaths, id: string, extension: string): string {
+  if (!/^[a-z0-9]{1,5}$/.test(extension)) throw new Error(`icon extension '${extension}': not allowed`);
+  return join(paths.iconsDir, `${checked(id)}.${extension}`);
+}
