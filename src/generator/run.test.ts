@@ -174,3 +174,36 @@ describe('previous catalog', () => {
     expect(output).toContain(reason);
   });
 });
+
+describe('nothing to fall back on', () => {
+  const spent = (): Response => new Response('', { status: 429 });
+
+  it.each([
+    ['the published catalog answers 404', () => published, { [repoUrl]: thrown('fetch failed') }],
+    ['the file is missing', () => path('none.json'), { [`${repoUrl}/releases?per_page=100&page=1`]: spent }],
+    [
+      'the published catalog is empty',
+      () => published,
+      { [published]: () => Response.json({ schemaVersion: 1, products: [] }), [repoUrl]: spent },
+    ],
+  ] as [string, () => string, Record<string, () => Response>][])(
+    'stops the build when GitHub fails and %s',
+    async (_, source, routes) => {
+      const { code, catalog, output } = await cli({ previous: source(), routes });
+      expect(code).toBe(1);
+      expect(catalog).toBeUndefined();
+      expect(output).toContain('::error::no previous catalog entries and 1 of 1 repositories failed to be read');
+    },
+  );
+
+  it.each([
+    ['without a release', {}],
+    ['without a manifest', { releases: good.releases }],
+    ['not found', undefined],
+  ] as [string, FakeRepo | undefined][])('allows a first publication of a repository %s', async (_, repo) => {
+    const routes: Record<string, () => Response> = repo ? {} : { [repoUrl]: () => new Response('', { status: 404 }) };
+    const { code, catalog } = await cli({ previous: published, repo: repo ?? good, routes });
+    expect(code).toBe(0);
+    expect(catalog.products).toEqual([]);
+  });
+});

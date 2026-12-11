@@ -42,16 +42,28 @@ export async function run(argv: string[], { fetch, env, log, now }: Dependencies
     const list = validateProductList(JSON.parse(await readFile(values.products, 'utf8')));
     if (!list.ok) throw new Error(`invalid ${values.products}: ${list.errors.join('; ')}`);
 
+    const previous = values.previous === undefined ? [] : await loadPrevious(values.previous, fetch);
     let unreadable = 0;
+    let failed = 0;
     const catalog = await generateCatalog({
       repos: list.value.repos,
-      previous: values.previous === undefined ? [] : await loadPrevious(values.previous, fetch),
+      previous,
       github: createGitHub(fetch, token),
       now,
       warn: report('warning'),
       notice: report('notice'),
-      unreadable: () => unreadable++,
+      unreadable: (_, requestFailed) => {
+        unreadable++;
+        if (requestFailed) failed++;
+      },
     });
+    // With nothing to fall back on, a product that could not be read would be published as gone.
+    if (values.previous !== undefined && previous.length === 0 && failed > 0) {
+      throw new Error(
+        `no previous catalog entries and ${failed} of ${list.value.repos.length} repositories failed to be read ` +
+          'from GitHub: catalog not written',
+      );
+    }
     await mkdir(dirname(values.out), { recursive: true });
     await writeFile(values.out, `${JSON.stringify(catalog, null, 2)}\n`);
     log(

@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/v030-mk9`, desde `version/0.3.0` |
-| **Fase / tarea** | MK9 en curso: la 0.2.0 está en `main` (PR #11) y publicada en https://zeldris.github.io/galivelop-marketplace/ con GVTerm 1.1.2; faltan los manifiestos de los demás productos |
+| **Rama** | `claude/v030-mk21`, desde `claude/v030-mk9` (`f38a101`) |
+| **Fase / tarea** | MK21 hecho (barrido de `pages.yml`). MK9 en curso: la 0.2.0 está en `main` (PR #11) y publicada en https://zeldris.github.io/galivelop-marketplace/ con GVTerm 1.1.2; faltan los manifiestos de los demás productos |
 | **Último punto estable** | `main` en `54e9925` |
-| **Siguiente paso** | La persona revisa la web y decide Q-33 (etiqueta `v0.2.0` y `gvsd announce 0.2.0`), y envía el sitemap en Search Console. Después, seguir MK9 y empezar la 0.3.0 (MK12) |
+| **Siguiente paso** | MK12 (cliente de Linux), bloqueada por las preguntas de diseño (Q-34 y siguientes). Siguen abiertas Q-33 (etiqueta `v0.2.0` y `gvsd announce 0.2.0`) y el sitemap en Search Console, ambas de la persona |
 | **Check** | `bash .claude/gw/scripts/check.sh` (workflows, tests, tipos, build), antes `npm ci`: verde |
 
 Peticiones de MK8 (las sigue MK9): terminal `P-ws75p0`, shared-dealer `P-wffbca`, image-generator `P-5p8wmc`,
@@ -25,11 +25,11 @@ La 0.2.0 está en `main` y en la web. `gvsd announce 0.2.0` cuando la persona la
 
 ## Hecho (5 últimas)
 
-1. 2026-12-11 — 0.2.0 en `main` y publicada: SEO (MK10), guía para autores (MK11), esquema más estricto (MK20).
-2. 2026-12-11 — MK8: Petición de manifiesto a los seis productos, suscripción a sus anuncios y Petición al Portal.
-3. 2026-12-11 — MK7: `pages.yml` (cron diario y a mano, solo desde `main`) y prueba de humo `--smoke` en los PR.
-4. 2026-12-11 — MK6: página con portada, detalle, plataforma detectada, es/gl/en y «Beta»; `/gl/` y `/en/` en el build.
-5. 2026-12-11 — MK5: tokens, logo y fuentes copiados del Portal (`npm run brand:sync` y `brand:check`) y `docs/marca.md`.
+1. 2026-12-11 — MK21: la prueba de humo mira más rutas, sin catálogo anterior un fallo de la API para el build y `concurrency` es del workflow.
+2. 2026-12-11 — 0.2.0 en `main` y publicada: SEO (MK10), guía para autores (MK11), esquema más estricto (MK20).
+3. 2026-12-11 — MK8: Petición de manifiesto a los seis productos, suscripción a sus anuncios y Petición al Portal.
+4. 2026-12-11 — MK7: `pages.yml` (cron diario y a mano, solo desde `main`) y prueba de humo `--smoke` en los PR.
+5. 2026-12-11 — MK6: página con portada, detalle, plataforma detectada, es/gl/en y «Beta»; `/gl/` y `/en/` en el build.
 
 ## Pendiente
 
