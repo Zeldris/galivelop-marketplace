@@ -10,8 +10,8 @@
 |---|---|
 | **Rama** | `claude/mk7-pages`, sale de `claude/mk6-page` (MK2 a MK6 aún sin PR) |
 | **Fase / tarea** | MK7 (Action de Pages) hecha y revisada (nada grave; los leves, en pendientes). Presupuesto de compactaciones: 0. Preguntas abiertas: Q-28 y Q-29 |
-| **Último punto estable** | MK7 en `claude/mk7-pages`, sin PR (MK2 a MK6 tampoco) |
-| **Siguiente paso** | Los PR a `version/0.1.0` o MK8 (Peticiones a los productos) |
+| **Último punto estable** | MK2 a MK7 en `claude/mk7-pages`, con un solo PR a `version/0.1.0` |
+| **Siguiente paso** | Fusionar el PR a `version/0.1.0` (CI en verde y confirmación de la persona) y MK8, que espera a Q-28 |
 | **Check** | `bash .claude/gw/scripts/check.sh` (workflows, tests, tipos, build), antes `npm ci`: verde |
 
 ## Para la próxima publicación
