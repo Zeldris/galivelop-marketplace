@@ -30,3 +30,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - (revisión MK20) `src/generator/validate.ts` (`describe`): el tipo repetido se anuncia como `must contain at least 0 and no more than 1 valid item(s)`.
 - (revisión MK20) `src/generator/validate.ts` (`validateProductList`): los repos repetidos por mayúsculas no se avisan hasta que la lista pasa el esquema.
 - (revisión MK20) Un tipo inválido sin `asset` da dos errores (`enum` e `instructions` obligatorias).
+- (revisión MK10) `src/App.tsx`: si `catalog.json` no carga, `document.title` no se actualiza al navegar ni al cambiar de idioma.
+- (revisión MK10) `src/seo/pages.ts`: `DEFAULT_SITE` repite la ruta del `base` de `vite.config.ts`; con `BASE_PATH=/` sin `SITE_URL`, canonical y sitemap apuntan a la dirección de Pages.
+- (revisión MK10) `src/seo/title.ts` y `pages.ts`: los límites 60, 50 y 160 de título y descripción van sin fecha ni fuente.

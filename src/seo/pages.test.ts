@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import schema from '../../schema/galivelop-product.schema.json' with { type: 'json' };
 import { LANGUAGES } from '../data/types.ts';
 import { texts } from '../i18n/texts.ts';
 import { product } from '../test/fixtures.ts';
-import { DEFAULT_SITE, productDescription, sitePages, siteUrl } from './pages.ts';
+import { DEFAULT_SITE, productDescription, RESERVED, sitePages, siteUrl } from './pages.ts';
 import { pageTitle } from './title.ts';
 
 const template =
@@ -117,6 +118,11 @@ describe('sitePages', () => {
 
   it.each(['../out', 'a/b', '..', 'gl', 'assets', 'Demo', ''])('rejects the product id %j', (id) => {
     expect(() => sitePages(template, [{ ...product, id }], site)).toThrow('product id not allowed');
+  });
+
+  it('reserves the same ids as the manifest schema', () => {
+    expect(RESERVED).toEqual(schema.properties.id.not.enum);
+    expect(() => sitePages(template, [{ ...product, id: 'es' }], site)).not.toThrow();
   });
 
   it('rejects a repeated id', () => {

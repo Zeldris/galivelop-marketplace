@@ -11,9 +11,9 @@ const DESCRIPTION_MIN = 50;
 const DESCRIPTION_MAX = 160;
 const LOCALES: Record<Language, string> = { es: 'es_ES', gl: 'gl_ES', en: 'en_US' };
 const IMAGE = { path: 'brand/gv-logo-512.png', size: '512' };
-// Same rule as the manifest schema: the id becomes a folder of the site, next to the reserved ones.
+// Same rule as the manifest schema (a test compares them): the id becomes a folder of the site, next to the reserved ones.
 const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const RESERVED: readonly string[] = [...LANGUAGES, 'assets', 'brand'];
+export const RESERVED: readonly string[] = ['gl', 'en', 'assets', 'brand'];
 
 /** Absolute base address of the site, ending in `/`. */
 export function siteUrl(value: string | undefined): string {
