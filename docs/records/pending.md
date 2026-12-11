@@ -6,10 +6,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 
 - (revisión MK2) `.gitignore`: `node_modules/` no ignora el enlace que `worktreeLinks` crea en los worktrees; quitar la barra.
 - (revisión MK2) `.claude/gw.json`: `languages.ui` es es, en y la decisión 13 pide es, gl, en; falta `gl`.
-- (revisión MK3, MK20) `schema/galivelop-product.schema.json:47`: se puede repetir el tipo de instalación dentro de una plataforma.
-- (revisión MK3, MK20) `schema/products.schema.json:13`: no detecta duplicados que solo cambian mayúsculas.
-- (revisión MK3, MK20) `src/generator/validate.ts:15`: un tipo inválido da dos errores de enum contradictorios.
-- (revisión MK3, MK20) `src/data/types.ts:38`: `platforms` acepta `nsis` en `linux-x64` y `appimage` o `deb` en `windows-x64`.
 - (revisión MK3) `schema/examples/galivelop-image-generator.json:18` y `schema/examples/galivelop-workflow.json:18`: requisitos y órdenes sin fecha ni fuente.
 - (revisión MK3) `src/generator/validate.test.ts`: el comentario de los nombres de release dice dos versiones y terminal tiene una.
 - (MK8) galivelop-voice-generator no tiene licencia, y `license` es obligatoria en el manifiesto (pedida en `P-r3rscf`).
@@ -22,13 +18,19 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - (revisión MK5) `src/styles/brand-rules.test.ts:92`: un selector `#add` cuenta como color y `color: red` pasa; buscar solo en valores, con los nombrados.
 - (revisión MK5) `src/brand/check.ts:24`: el aviso debe pedir `git fetch` en el Portal antes de `brand:sync`, que copia su `origin/main` local.
 - (MK6) Sin probar en un navegador: clic, atrás y adelante, cambio de idioma, teclado y anchos de menos de 500 px. Lo comprueba la persona, en local o cuando Pages publique.
-- (MK10) Las páginas de producto salen por `404.html` con estado 404, y `/gl/` y `/en/` llevan `lang="es"` y el título fijo hasta que corre el JS.
 - (revisión MK6) `src/components/Header.tsx`: la explicación de «Beta» solo está en `title`; no llega con teclado ni táctil.
 - (revisión MK6) Los `href` y `src` del catálogo no se filtran por esquema; hoy el generador solo da https.
-- (MK7) Pages sin activar en el repo y `pages.yml` solo publica desde `main`: tras llegar allí, activar Pages (origen «GitHub Actions»), lanzar el workflow y comprobar la web. El cron y el despliegue no están probados.
-- (revisión MK7) `.github/workflows/pages.yml`: el filtro `paths` de la prueba de humo no incluye `src/data/**`, `package.json`, `package-lock.json` ni `tsconfig*.json`.
+- (MK7) El cron diario de `pages.yml` no está probado: mirar que haya corrido (el despliegue a mano funciona desde 2026-12-11).
+- (revisión MK7, MK21) `.github/workflows/pages.yml`: el filtro `paths` de la prueba de humo no incluye `src/data/**`, `package.json`, `package-lock.json` ni `tsconfig*.json`.
 - (revisión MK7) `src/generator/generate.ts`: la prueba de humo cuenta como «no se pudo leer de GitHub» cualquier excepción que no sea `ProductError`, también un fallo del generador.
 - (revisión MK7) En el CI un repo privado de otro repositorio responde 404 y hace fallar la prueba de humo; el caso «private repository» de `run.test.ts` no refleja eso.
-- (revisión MK7) `pages.yml`: si la web publicada da 404 y a la vez falla la API, se publica un catálogo vacío en verde.
-- (revisión MK7) `pages.yml`: `concurrency` solo está en `deploy`; una ejecución con un build más antiguo puede desplegar la última. Moverlo al workflow.
+- (revisión MK7, MK21) `pages.yml`: si la web publicada da 404 y a la vez falla la API, se publica un catálogo vacío en verde.
+- (revisión MK7, MK21) `pages.yml`: `concurrency` solo está en `deploy`; una ejecución con un build más antiguo puede desplegar la última. Moverlo al workflow.
 - (MK8) El `$id` del esquema apunta a `main`, donde no está hasta publicar la 0.1.0; las Peticiones citan el commit `d71f8d9`.
+- (revisión MK20) `src/generator/validate.ts` (`describe`): el tipo repetido se anuncia como `must contain at least 0 and no more than 1 valid item(s)`.
+- (revisión MK20) `src/generator/validate.ts` (`validateProductList`): los repos repetidos por mayúsculas no se avisan hasta que la lista pasa el esquema.
+- (revisión MK20) Un tipo inválido sin `asset` da dos errores (`enum` e `instructions` obligatorias).
+- (revisión MK10) `src/App.tsx`: si `catalog.json` no carga, `document.title` no se actualiza al navegar ni al cambiar de idioma.
+- (revisión MK10) `src/seo/pages.ts`: `DEFAULT_SITE` repite la ruta del `base` de `vite.config.ts`; con `BASE_PATH=/` sin `SITE_URL`, canonical y sitemap apuntan a la dirección de Pages.
+- (revisión MK10) `src/seo/title.ts` y `pages.ts`: los límites 60, 50 y 160 de título y descripción van sin fecha ni fuente.
+- (MK11) `docs/authors-guide.md`: la orden de PowerShell para `SHA256SUMS` no se ha ejecutado (no hay `pwsh`); la comprueba la persona en un Windows; no bloquea la 0.2.0 (Q-32).

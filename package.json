@@ -1,7 +1,7 @@
 {
   "name": "galivelop-marketplace",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -9,13 +9,13 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && mkdir -p dist/gl dist/en && cp dist/index.html dist/404.html && cp dist/index.html dist/gl/index.html && cp dist/index.html dist/en/index.html",
+    "build": "tsc -b && vite build && node src/seo/cli.ts",
     "preview": "vite preview",
     "test": "vitest run",
     "catalog": "node src/generator/cli.ts",
     "brand:sync": "node src/brand/cli.ts sync",
     "brand:check": "node src/brand/cli.ts check",
-    "check": "vitest run && npm run build && npm run brand:check"
+    "check": "vitest run && npm run build && python3 .claude/skills/gw-seo/scripts/check_seo.py dist --langs es,gl,en && npm run brand:check"
   },
   "dependencies": {
     "@fontsource-variable/big-shoulders-display": "^5.3.1",

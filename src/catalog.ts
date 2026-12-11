@@ -4,7 +4,7 @@ import {
   PLATFORMS,
   type Catalog,
   type CatalogProduct,
-} from './data/types';
+} from './data/types.ts';
 
 export type CatalogState =
   | { status: 'loading' }

@@ -27,8 +27,8 @@ function pathInLanguage(): string {
 
 /**
  * Each language has its address (Spanish without a prefix, /gl/… and /en/…) so that search engines index all three.
- * Changing language changes the prefix and stays on the page. The build copies index.html to gl/ and en/ so that those
- * addresses answer 200; product addresses are still served by 404.html.
+ * Changing language changes the prefix and stays on the page. The build writes a page for every home and product address
+ * (src/seo) so that they answer 200; 404.html only serves the addresses that have none.
  */
 function Root() {
   const [route, setRoute] = useState<Route>(() => parseRoute(location.pathname));

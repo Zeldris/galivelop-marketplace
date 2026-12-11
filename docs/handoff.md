@@ -8,19 +8,20 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/v010-release`, sale de `version/0.1.0` |
-| **Fase / tarea** | Publicando la 0.1.0: fase 1 (SHIP) y retro escritas, check en verde; retro aplicada (P1 a P6). Presupuesto de compactaciones: 1 |
-| **Último punto estable** | `version/0.1.0` en `cfdbee2` |
-| **Siguiente paso** | Fusionar el PR de `version/0.1.0` a `main` cuando la persona confirme; después, «Para la próxima publicación» y la fila de MK7 en `pending.md` (activar Pages) |
+| **Rama** | `claude/v020-mk9`, desde `version/0.2.0` |
+| **Fase / tarea** | Publicación de la 0.2.0 con MK9 abierta. MK9: el catálogo tiene su primer producto (GVTerm, terminal v1.1.2); faltan los demás. La web publicada (0.1.0, https://zeldris.github.io/galivelop-marketplace/) aún lo muestra vacío hasta que corra `pages.yml` |
+| **Último punto estable** | `main` en `5ae97b7` |
+| **Siguiente paso** | Retro aprobada (Q-31) y PowerShell sin bloquear (Q-32): PR a `version/0.2.0` y PR a `main`. Después: `gh workflow run pages.yml`, revisar la web, confirmar `gvsd announce` y enviar el sitemap en Search Console |
 | **Check** | `bash .claude/gw/scripts/check.sh` (workflows, tests, tipos, build), antes `npm ci`: verde |
 
 Peticiones de MK8 (las sigue MK9): terminal `P-ws75p0`, shared-dealer `P-wffbca`, image-generator `P-5p8wmc`,
 workflow `P-7mh4cz`, voice-generator `P-r3rscf`, instalador-wmf-tarkor `P-zm2rhx`, Portal `P-37qzyb` (espera la 0.1.0).
+Estado el 2026-12-11 (MK9, 17:00 UTC): terminal entregada (v1.1.2) y `P-ws75p0` cerrada. shared-dealer e image-generator
+vistas, sin aceptar; workflow, voice-generator y instalador-wmf-tarkor sin acuse; Portal en espera de la web con producto.
 
 ## Para la próxima publicación
 
-PR de `version/0.1.0` a `main` con la instalación del workflow, tras las tres fases de «Antes de ir a `main`».
-Al publicar la 0.1.0: `gvsd announce 0.1.0` (la Petición `P-37qzyb` al Portal espera ese anuncio).
+Con GVTerm en la web: `gvsd announce` de la versión publicada (la Petición `P-37qzyb` al Portal espera ese anuncio; `0.1.0` no se anunció).
 
 ## Hecho (5 últimas)
 

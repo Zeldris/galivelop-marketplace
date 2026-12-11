@@ -22,10 +22,10 @@ Estado de cada fila: `pendiente`, `en curso` o `hecho (fecha)`; lo marca `python
 
 | Id | Tarea | Estado |
 |---|---|---|
-| MK9 | Seguimiento de las Peticiones de MK8 hasta que cada producto público con release tenga manifiesto. | pendiente |
-| MK10 | SEO y vista previa de enlaces de la página (skill `gw-seo`). | pendiente |
-| MK11 | Guía para autores de productos: cómo escribir el manifiesto y publicar descargas y `SHA256SUMS`. | pendiente |
-| MK20 | Barrido del esquema del manifiesto y su validación: los leves de la revisión de MK3 marcados «MK20» en `docs/records/pending.md`. | pendiente |
+| MK9 | Seguimiento de las Peticiones de MK8 hasta que cada producto público con release tenga manifiesto. | en curso |
+| MK10 | SEO y vista previa de enlaces de la página (skill `gw-seo`). | hecho (2026-12-11) |
+| MK11 | Guía para autores de productos: cómo escribir el manifiesto y publicar descargas y `SHA256SUMS`. | hecho (2026-12-11) |
+| MK20 | Barrido del esquema del manifiesto y su validación: los leves de la revisión de MK3 marcados «MK20» en `docs/records/pending.md`. | hecho |
 
 ## `0.3.0` Beta: cliente en Linux
 
@@ -33,6 +33,7 @@ Estado de cada fila: `pendiente`, `en curso` o `hecho (fecha)`; lo marca `python
 |---|---|---|
 | MK12 | Cliente de línea de órdenes que lee `catalog.json`: listar, instalar, actualizar y quitar; comprueba la sha256. Tipos `appimage` y `script`. | pendiente |
 | MK13 | Tipos `deb` y `plugin` en el cliente. Prueba en la Steam Deck (pendiente de máquina). | pendiente |
+| MK21 | Barrido de `pages.yml`: los leves de la revisión de MK7 marcados «MK21» en `docs/records/pending.md`. | pendiente |
 
 ## `0.4.0` Beta: cliente en Windows
 

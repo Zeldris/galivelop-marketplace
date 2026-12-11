@@ -44,6 +44,9 @@ Decisiones tomadas en la sesión de diseño; las preguntas y respuestas completa
   `instructions` en es, gl y en. Pendiente de confirmar: Q-29 en `docs/questions.md`.
 - Los `id` `gl`, `en`, `assets` y `brand` están reservados: chocarían con direcciones de la web.
 - `nsis` solo en `windows-x64`; `appimage` y `deb`, solo en `linux-x64`.
+- Cada tipo de instalación, como mucho una vez por plataforma.
+- En `products.json`, dos repos que solo cambian en mayúsculas son el mismo (GitHub no las distingue): lo comprueba
+  el generador, no el esquema.
 - El generador valida con `src/generator/validate.ts` (solo Node); los tipos compartidos están en `src/data/types.ts`.
 
 ## Generador del catálogo (MK4)
@@ -76,6 +79,14 @@ se envía a `api.github.com`. Los tipos del catálogo están en `src/data/types.
 - Para que publique hace falta activar una vez Pages en el repo, con «GitHub Actions» como origen.
 - GitHub desactiva el cron de un repo público tras 60 días sin actividad (docs.github.com, «Events that trigger
   workflows», consultado el 2026-12-11).
+
+## SEO y vistas previas (MK10)
+
+Tras `vite build`, `node src/seo/cli.ts` lee `dist/index.html` y `dist/catalog.json` y escribe, en es, gl y en, la
+portada y `<id>/index.html` de cada producto (así responden 200), además de `404.html` (con `noindex`), `sitemap.xml`
+y `robots.txt`. Cada página lleva su `lang`, título, descripción, canonical, hreflang, Open Graph y un texto estático
+que React sustituye al montar. La dirección del sitio es `SITE_URL` (la da Pages en el workflow). Sin catálogo no hay
+páginas de producto; con uno mal formado, el build falla. `npm run check` pasa `check_seo.py` sobre el resultado.
 
 ## Tareas
 
