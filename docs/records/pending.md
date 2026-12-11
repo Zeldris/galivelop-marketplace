@@ -27,3 +27,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - (revisión MK10) `src/seo/pages.ts`: `DEFAULT_SITE` repite la ruta del `base` de `vite.config.ts`; con `BASE_PATH=/` sin `SITE_URL`, canonical y sitemap apuntan a la dirección de Pages.
 - (revisión MK10) `src/seo/title.ts` y `pages.ts`: los límites 60, 50 y 160 de título y descripción van sin fecha ni fuente.
 - (MK11) `docs/authors-guide.md`: la orden de PowerShell para `SHA256SUMS` no se ha ejecutado (no hay `pwsh`); la comprueba la persona en un Windows; no bloquea la 0.2.0 (Q-32).
+- (MK13) Pendiente de otra máquina: instalar y quitar un `.deb` de verdad con `apt` y `pkexec`/`sudo` en Debian o Ubuntu (la Steam Deck usa `pacman`: allí solo se prueba que enseña las instrucciones); mirar si apt avisa al leer un archivo de `$HOME` con el usuario `_apt`.
+- (MK13) `src/client/commands.ts` (`installDeb`): al actualizar no se comprueba que el paquete del `.deb` coincida con el `package` ya registrado; guarda el nuevo.
+- (MK13) `src/client/commands.ts` (`removeDeb`): la revalidación del nombre de paquete es redundante con la de `readRegistry`.
