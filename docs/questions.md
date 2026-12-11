@@ -266,7 +266,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-30
 - Refs:
-- Status: open
+- Status: answered
 - Asked: 2026-12-11
 - Question: El Portal (P-37qzyb) enlaza cuando exista la etiqueta v0.1.0, y este repo no tiene ninguna etiqueta. ¿La creo y la subo sobre el commit de main de la 0.1.0 (5ae97b7)?
 - Recommendation: sí
+- Answer: si
+- Answered: 2026-12-11
