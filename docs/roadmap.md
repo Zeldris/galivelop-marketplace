@@ -31,7 +31,7 @@ Estado de cada fila: `pendiente`, `en curso` o `hecho (fecha)`; lo marca `python
 
 | Id | Tarea | Estado |
 |---|---|---|
-| MK12 | Cliente de línea de órdenes que lee `catalog.json`: listar, instalar, actualizar y quitar; comprueba la sha256. Tipos `appimage` y `script`. | pendiente |
+| MK12 | Cliente de línea de órdenes que lee `catalog.json`: listar, instalar, actualizar y quitar; comprueba la sha256. Tipos `appimage` y `script`. | en curso |
 | MK13 | Tipos `deb` y `plugin` en el cliente. Prueba en la Steam Deck (pendiente de máquina). | pendiente |
 | MK21 | Barrido de `pages.yml`: los leves de la revisión de MK7 marcados «MK21» en `docs/records/pending.md`. | hecho (2026-12-11) |
 

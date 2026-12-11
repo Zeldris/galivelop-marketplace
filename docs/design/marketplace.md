@@ -100,6 +100,32 @@ y `robots.txt`. Cada página lleva su `lang`, título, descripción, canonical, 
 que React sustituye al montar. La dirección del sitio es `SITE_URL` (la da Pages en el workflow). Sin catálogo no hay
 páginas de producto; con uno mal formado, el build falla. `npm run check` pasa `check_seo.py` sobre el resultado.
 
+## Cliente `gvmarket` (MK12)
+
+Contrato de las decisiones 29-32; el código va en `src/client/` y comparte `src/data/types.ts`.
+
+- **Órdenes:** `gvmarket list`, `install <id>`, `update [<id>]`, `remove <id>`. `--catalog <archivo o URL https>`
+  cambia el catálogo; por defecto, el publicado en Pages. Mensajes en es, gl y en según `LC_ALL`, `LC_MESSAGES` o
+  `LANG` (otro idioma: en).
+- **El catálogo es dato ajeno:** se valida antes de usarlo (id con el patrón y los reservados del esquema y sin
+  repetidos, textos sin caracteres de control, URLs https, nombre de asset sin `/` ni `..`, tamaño entero, sha256 de
+  64 hexadecimales). Un catálogo que no se puede leer o no pasa para la orden sin cambiar nada.
+- **Descarga:** solo https (también tras redirigir), a un archivo temporal; si el tamaño o la sha256 no coinciden, se
+  borra y falla. Sin sha256, avisa y pide confirmación.
+- **Confirmación:** solo en una terminal; sin ella la respuesta es no. No hay opción que la salte.
+- **Tipo que se usa** de las descargas `linux-x64`: `appimage`; si no hay, `script`. Con otro tipo solo se enseñan las
+  instrucciones y la URL de la release.
+- **AppImage:** `~/Applications/<id>.AppImage`, ejecutable; acceso `gvmarket-<id>.desktop` en
+  `~/.local/share/applications` e icono en `~/.local/share/gvmarket/icons/` (sin icono, se instala igual). Un archivo
+  de ese nombre que `gvmarket` no instaló no se sobrescribe. Una descarga fallida deja la versión anterior.
+- **Script:** con asset, se descarga y se comprueba, se enseña dónde está y se ejecuta (por su shebang; sin él, con
+  `bash`) solo si se confirma; sin asset, se enseñan las instrucciones. Se registra si termina con 0.
+- **Registro:** `~/.local/share/gvmarket/installed.json` (`XDG_DATA_HOME` manda si está). `remove` borra solo las
+  rutas que se calculan del id, nunca una leída del registro; un producto de tipo `script` no se puede quitar.
+- **Actualizar:** hay actualización cuando el tag del catálogo difiere del instalado.
+- **Ejecutable:** `npm run client:build` deja en `dist-client/gvmarket` un ejecutable de Linux x86_64 sin Node
+  (Node SEA).
+
 ## Tareas
 
 Las tareas y versiones hasta la `1.0.0` (fin de la beta) están en `docs/roadmap.md`.
