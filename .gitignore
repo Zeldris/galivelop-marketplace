@@ -12,3 +12,8 @@ __pycache__/
 # galivelop-workflow:gitignore end
 # galivelop-workflow: private, never committed
 .claude/gw.local.json
+
+# Node and build output
+node_modules/
+dist/
+*.tsbuildinfo

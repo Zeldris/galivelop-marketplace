@@ -66,10 +66,13 @@
   ],
   "releaseTagPattern": "v[0-9]*",
   "pushToProtected": "pr",
-  "install": [],
+  "install": [
+    "npm ci"
+  ],
   "setup": [],
   "check": [
-    "python3 .claude/gw/scripts/ci-local.py --validate"
+    "python3 .claude/gw/scripts/ci-local.py --validate",
+    "npm run check"
   ],
   "checkWrapper": "",
   "checkLockWait": 0,
