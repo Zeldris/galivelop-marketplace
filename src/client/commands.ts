@@ -8,7 +8,7 @@ import { downloadAsset } from './download.ts';
 import { installAppImage, installScript, removeAppImage } from './install.ts';
 import { message, pickLanguage, type MessageKey } from './messages.ts';
 import { clientPaths, type ClientPaths } from './paths.ts';
-import { findEntry, readRegistry, withEntry, withoutEntry, writeRegistry, type RegistryEntry } from './registry.ts';
+import { findEntry, readRegistry, withEntry, withoutEntry, withRegistryLock, writeRegistry, type Registry, type RegistryEntry } from './registry.ts';
 
 export interface Deps {
   env: Record<string, string | undefined>;
@@ -117,8 +117,7 @@ async function installProduct(context: Context, product: CatalogProduct, updatin
     });
     try {
       // Read again right before writing: another run may have changed the registry while this one downloaded.
-      const current = await readRegistry(context.paths.registry);
-      await writeRegistry(context.paths.registry, withEntry(current, entry('appimage')));
+      await updateRegistry(context, (current) => withEntry(current, entry('appimage')));
     } catch (error) {
       await installed.undo().catch(() => undefined);
       throw error;
@@ -146,9 +145,18 @@ async function installProduct(context: Context, product: CatalogProduct, updatin
     context.err('scriptFailed', { code });
     return 1;
   }
-  await writeRegistry(context.paths.registry, withEntry(await readRegistry(context.paths.registry), entry('script')));
+  await updateRegistry(context, (current) => withEntry(current, entry('script')));
   context.out('scriptDone', { id: product.id, version: product.version });
   return 0;
+}
+
+/** Read-modify-write of the registry under the lock; `change` returning undefined leaves it untouched. */
+async function updateRegistry(context: Context, change: (registry: Registry) => Registry | undefined): Promise<void> {
+  const file = context.paths.registry;
+  await withRegistryLock(file, async () => {
+    const next = change(await readRegistry(file));
+    if (next) await writeRegistry(file, next);
+  });
 }
 
 async function guarded(deps: Deps, options: Options, body: (context: Context) => Promise<number>): Promise<number> {
@@ -225,12 +233,16 @@ export function update(id: string | undefined, deps: Deps, options: Options = {}
 export function remove(id: string, deps: Deps, options: Options = {}): Promise<number> {
   return guarded(deps, options, async (context) => {
     if (!isValidId(id)) return fail(context, 'notInstalled', { id });
-    const registry = await readRegistry(context.paths.registry);
-    const entry = findEntry(registry, id);
-    if (!entry) return fail(context, 'notInstalled', { id });
-    if (entry.type === 'script') return fail(context, 'cannotRemoveScript', { id });
+    let failure: number | undefined;
     // Registry first: if writing it fails nothing was deleted; if deleting fails afterwards only loose files remain, never an entry without its files.
-    await writeRegistry(context.paths.registry, withoutEntry(registry, id));
+    await updateRegistry(context, (registry) => {
+      const entry = findEntry(registry, id);
+      if (!entry) failure = fail(context, 'notInstalled', { id });
+      else if (entry.type === 'script') failure = fail(context, 'cannotRemoveScript', { id });
+      else return withoutEntry(registry, id);
+      return undefined;
+    });
+    if (failure !== undefined) return failure;
     await removeAppImage(context.paths, id);
     context.out('removed', { id });
     return 0;

@@ -34,7 +34,7 @@ Estado de cada fila: `pendiente`, `en curso` o `hecho (fecha)`; lo marca `python
 | MK12 | Cliente de línea de órdenes que lee `catalog.json`: listar, instalar, actualizar y quitar; comprueba la sha256. Tipos `appimage` y `script`. | hecho (2026-12-11) |
 | MK13 | Tipos `deb` y `plugin` en el cliente. Prueba en la Steam Deck (pendiente de máquina). | pendiente |
 | MK21 | Barrido de `pages.yml`: los leves de la revisión de MK7 marcados «MK21» en `docs/records/pending.md`. | hecho (2026-12-11) |
-| MK22 | Barrido de leves del cliente `gvmarket`: los de `src/client/catalog.ts`, `src/client/cli.ts` y `scripts/build-client.ts` marcados «revisión MK12» en `docs/records/pending.md` (la persona elige cuáles entran). | pendiente |
+| MK22 | Barrido de leves del cliente `gvmarket`: los de `src/client/catalog.ts`, `src/client/cli.ts` y `scripts/build-client.ts` marcados «revisión MK12» en `docs/records/pending.md` (la persona elige cuáles entran). | hecho, en revisión |
 
 ## `0.4.0` Beta: cliente en Windows
 
