@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/mk3-manifest`, sale de `claude/mk2-skeleton` (MK2 aún sin PR) |
-| **Fase / tarea** | MK3 (esquema del manifiesto, `products.json`, ejemplos, tipos y validador) hecho y revisado: los 2 hallazgos medios arreglados (`icon` y `asset`), los leves en `docs/records/pending.md`. Siguiente: MK4, sin empezar. Preguntas abiertas: Q-28 (repos de `products.json`) y Q-29 (cuándo es obligatorio `asset`) |
+| **Rama** | `claude/mk4-catalog`, sale de `claude/mk3-manifest` (MK2 y MK3 aún sin PR) |
+| **Fase / tarea** | MK4 (generador de `catalog.json`) en curso. Presupuesto de compactaciones: 0. Preguntas abiertas: Q-28 y Q-29, no la bloquean |
 | **Último punto estable** | MK3 en `claude/mk3-manifest`, sin PR todavía (MK2 tampoco lo tiene) |
-| **Siguiente paso** | MK4, generador de `catalog.json` (decisiones 17, 18, 19 y 21 de `docs/design/marketplace.md`), con `src/generator/validate.ts` |
+| **Siguiente paso** | revisar el generador que escribe el subagente en `agent/MK4-catalog` y fusionarlo |
 | **Check** | `bash .claude/gw/scripts/check.sh` (workflows, tests, tipos, build), antes `npm ci`: verde |
 
 ## Para la próxima publicación
