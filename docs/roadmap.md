@@ -32,7 +32,6 @@ Estado de cada fila: `pendiente`, `en curso` o `hecho (fecha)`; lo marca `python
 | Id | Tarea | Estado |
 |---|---|---|
 | MK12 | Cliente de línea de órdenes que lee `catalog.json`: listar, instalar, actualizar y quitar; comprueba la sha256. Tipos `appimage` y `script`. | hecho (2026-12-11) |
-| MK13 | Tipos `deb` y `plugin` en el cliente. Prueba en la Steam Deck (pendiente de máquina). | pendiente |
 | MK21 | Barrido de `pages.yml`: los leves de la revisión de MK7 marcados «MK21» en `docs/records/pending.md`. | hecho (2026-12-11) |
 | MK22 | Barrido de leves del cliente `gvmarket`: los de `src/client/catalog.ts`, `src/client/cli.ts` y `scripts/build-client.ts` marcados «revisión MK12» en `docs/records/pending.md` (la persona elige cuáles entran). | hecho (2026-12-11) |
 
@@ -40,6 +39,7 @@ Estado de cada fila: `pendiente`, `en curso` o `hecho (fecha)`; lo marca `python
 
 | Id | Tarea | Estado |
 |---|---|---|
+| MK13 | Tipos `deb` y `plugin` en el cliente, según las decisiones 33-36 de `docs/design/marketplace.md`. Prueba en la Steam Deck (pendiente de máquina). | pendiente |
 | MK14 | Tipo `nsis` y el cliente en Windows x64. Prueba en una máquina Windows (pendiente de máquina). | pendiente |
 | MK23 | Barrido de leves de `src/generator/validate.ts` (de la revisión MK20: `describe`, `validateProductList`, tipo inválido sin `asset`) y test que corra el binario de `gvmarket` con `--help` (leve de `scripts/build-client.ts`). | pendiente |
 
