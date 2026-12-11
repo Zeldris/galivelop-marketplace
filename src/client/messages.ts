@@ -30,6 +30,7 @@ const en = {
   removed: "Removed '{id}'.",
   cannotRemoveScript: "'{id}' was installed by a script; gvmarket cannot remove it. Use its own instructions.",
   missingId: 'Missing the product id.',
+  typeChanged: "'{id}' changed its kind of install (AppImage or script) in the catalog; gvmarket does not update across kinds. Remove it by hand and install it again.",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -64,6 +65,7 @@ const es: Messages = {
   removed: "Quitado '{id}'.",
   cannotRemoveScript: "'{id}' se instaló con un script; gvmarket no puede quitarlo. Usa sus propias instrucciones.",
   missingId: 'Falta el id del producto.',
+  typeChanged: "'{id}' cambió de tipo de instalación (AppImage o script) en el catálogo; gvmarket no actualiza entre tipos. Quítalo a mano e instálalo de nuevo.",
 };
 
 const gl: Messages = {
@@ -95,6 +97,7 @@ const gl: Messages = {
   removed: "Quitado '{id}'.",
   cannotRemoveScript: "'{id}' instalouse cun script; gvmarket non pode quitalo. Usa as súas propias instrucións.",
   missingId: 'Falta o id do produto.',
+  typeChanged: "'{id}' cambiou de tipo de instalación (AppImage ou script) no catálogo; gvmarket non actualiza entre tipos. Quítao a man e instálao de novo.",
 };
 
 export const MESSAGES: Record<Language, Messages> = { es, gl, en };

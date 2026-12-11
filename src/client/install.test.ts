@@ -66,9 +66,33 @@ describe('installAppImage', () => {
   });
 
   it('replaces the previous version only when a new file arrives', async () => {
-    await installAppImage({ paths, id: 'demo', name: 'Demo', file: download('v1') });
-    await installAppImage({ paths, id: 'demo', name: 'Demo', file: download('v2') });
+    await (await installAppImage({ paths, id: 'demo', name: 'Demo', file: download('v1') })).commit();
+    await (await installAppImage({ paths, id: 'demo', name: 'Demo', file: download('v2') })).commit();
     expect(readFileSync(appImagePath(paths, 'demo'), 'utf8')).toBe('v2');
+    expect(readdirSync(paths.applicationsDir)).toEqual(['demo.AppImage']);
+  });
+
+  it('does not overwrite an AppImage gvmarket did not install, unless the registry lists it', async () => {
+    mkdirSync(paths.applicationsDir, { recursive: true });
+    writeFileSync(appImagePath(paths, 'demo'), 'mine');
+    const file = download();
+    await expect(installAppImage({ paths, id: 'demo', name: 'Demo', file })).rejects.toThrow('not installed by gvmarket');
+    expect(readFileSync(appImagePath(paths, 'demo'), 'utf8')).toBe('mine');
+    expect(existsSync(file)).toBe(false);
+    const result = await installAppImage({ paths, id: 'demo', name: 'Demo', file: download('new'), owned: true });
+    await result.commit();
+    expect(readFileSync(appImagePath(paths, 'demo'), 'utf8')).toBe('new');
+  });
+
+  it('undo restores the previous version, or removes everything on a first install', async () => {
+    const first = await installAppImage({ paths, id: 'demo', name: 'Demo', file: download('v1') });
+    await first.undo();
+    expect(existsSync(appImagePath(paths, 'demo'))).toBe(false);
+    expect(existsSync(desktopPath(paths, 'demo'))).toBe(false);
+    await (await installAppImage({ paths, id: 'demo', name: 'Demo', file: download('v1') })).commit();
+    const second = await installAppImage({ paths, id: 'demo', name: 'Demo', file: download('v2'), owned: true });
+    await second.undo();
+    expect(readFileSync(appImagePath(paths, 'demo'), 'utf8')).toBe('v1');
     expect(readdirSync(paths.applicationsDir)).toEqual(['demo.AppImage']);
   });
 

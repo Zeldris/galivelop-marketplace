@@ -72,11 +72,12 @@ function showInstructions(context: Context, product: CatalogProduct): void {
   }
 }
 
-/** Downloads and installs one product; returns the exit code. The registry is written only after a success. */
-async function installProduct(context: Context, product: CatalogProduct): Promise<number> {
+/** Downloads and installs one product; returns the exit code. The registry is written only after a success.
+ * With `updating`, an update that is not completed (instructions only, script not run) is a failure (code 1), not a success. */
+async function installProduct(context: Context, product: CatalogProduct, updating = false): Promise<number> {
   const choice = chooseDownload(product);
   if (choice.kind === 'unsupported') {
-    context.out('unsupported', { id: product.id, url: product.releaseUrl });
+    context.err('unsupported', { id: product.id, url: product.releaseUrl });
     showInstructions(context, product);
     return 1;
   }
@@ -85,10 +86,9 @@ async function installProduct(context: Context, product: CatalogProduct): Promis
     // A script with instructions only.
     context.out('scriptInstructions');
     if (download.instructions) context.deps.stdout(`${download.instructions[context.language]}\n`);
-    return 0;
+    return updating ? 1 : 0;
   }
   const { asset } = download;
-  const registry = await readRegistry(context.paths.registry);
   if (!asset.sha256) {
     context.err('noSha', { name: asset.name });
     if (!(await context.ask('confirmNoSha'))) {
@@ -113,8 +113,17 @@ async function installProduct(context: Context, product: CatalogProduct): Promis
       file,
       iconUrl: product.icon,
       fetch: context.deps.fetch,
+      owned: findEntry(await readRegistry(context.paths.registry), product.id) !== undefined,
     });
-    await writeRegistry(context.paths.registry, withEntry(registry, entry('appimage')));
+    try {
+      // Read again right before writing: another run may have changed the registry while this one downloaded.
+      const current = await readRegistry(context.paths.registry);
+      await writeRegistry(context.paths.registry, withEntry(current, entry('appimage')));
+    } catch (error) {
+      await installed.undo().catch(() => undefined);
+      throw error;
+    }
+    await installed.commit();
     context.out('installed', { id: product.id, version: product.version, path: installed.appImage });
     return 0;
   }
@@ -122,7 +131,7 @@ async function installProduct(context: Context, product: CatalogProduct): Promis
   context.out('scriptSaved', { path });
   if (!(await context.ask('confirmRun'))) {
     context.out('scriptNotRun');
-    return 0;
+    return updating ? 1 : 0;
   }
   const shebang = (await readFile(path)).subarray(0, 2).toString('latin1') === '#!';
   const code = shebang ? await context.deps.runScript(path, []) : await context.deps.runScript('bash', [path]);
@@ -130,7 +139,7 @@ async function installProduct(context: Context, product: CatalogProduct): Promis
     context.err('scriptFailed', { code });
     return 1;
   }
-  await writeRegistry(context.paths.registry, withEntry(registry, entry('script')));
+  await writeRegistry(context.paths.registry, withEntry(await readRegistry(context.paths.registry), entry('script')));
   context.out('scriptDone', { id: product.id, version: product.version });
   return 0;
 }
@@ -190,10 +199,12 @@ export function update(id: string | undefined, deps: Deps, options: Options = {}
         status = fail(context, 'unknownProduct', { id: entry.id });
       } else if (product.tag === entry.tag) {
         context.out('upToDate', { id: entry.id, version: entry.version });
+      } else if (['appimage', 'script'].includes(chooseDownload(product).kind) && chooseDownload(product).kind !== entry.type) {
+        status = fail(context, 'typeChanged', { id: entry.id });
       } else {
         context.out('updating', { id: entry.id, from: entry.version, to: product.version });
         // A failed update of one product does not stop the others.
-        const code = await installProduct(context, product).catch((error: Error) => {
+        const code = await installProduct(context, product, true).catch((error: Error) => {
           context.deps.stderr(`${context.t('error', { reason: error.message })}\n`);
           return 1;
         });

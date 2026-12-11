@@ -1,6 +1,6 @@
 // Puts a downloaded file where gvmarket keeps it. Every destination is computed from the id; a failure leaves the previous version alone.
 import { randomBytes } from 'node:crypto';
-import { chmod, copyFile, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { chmod, copyFile, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import type { Fetch } from '../generator/github.ts';
 import { appImagePath, desktopPath, iconPath, type ClientPaths } from './paths.ts';
@@ -17,12 +17,18 @@ export interface InstallAppImageOptions {
   file: string;
   iconUrl?: string;
   fetch?: Fetch;
+  /** The registry lists this id: an AppImage already at the destination is gvmarket's and may be replaced. */
+  owned?: boolean;
 }
 
 export interface Installed {
   appImage: string;
   desktop: string;
   iconInstalled: boolean;
+  /** Drops the backup of the previous version; call it once the registry is written. */
+  commit: () => Promise<void>;
+  /** Puts the previous version back (or removes the new files on a first install); call it if what follows fails. */
+  undo: () => Promise<void>;
 }
 
 /** Moves `from` to `to` with `mode`, atomically: a copy across devices goes through a sibling temporary file. */
@@ -111,31 +117,69 @@ async function installIcon(paths: ClientPaths, id: string, url: string, fetch?: 
   }
 }
 
+const exists = (file: string): Promise<boolean> =>
+  stat(file).then(
+    () => true,
+    (error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') return false;
+      throw error;
+    },
+  );
+
 export async function installAppImage(options: InstallAppImageOptions): Promise<Installed> {
   const { paths, id, name, file } = options;
   const appImage = appImagePath(paths, id);
   const desktop = desktopPath(paths, id);
-  if ((await ownDesktop(desktop, id)) === false) {
-    await rm(file, { force: true });
-    throw new Error(`${desktop}: exists and was not made by gvmarket; not overwriting it`);
-  }
+  const ownedDesktop = await ownDesktop(desktop, id);
   try {
+    if (ownedDesktop === false) throw new Error(`${desktop}: exists and was not made by gvmarket; not overwriting it`);
+    if ((await exists(appImage)) && !options.owned && ownedDesktop !== true) {
+      throw new Error(`${appImage}: exists and was not installed by gvmarket; not overwriting it`);
+    }
+  } catch (error) {
+    await rm(file, { force: true });
+    throw error;
+  }
+  // The previous version is set aside, not deleted, until the caller commits.
+  const backup = join(paths.applicationsDir, `.gvmarket-${randomBytes(8).toString('hex')}.bak`);
+  let hadPrevious = false;
+  const undo = async (): Promise<void> => {
+    await rm(appImage, { force: true });
+    if (hadPrevious) await rename(backup, appImage);
+    if (ownedDesktop === undefined) await rm(desktop, { force: true });
+  };
+  try {
+    await mkdir(paths.applicationsDir, { recursive: true });
+    hadPrevious = await rename(appImage, backup).then(
+      () => true,
+      (error: NodeJS.ErrnoException) => {
+        if (error.code === 'ENOENT') return false;
+        throw error;
+      },
+    );
     await place(file, appImage, 0o755);
+    const icon = options.iconUrl ? await installIcon(paths, id, options.iconUrl, options.fetch) : undefined;
+    await mkdir(paths.desktopDir, { recursive: true });
+    const temporary = join(paths.desktopDir, `.gvmarket-${randomBytes(8).toString('hex')}.part`);
+    try {
+      await writeFile(temporary, desktopEntry(id, name, appImage, icon), { mode: 0o644 });
+      await rename(temporary, desktop);
+    } catch (error) {
+      await rm(temporary, { force: true });
+      throw error;
+    }
+    return {
+      appImage,
+      desktop,
+      iconInstalled: icon !== undefined,
+      commit: () => rm(backup, { force: true }),
+      undo,
+    };
   } catch (error) {
     await rm(file, { force: true });
+    await undo().catch(() => undefined);
     throw error;
   }
-  const icon = options.iconUrl ? await installIcon(paths, id, options.iconUrl, options.fetch) : undefined;
-  await mkdir(paths.desktopDir, { recursive: true });
-  const temporary = join(paths.desktopDir, `.gvmarket-${randomBytes(8).toString('hex')}.part`);
-  try {
-    await writeFile(temporary, desktopEntry(id, name, appImage, icon), { mode: 0o644 });
-    await rename(temporary, desktop);
-  } catch (error) {
-    await rm(temporary, { force: true });
-    throw error;
-  }
-  return { appImage, desktop, iconInstalled: icon !== undefined };
 }
 
 export interface InstallScriptOptions {

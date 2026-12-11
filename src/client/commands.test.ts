@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -134,9 +134,58 @@ describe('install', () => {
   it('an unsupported type only shows instructions and the release URL', async () => {
     const file = catalog([product('demo', 'v1.0.0', [{ type: 'plugin', instructions: text('use apt') }])]);
     expect(await install('demo', deps(), { catalog: file })).toBe(1);
-    expect(out).toContain('https://x.test/rel/demo');
+    expect(err).toContain('https://x.test/rel/demo');
+    expect(out).not.toContain('https://x.test/rel/demo');
     expect(out).toContain('use apt en');
     expect(existsSync(paths.registry)).toBe(false);
+  });
+
+  it('a failing .desktop leaves no orphan AppImage on a first install', async () => {
+    mkdirSync(paths.desktopDir, { recursive: true });
+    chmodSync(paths.desktopDir, 0o500);
+    try {
+      expect(await install('demo', deps(), { catalog: catalog([app()]) })).toBe(1);
+    } finally {
+      chmodSync(paths.desktopDir, 0o700);
+    }
+    expect(err).toContain('Error:');
+    expect(existsSync(appImagePath(paths, 'demo'))).toBe(false);
+    expect(existsSync(paths.registry)).toBe(false);
+  });
+
+  it('a failing registry leaves no orphan AppImage on a first install, and keeps the old one on an update', async () => {
+    mkdirSync(paths.dataDir, { recursive: true });
+    mkdirSync(join(paths.dataDir, 'tmp'));
+    chmodSync(paths.dataDir, 0o500);
+    try {
+      expect(await install('demo', deps(), { catalog: catalog([app()]) })).toBe(1);
+    } finally {
+      chmodSync(paths.dataDir, 0o700);
+    }
+    expect(err).toContain('Error:');
+    expect(existsSync(appImagePath(paths, 'demo'))).toBe(false);
+    expect(existsSync(paths.desktopDir) ? readdirSync(paths.desktopDir) : []).toEqual([]);
+    // update: old binary and old registry survive
+    expect(await install('demo', deps(), { catalog: catalog([app()]) })).toBe(0);
+    content = 'new!';
+    const newer = catalog([product('demo', 'v2.0.0', [{ type: 'appimage', asset: body('new!', 'a.AppImage') }])]);
+    chmodSync(paths.dataDir, 0o500);
+    try {
+      expect(await update('demo', deps(), { catalog: newer })).toBe(1);
+    } finally {
+      chmodSync(paths.dataDir, 0o700);
+    }
+    expect(readFileSync(appImagePath(paths, 'demo'), 'utf8')).toBe('bits');
+    expect(readdirSync(paths.applicationsDir)).toEqual(['demo.AppImage']);
+    expect((await readRegistry(paths.registry)).products[0]).toMatchObject({ tag: 'v1.0.0' });
+  });
+
+  it('does not overwrite an AppImage of the same name that gvmarket did not install', async () => {
+    mkdirSync(paths.applicationsDir, { recursive: true });
+    writeFileSync(appImagePath(paths, 'demo'), 'mine');
+    expect(await install('demo', deps(), { catalog: catalog([app()]) })).toBe(1);
+    expect(err).toContain('not installed by gvmarket');
+    expect(readFileSync(appImagePath(paths, 'demo'), 'utf8')).toBe('mine');
   });
 
   it('a corrupt catalog changes nothing and fails', async () => {
@@ -160,6 +209,7 @@ describe('install of a script', () => {
     content = '#!/bin/sh\nexit 0\n';
     expect(await install('tool', deps(), { catalog: catalog([script()]) })).toBe(0);
     expect(out).toContain(join(paths.dataDir, 'scripts', 'tool', 's.sh'));
+    expect(asked).toEqual(['Run the script now?']);
     expect(ran).toEqual([[join(paths.dataDir, 'scripts', 'tool', 's.sh'), []]]);
     expect((await readRegistry(paths.registry)).products[0]).toMatchObject({ id: 'tool', type: 'script' });
   });
@@ -167,13 +217,26 @@ describe('install of a script', () => {
   it('uses bash when there is no shebang', async () => {
     content = 'echo hi\n';
     await install('tool', deps(), { catalog: catalog([script(body('echo hi\n', 's.sh'))]) });
-    expect(ran[0]![0]).toBe('bash');
+    expect(ran).toEqual([['bash', [join(paths.dataDir, 'scripts', 'tool', 's.sh')]]]);
+  });
+
+  it('on a terminal with the answer no it does not run and does not register', async () => {
+    content = '#!/bin/sh\n';
+    answer = false;
+    expect(await install('tool', deps(), { catalog: catalog([script(body('#!/bin/sh\n', 's.sh'))]) })).toBe(0);
+    expect(asked).toEqual(['Run the script now?']);
+    expect(ran).toEqual([]);
+    expect(out).toContain('was not run');
+    expect(existsSync(paths.registry)).toBe(false);
   });
 
   it('does not run without a terminal and does not register', async () => {
     content = '#!/bin/sh\n';
     tty = false;
     expect(await install('tool', deps(), { catalog: catalog([script(body('#!/bin/sh\n', 's.sh'))]) })).toBe(0);
+    expect(asked).toEqual([]);
+    expect(err).toContain('No terminal');
+    expect(out).toContain('was not run');
     expect(ran).toEqual([]);
     expect(existsSync(paths.registry)).toBe(false);
   });
@@ -218,6 +281,74 @@ describe('update', () => {
     expect((await readRegistry(paths.registry)).products[0]).toMatchObject({ tag: 'v2.0.0', version: '2.0.0' });
   });
 
+  it('a failed product does not stop the next one; the code is not 0', async () => {
+    const one = (id: string, tag: string, c: string) => product(id, tag, [{ type: 'appimage', asset: body(c, `${id}.AppImage`) }]);
+    content = 'one';
+    await install('aaa', deps(), { catalog: catalog([one('aaa', 'v1', 'one')]) });
+    await install('bbb', deps(), { catalog: catalog([one('bbb', 'v1', 'one')]) });
+    content = 'two';
+    // aaa's sha256 is of other content: it fails; bbb's matches
+    const file = catalog([one('aaa', 'v2', 'zzz'), one('bbb', 'v2', 'two')]);
+    expect(await update(undefined, deps(), { catalog: file })).toBe(1);
+    expect(err).toContain('sha256 does not match');
+    const [first, second] = (await readRegistry(paths.registry)).products;
+    expect(first).toMatchObject({ id: 'aaa', tag: 'v1' });
+    expect(second).toMatchObject({ id: 'bbb', tag: 'v2' });
+    expect(readFileSync(appImagePath(paths, 'bbb'), 'utf8')).toBe('two');
+    expect(readFileSync(appImagePath(paths, 'aaa'), 'utf8')).toBe('one');
+  });
+
+  it('an installed product missing from the catalog fails with its id', async () => {
+    await install('demo', deps(), { catalog: catalog([app()]) });
+    err = '';
+    expect(await update(undefined, deps(), { catalog: catalog([]) })).toBe(1);
+    expect(err).toContain("'demo' is not in the catalog");
+  });
+
+  it('refuses a change of kind and touches nothing', async () => {
+    await install('demo', deps(), { catalog: catalog([app()]) });
+    const before = JSON.stringify(await readRegistry(paths.registry));
+    const changed = catalog([product('demo', 'v2.0.0', [{ type: 'script', asset: body('#!/bin/sh\n', 's.sh') }])]);
+    expect(await update('demo', deps(), { catalog: changed })).toBe(1);
+    expect(err).toContain('changed its kind of install');
+    expect(ran).toEqual([]);
+    expect(readFileSync(appImagePath(paths, 'demo'), 'utf8')).toBe('bits');
+    expect(existsSync(join(paths.dataDir, 'scripts'))).toBe(false);
+    expect(JSON.stringify(await readRegistry(paths.registry))).toBe(before);
+  });
+
+  describe('of a script', () => {
+    const tool = (tag: string, extra: Partial<CatalogDownload> = {}) =>
+      product('tool', tag, [{ type: 'script', asset: body('#!/bin/sh\n', 's.sh'), instructions: text('by hand'), ...extra }]);
+    beforeEach(async () => {
+      content = '#!/bin/sh\n';
+      await install('tool', deps(), { catalog: catalog([tool('v1')]) });
+      asked = [];
+      ran = [];
+      out = '';
+    });
+
+    it('runs the new script and registers the new tag', async () => {
+      expect(await update('tool', deps(), { catalog: catalog([tool('v2')]) })).toBe(0);
+      expect(ran).toHaveLength(1);
+      expect((await readRegistry(paths.registry)).products[0]).toMatchObject({ tag: 'v2' });
+    });
+
+    it('an update not completed (answer no, no terminal, no asset) exits with 1 and keeps the old tag', async () => {
+      answer = false;
+      expect(await update('tool', deps(), { catalog: catalog([tool('v2')]) })).toBe(1);
+      expect(out).toContain('was not run');
+      tty = false;
+      expect(await update('tool', deps(), { catalog: catalog([tool('v2')]) })).toBe(1);
+      tty = true;
+      const noAsset = catalog([product('tool', 'v2', [{ type: 'script', instructions: text('by hand') }])]);
+      expect(await update('tool', deps(), { catalog: noAsset })).toBe(1);
+      expect(out).toContain('by hand en');
+      expect(ran).toEqual([]);
+      expect((await readRegistry(paths.registry)).products[0]).toMatchObject({ tag: 'v1' });
+    });
+  });
+
   it('fails for a product that is not installed', async () => {
     expect(await update('demo', deps(), { catalog: catalog([app()]) })).toBe(1);
     expect(err).toContain("'demo' is not installed");
@@ -250,6 +381,24 @@ describe('remove', () => {
     err = '';
     expect(await remove('nope', deps())).toBe(1);
     expect(err).toContain("'nope' is not installed");
+  });
+
+  it('ignores an extra path field of the registry and leaves a script on disk', async () => {
+    const victim = join(root, 'victim.txt');
+    writeFileSync(victim, 'keep');
+    await install('demo', deps(), { catalog: catalog([app()]) });
+    const registry = JSON.parse(readFileSync(paths.registry, 'utf8'));
+    registry.products[0].path = victim;
+    writeFileSync(paths.registry, JSON.stringify(registry));
+    expect(await remove('demo', deps())).toBe(0);
+    expect(existsSync(victim)).toBe(true);
+    expect(existsSync(appImagePath(paths, 'demo'))).toBe(false);
+    // a script stays after a refused remove
+    content = '#!/bin/sh\n';
+    const tool = catalog([product('tool', 'v1', [{ type: 'script', asset: body('#!/bin/sh\n', 's.sh') }])]);
+    await install('tool', deps(), { catalog: tool });
+    expect(await remove('tool', deps())).toBe(1);
+    expect(existsSync(join(paths.dataDir, 'scripts', 'tool', 's.sh'))).toBe(true);
   });
 
   it('never trusts an id with path parts', async () => {
