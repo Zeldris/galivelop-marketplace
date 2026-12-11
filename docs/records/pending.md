@@ -31,3 +31,8 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - (revisión MK10) `src/seo/pages.ts`: `DEFAULT_SITE` repite la ruta del `base` de `vite.config.ts`; con `BASE_PATH=/` sin `SITE_URL`, canonical y sitemap apuntan a la dirección de Pages.
 - (revisión MK10) `src/seo/title.ts` y `pages.ts`: los límites 60, 50 y 160 de título y descripción van sin fecha ni fuente.
 - (MK11) `docs/authors-guide.md`: la orden de PowerShell para `SHA256SUMS` no se ha ejecutado (no hay `pwsh`); la comprueba la persona en un Windows; no bloquea la 0.2.0 (Q-32).
+- (revisión MK12) `src/client/catalog.ts` (`chooseDownload`): ante dos `script` (catálogo ajeno) elige la primera aunque no tenga asset.
+- (revisión MK12) `src/client/catalog.ts`: `DEFAULT_CATALOG_URL` repite la dirección de `DEFAULT_SITE` (`src/seo/pages.ts`).
+- (revisión MK12) `src/client/catalog.ts` (`CONTROL`): deja pasar U+200B a U+200D, U+FEFF, U+061C y U+2028/2029; `registry.ts` lo reutiliza.
+- (revisión MK12) `src/client/catalog.ts`: `REPO` acepta segmentos `.` y `..`; `response.text()` no limita el tamaño.
+- (revisión MK12) `src/client/registry.ts`: sin bloqueo entre leer y escribir; dos `install` a la vez pierden una entrada.
