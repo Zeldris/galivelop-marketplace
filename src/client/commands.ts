@@ -1,0 +1,262 @@
+// The gvmarket commands as functions of injected pieces (environment, fetch, terminal, script runner): no global is touched here.
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import type { CatalogProduct, Language } from '../data/types.ts';
+import type { Fetch } from '../generator/github.ts';
+import { chooseDownload, DEFAULT_CATALOG_URL, isValidId, loadCatalog } from './catalog.ts';
+import { downloadAsset } from './download.ts';
+import { installAppImage, installScript, removeAppImage } from './install.ts';
+import { message, pickLanguage, type MessageKey } from './messages.ts';
+import { clientPaths, type ClientPaths } from './paths.ts';
+import { findEntry, readRegistry, withEntry, withoutEntry, writeRegistry, type RegistryEntry } from './registry.ts';
+
+export interface Deps {
+  env: Record<string, string | undefined>;
+  /** Absolute home folder. */
+  home: string;
+  fetch: Fetch;
+  stdout: (text: string) => void;
+  stderr: (text: string) => void;
+  /** Asks a yes/no question on the terminal. Only called when `isTTY`. */
+  confirm: (prompt: string) => Promise<boolean>;
+  isTTY: boolean;
+  /** Runs `command` with `args` showing its output; resolves with the exit code. */
+  runScript: (command: string, args: string[]) => Promise<number>;
+}
+
+export interface Options {
+  catalog?: string;
+}
+
+class Context {
+  readonly language: Language;
+  readonly paths: ClientPaths;
+  readonly deps: Deps;
+  readonly options: Options;
+  constructor(deps: Deps, options: Options) {
+    this.deps = deps;
+    this.options = options;
+    this.language = pickLanguage(deps.env);
+    this.paths = clientPaths(deps.env, deps.home);
+  }
+  t(key: MessageKey, values?: Record<string, string | number>): string {
+    return message(this.language, key, values);
+  }
+  out(key: MessageKey, values?: Record<string, string | number>): void {
+    this.deps.stdout(`${this.t(key, values)}\n`);
+  }
+  err(key: MessageKey, values?: Record<string, string | number>): void {
+    this.deps.stderr(`${this.t(key, values)}\n`);
+  }
+  /** Confirmation exists only on a terminal; without one the answer is no, and nothing skips it. */
+  async ask(key: MessageKey): Promise<boolean> {
+    if (!this.deps.isTTY) {
+      this.err('noTerminal');
+      return false;
+    }
+    return this.deps.confirm(this.t(key));
+  }
+  catalog() {
+    return loadCatalog(this.options.catalog ?? DEFAULT_CATALOG_URL, this.deps.fetch);
+  }
+}
+
+const fail = (context: Context, key: MessageKey, values?: Record<string, string | number>): number => {
+  context.err('error', { reason: context.t(key, values) });
+  return 1;
+};
+
+function showInstructions(context: Context, product: CatalogProduct): void {
+  for (const item of product.platforms['linux-x64'] ?? []) {
+    if (item.instructions) context.deps.stdout(`${item.instructions[context.language]}\n`);
+  }
+}
+
+/** Downloads and installs one product; returns the exit code. The registry is written only after a success. */
+async function installProduct(context: Context, product: CatalogProduct): Promise<number> {
+  const choice = chooseDownload(product);
+  if (choice.kind === 'unsupported') {
+    context.out('unsupported', { id: product.id, url: product.releaseUrl });
+    showInstructions(context, product);
+    return 1;
+  }
+  const { download } = choice;
+  if (!download.asset) {
+    // A script with instructions only.
+    context.out('scriptInstructions');
+    if (download.instructions) context.deps.stdout(`${download.instructions[context.language]}\n`);
+    return 0;
+  }
+  const { asset } = download;
+  const registry = await readRegistry(context.paths.registry);
+  if (!asset.sha256) {
+    context.err('noSha', { name: asset.name });
+    if (!(await context.ask('confirmNoSha'))) {
+      context.out('cancelled');
+      return 1;
+    }
+  }
+  context.out('downloading', { name: asset.name });
+  const { file } = await downloadAsset(asset, { fetch: context.deps.fetch, dir: join(context.paths.dataDir, 'tmp') });
+  const entry = (type: RegistryEntry['type']): RegistryEntry => ({
+    id: product.id,
+    type,
+    version: product.version,
+    tag: product.tag,
+    installedAt: new Date().toISOString(),
+  });
+  if (choice.kind === 'appimage') {
+    const installed = await installAppImage({
+      paths: context.paths,
+      id: product.id,
+      name: product.name,
+      file,
+      iconUrl: product.icon,
+      fetch: context.deps.fetch,
+    });
+    await writeRegistry(context.paths.registry, withEntry(registry, entry('appimage')));
+    context.out('installed', { id: product.id, version: product.version, path: installed.appImage });
+    return 0;
+  }
+  const path = await installScript({ paths: context.paths, id: product.id, file, name: asset.name });
+  context.out('scriptSaved', { path });
+  if (!(await context.ask('confirmRun'))) {
+    context.out('scriptNotRun');
+    return 0;
+  }
+  const shebang = (await readFile(path)).subarray(0, 2).toString('latin1') === '#!';
+  const code = shebang ? await context.deps.runScript(path, []) : await context.deps.runScript('bash', [path]);
+  if (code !== 0) {
+    context.err('scriptFailed', { code });
+    return 1;
+  }
+  await writeRegistry(context.paths.registry, withEntry(registry, entry('script')));
+  context.out('scriptDone', { id: product.id, version: product.version });
+  return 0;
+}
+
+async function guarded(deps: Deps, options: Options, body: (context: Context) => Promise<number>): Promise<number> {
+  let context: Context | undefined;
+  try {
+    context = new Context(deps, options);
+    return await body(context);
+  } catch (error) {
+    deps.stderr(`${message(context?.language ?? pickLanguage(deps.env), 'error', { reason: (error as Error).message })}\n`);
+    return 1;
+  }
+}
+
+export function list(deps: Deps, options: Options = {}): Promise<number> {
+  return guarded(deps, options, async (context) => {
+    const catalog = await context.catalog();
+    const registry = await readRegistry(context.paths.registry);
+    if (catalog.products.length === 0) context.out('noProducts');
+    for (const product of catalog.products) {
+      const entry = findEntry(registry, product.id);
+      const state = !entry
+        ? context.t('stateNone')
+        : entry.tag === product.tag
+          ? context.t('stateInstalled')
+          : context.t('stateUpdate', { installed: entry.version });
+      context.out('listLine', { id: product.id, version: product.version, name: product.name, state });
+    }
+    return 0;
+  });
+}
+
+export function install(id: string, deps: Deps, options: Options = {}): Promise<number> {
+  return guarded(deps, options, async (context) => {
+    const product = (await context.catalog()).products.find((item) => item.id === id);
+    if (!product) return fail(context, 'unknownProduct', { id });
+    return installProduct(context, product);
+  });
+}
+
+export function update(id: string | undefined, deps: Deps, options: Options = {}): Promise<number> {
+  return guarded(deps, options, async (context) => {
+    const catalog = await context.catalog();
+    const registry = await readRegistry(context.paths.registry);
+    const entries = id === undefined ? registry.products : [findEntry(registry, id)];
+    if (id !== undefined && !entries[0]) return fail(context, 'notInstalled', { id });
+    if (entries.length === 0) {
+      context.out('nothingToUpdate');
+      return 0;
+    }
+    let status = 0;
+    for (const entry of entries) {
+      if (!entry) continue;
+      const product = catalog.products.find((item) => item.id === entry.id);
+      if (!product) {
+        status = fail(context, 'unknownProduct', { id: entry.id });
+      } else if (product.tag === entry.tag) {
+        context.out('upToDate', { id: entry.id, version: entry.version });
+      } else {
+        context.out('updating', { id: entry.id, from: entry.version, to: product.version });
+        // A failed update of one product does not stop the others.
+        const code = await installProduct(context, product).catch((error: Error) => {
+          context.deps.stderr(`${context.t('error', { reason: error.message })}\n`);
+          return 1;
+        });
+        if (code !== 0) status = code;
+      }
+    }
+    return status;
+  });
+}
+
+export function remove(id: string, deps: Deps, options: Options = {}): Promise<number> {
+  return guarded(deps, options, async (context) => {
+    if (!isValidId(id)) return fail(context, 'notInstalled', { id });
+    const registry = await readRegistry(context.paths.registry);
+    const entry = findEntry(registry, id);
+    if (!entry) return fail(context, 'notInstalled', { id });
+    if (entry.type === 'script') return fail(context, 'cannotRemoveScript', { id });
+    await removeAppImage(context.paths, id);
+    await writeRegistry(context.paths.registry, withoutEntry(registry, id));
+    context.out('removed', { id });
+    return 0;
+  });
+}
+
+export type Parsed = { command: 'list' | 'update' | 'install' | 'remove'; id?: string; options: Options } | { error: 'usage' };
+
+/** `argv` without node and the script. Anything unexpected is a usage error. */
+export function parseArgs(argv: string[]): Parsed {
+  const words: string[] = [];
+  const options: Options = {};
+  for (let index = 0; index < argv.length; index++) {
+    const arg = argv[index] as string;
+    if (arg === '--catalog') {
+      const value = argv[++index];
+      if (!value || options.catalog !== undefined) return { error: 'usage' };
+      options.catalog = value;
+    } else if (arg.startsWith('--catalog=')) {
+      if (options.catalog !== undefined || arg.length === 10) return { error: 'usage' };
+      options.catalog = arg.slice(10);
+    } else if (arg.startsWith('-')) {
+      return { error: 'usage' };
+    } else {
+      words.push(arg);
+    }
+  }
+  const [command, id, ...rest] = words;
+  if (rest.length > 0) return { error: 'usage' };
+  if (command === 'list' && id === undefined) return { command, options };
+  if (command === 'update') return id === undefined ? { command, options } : { command, id, options };
+  if ((command === 'install' || command === 'remove') && id !== undefined) return { command, id, options };
+  return { error: 'usage' };
+}
+
+/** Runs one command line; returns the exit code (2 for a usage error). */
+export async function run(argv: string[], deps: Deps): Promise<number> {
+  const parsed = parseArgs(argv);
+  if ('error' in parsed) {
+    deps.stderr(`${message(pickLanguage(deps.env), 'usage')}\n`);
+    return 2;
+  }
+  const { command, id, options } = parsed;
+  if (command === 'list') return list(deps, options);
+  if (command === 'update') return update(id, deps, options);
+  if (command === 'install') return install(id as string, deps, options);
+  return remove(id as string, deps, options);
+}
