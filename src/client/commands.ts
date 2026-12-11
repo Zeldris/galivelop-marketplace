@@ -1,5 +1,5 @@
 // The gvmarket commands as functions of injected pieces (environment, fetch, terminal, script runner): no global is touched here.
-import { readFile } from 'node:fs/promises';
+import { readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { CatalogProduct, Language } from '../data/types.ts';
 import type { Fetch } from '../generator/github.ts';
@@ -49,12 +49,12 @@ class Context {
     this.deps.stderr(`${this.t(key, values)}\n`);
   }
   /** Confirmation exists only on a terminal; without one the answer is no, and nothing skips it. */
-  async ask(key: MessageKey): Promise<boolean> {
+  async ask(key: MessageKey, values?: Record<string, string | number>): Promise<boolean> {
     if (!this.deps.isTTY) {
       this.err('noTerminal');
       return false;
     }
-    return this.deps.confirm(this.t(key));
+    return this.deps.confirm(this.t(key, values));
   }
   catalog() {
     return loadCatalog(this.options.catalog ?? DEFAULT_CATALOG_URL, this.deps.fetch);
@@ -127,11 +127,18 @@ async function installProduct(context: Context, product: CatalogProduct, updatin
     context.out('installed', { id: product.id, version: product.version, path: installed.appImage });
     return 0;
   }
+  const details = { sha256: asset.sha256 ?? '?', size: asset.size };
+  // An update asks before replacing the saved script: a no leaves the old file and the old registry tag together.
+  if (updating && !(await context.ask('confirmRun', details))) {
+    await rm(file, { force: true });
+    context.out('scriptNotRun');
+    return 1;
+  }
   const path = await installScript({ paths: context.paths, id: product.id, file, name: asset.name });
   context.out('scriptSaved', { path });
-  if (!(await context.ask('confirmRun'))) {
+  if (!updating && !(await context.ask('confirmRun', details))) {
     context.out('scriptNotRun');
-    return updating ? 1 : 0;
+    return 0;
   }
   const shebang = (await readFile(path)).subarray(0, 2).toString('latin1') === '#!';
   const code = shebang ? await context.deps.runScript(path, []) : await context.deps.runScript('bash', [path]);
@@ -222,8 +229,9 @@ export function remove(id: string, deps: Deps, options: Options = {}): Promise<n
     const entry = findEntry(registry, id);
     if (!entry) return fail(context, 'notInstalled', { id });
     if (entry.type === 'script') return fail(context, 'cannotRemoveScript', { id });
-    await removeAppImage(context.paths, id);
+    // Registry first: if writing it fails nothing was deleted; if deleting fails afterwards only loose files remain, never an entry without its files.
     await writeRegistry(context.paths.registry, withoutEntry(registry, id));
+    await removeAppImage(context.paths, id);
     context.out('removed', { id });
     return 0;
   });

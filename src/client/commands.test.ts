@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { CatalogAsset, CatalogDownload, CatalogProduct } from '../data/types.ts';
 import { install, list, parseArgs, remove, run, update, type Deps } from './commands.ts';
@@ -209,7 +209,7 @@ describe('install of a script', () => {
     content = '#!/bin/sh\nexit 0\n';
     expect(await install('tool', deps(), { catalog: catalog([script()]) })).toBe(0);
     expect(out).toContain(join(paths.dataDir, 'scripts', 'tool', 's.sh'));
-    expect(asked).toEqual(['Run the script now?']);
+    expect(asked).toEqual([`Run the script now? (sha256: ${sha(content)}, ${content.length} bytes)`]);
     expect(ran).toEqual([[join(paths.dataDir, 'scripts', 'tool', 's.sh'), []]]);
     expect((await readRegistry(paths.registry)).products[0]).toMatchObject({ id: 'tool', type: 'script' });
   });
@@ -224,7 +224,7 @@ describe('install of a script', () => {
     content = '#!/bin/sh\n';
     answer = false;
     expect(await install('tool', deps(), { catalog: catalog([script(body('#!/bin/sh\n', 's.sh'))]) })).toBe(0);
-    expect(asked).toEqual(['Run the script now?']);
+    expect(asked).toEqual([`Run the script now? (sha256: ${sha(content)}, ${content.length} bytes)`]);
     expect(ran).toEqual([]);
     expect(out).toContain('was not run');
     expect(existsSync(paths.registry)).toBe(false);
@@ -334,6 +334,19 @@ describe('update', () => {
       expect((await readRegistry(paths.registry)).products[0]).toMatchObject({ tag: 'v2' });
     });
 
+    it('a no keeps the saved script and the old tag; a yes replaces it', async () => {
+      const file = join(paths.dataDir, 'scripts', 'tool', 's.sh');
+      const v2 = (text: string) => product('tool', 'v2', [{ type: 'script', asset: body(text, 's.sh') }]);
+      content = '#!/bin/sh\necho new\n';
+      answer = false;
+      expect(await update('tool', deps(), { catalog: catalog([v2(content)]) })).toBe(1);
+      expect(readFileSync(file, 'utf8')).toBe('#!/bin/sh\n');
+      expect((await readRegistry(paths.registry)).products[0]).toMatchObject({ tag: 'v1' });
+      answer = true;
+      expect(await update('tool', deps(), { catalog: catalog([v2(content)]) })).toBe(0);
+      expect(readFileSync(file, 'utf8')).toBe(content);
+    });
+
     it('an update not completed (answer no, no terminal, no asset) exits with 1 and keeps the old tag', async () => {
       answer = false;
       expect(await update('tool', deps(), { catalog: catalog([tool('v2')]) })).toBe(1);
@@ -367,6 +380,20 @@ describe('remove', () => {
     expect(await remove('demo', deps(), { catalog: file })).toBe(0);
     expect(existsSync(appImagePath(paths, 'demo'))).toBe(false);
     expect((await readRegistry(paths.registry)).products).toEqual([]);
+  });
+
+  it('a registry write failure leaves the files and the entry as they were', async () => {
+    const file = catalog([app()]);
+    await install('demo', deps(), { catalog: file });
+    const dir = dirname(paths.registry);
+    chmodSync(dir, 0o500);
+    try {
+      expect(await remove('demo', deps(), { catalog: file })).toBe(1);
+    } finally {
+      chmodSync(dir, 0o700);
+    }
+    expect(existsSync(appImagePath(paths, 'demo'))).toBe(true);
+    expect((await readRegistry(paths.registry)).products).toHaveLength(1);
   });
 
   it('refuses a script and a product that is not installed', async () => {
