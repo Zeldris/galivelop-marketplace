@@ -8,20 +8,20 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `version/0.2.0`; `claude/v020-mk11` fusionada en ella (PR #9). La siguiente tarea sale en una rama nueva desde `version/0.2.0` |
-| **Fase / tarea** | MK11 cerrada (`docs/authors-guide.md`, en inglés; PowerShell sin ejecutar, en pendientes). De la 0.2.0 solo queda MK9. La 0.1.0 está publicada en https://zeldris.github.io/galivelop-marketplace/ (catálogo vacío); su anuncio espera a que haya al menos un producto (decidido el 2026-12-11) |
+| **Rama** | `claude/v020-mk9`, desde `version/0.2.0` |
+| **Fase / tarea** | Publicación de la 0.2.0 con MK9 abierta. MK9: el catálogo tiene su primer producto (GVTerm, terminal v1.1.2); faltan los demás. La web publicada (0.1.0, https://zeldris.github.io/galivelop-marketplace/) aún lo muestra vacío hasta que corra `pages.yml` |
 | **Último punto estable** | `main` en `5ae97b7` |
-| **Siguiente paso** | MK9: mirar el Buzón y el estado de las Peticiones de MK8, salvo que la persona pida otra tarea (publicar la 0.2.0 en `main` solo con su confirmación). Cuando la 0.2.0 se publique, la persona envía el sitemap en Search Console. Cuando el catálogo tenga un producto: la persona revisa la web en un navegador y confirma `gvsd announce 0.1.0` |
+| **Siguiente paso** | Retro aprobada (Q-31) y PowerShell sin bloquear (Q-32): PR a `version/0.2.0` y PR a `main`. Después: `gh workflow run pages.yml`, revisar la web, confirmar `gvsd announce` y enviar el sitemap en Search Console |
 | **Check** | `bash .claude/gw/scripts/check.sh` (workflows, tests, tipos, build), antes `npm ci`: verde |
 
 Peticiones de MK8 (las sigue MK9): terminal `P-ws75p0`, shared-dealer `P-wffbca`, image-generator `P-5p8wmc`,
 workflow `P-7mh4cz`, voice-generator `P-r3rscf`, instalador-wmf-tarkor `P-zm2rhx`, Portal `P-37qzyb` (espera la 0.1.0).
-Estado el 2026-12-11 (MK9): terminal aceptada; shared-dealer vista; image-generator, workflow, voice-generator y
-instalador-wmf-tarkor sin acuse (falta abrir sesión en esos repos); Portal en espera. Ninguna entregada.
+Estado el 2026-12-11 (MK9, 17:00 UTC): terminal entregada (v1.1.2) y `P-ws75p0` cerrada. shared-dealer e image-generator
+vistas, sin aceptar; workflow, voice-generator y instalador-wmf-tarkor sin acuse; Portal en espera de la web con producto.
 
 ## Para la próxima publicación
 
-La 0.1.0 está en `main`. `gvsd announce 0.1.0`, cuando el catálogo tenga al menos un producto (la Petición `P-37qzyb` al Portal espera ese anuncio).
+Con GVTerm en la web: `gvsd announce` de la versión publicada (la Petición `P-37qzyb` al Portal espera ese anuncio; `0.1.0` no se anunció).
 
 ## Hecho (5 últimas)
 

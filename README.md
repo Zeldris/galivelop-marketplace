@@ -2,7 +2,7 @@
 
 One place to download every Galivelop product: it gathers the installers of the Galivelop projects that ship one.
 
-Status: 0.1.0, beta. It has the catalog and the page that lists it. Each download comes from the product's own GitHub
+Status: 0.2.0, beta. It has the catalog and the page that lists it. Each download comes from the product's own GitHub
 releases, so a product appears once it publishes a manifest and a release. Until 1.0.0 the manifest format may change.
 To publish a product, follow the [authors' guide](docs/authors-guide.md).
 
