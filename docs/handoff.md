@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/v010-release`, sale de `version/0.1.0` |
-| **Fase / tarea** | Publicando la 0.1.0: fase 1 (SHIP) y retro escritas, check en verde; retro aplicada (P1 a P6). Presupuesto de compactaciones: 1 |
-| **Último punto estable** | `version/0.1.0` en `cfdbee2` |
-| **Siguiente paso** | Fusionar el PR de `version/0.1.0` a `main` cuando la persona confirme; después, «Para la próxima publicación» y la fila de MK7 en `pending.md` (activar Pages) |
+| **Fase / tarea** | 0.1.0 fusionada en `main` (PR #6, 2026-12-11). Falta activar Pages y anunciarla |
+| **Último punto estable** | `main` en `5ae97b7` |
+| **Siguiente paso** | Con confirmación de la persona: activar Pages (origen «GitHub Actions»), lanzar `pages.yml`, comprobar la web y `gvsd announce 0.1.0`. Después, MK9 |
 | **Check** | `bash .claude/gw/scripts/check.sh` (workflows, tests, tipos, build), antes `npm ci`: verde |
 
 Peticiones de MK8 (las sigue MK9): terminal `P-ws75p0`, shared-dealer `P-wffbca`, image-generator `P-5p8wmc`,
@@ -19,8 +19,7 @@ workflow `P-7mh4cz`, voice-generator `P-r3rscf`, instalador-wmf-tarkor `P-zm2rhx
 
 ## Para la próxima publicación
 
-PR de `version/0.1.0` a `main` con la instalación del workflow, tras las tres fases de «Antes de ir a `main`».
-Al publicar la 0.1.0: `gvsd announce 0.1.0` (la Petición `P-37qzyb` al Portal espera ese anuncio).
+La 0.1.0 está en `main`. Al publicar la web: `gvsd announce 0.1.0` (la Petición `P-37qzyb` al Portal espera ese anuncio).
 
 ## Hecho (5 últimas)
 
