@@ -20,7 +20,7 @@ const en = {
   installed: "Installed '{id}' {version} in {path}.",
   scriptSaved: 'The script is at {path}',
   scriptInstructions: 'No asset to download. Instructions:',
-  confirmRun: 'Run the script now?',
+  confirmRun: 'Run the script now? (sha256: {sha256}, {size} bytes)',
   scriptNotRun: 'The script was not run. Run it yourself when you want.',
   scriptFailed: 'The script ended with code {code}; not registered as installed.',
   scriptDone: "Script of '{id}' {version} done and registered.",
@@ -29,7 +29,6 @@ const en = {
   nothingToUpdate: 'Nothing to update.',
   removed: "Removed '{id}'.",
   cannotRemoveScript: "'{id}' was installed by a script; gvmarket cannot remove it. Use its own instructions.",
-  missingId: 'Missing the product id.',
   typeChanged: "'{id}' changed its kind of install (AppImage or script) in the catalog; gvmarket does not update across kinds. Remove it by hand and install it again.",
 } as const;
 
@@ -55,7 +54,7 @@ const es: Messages = {
   installed: "Instalado '{id}' {version} en {path}.",
   scriptSaved: 'El script está en {path}',
   scriptInstructions: 'No hay asset que descargar. Instrucciones:',
-  confirmRun: '¿Ejecutar el script ahora?',
+  confirmRun: '¿Ejecutar el script ahora? (sha256: {sha256}, {size} bytes)',
   scriptNotRun: 'No se ejecutó el script. Ejecútalo tú cuando quieras.',
   scriptFailed: 'El script terminó con código {code}; no se registra como instalado.',
   scriptDone: "Script de '{id}' {version} terminado y registrado.",
@@ -64,7 +63,6 @@ const es: Messages = {
   nothingToUpdate: 'Nada que actualizar.',
   removed: "Quitado '{id}'.",
   cannotRemoveScript: "'{id}' se instaló con un script; gvmarket no puede quitarlo. Usa sus propias instrucciones.",
-  missingId: 'Falta el id del producto.',
   typeChanged: "'{id}' cambió de tipo de instalación (AppImage o script) en el catálogo; gvmarket no actualiza entre tipos. Quítalo a mano e instálalo de nuevo.",
 };
 
@@ -87,7 +85,7 @@ const gl: Messages = {
   installed: "Instalado '{id}' {version} en {path}.",
   scriptSaved: 'O script está en {path}',
   scriptInstructions: 'Non hai asset que descargar. Instrucións:',
-  confirmRun: 'Executar o script agora?',
+  confirmRun: 'Executar o script agora? (sha256: {sha256}, {size} bytes)',
   scriptNotRun: 'Non se executou o script. Execútao ti cando queiras.',
   scriptFailed: 'O script rematou co código {code}; non se rexistra como instalado.',
   scriptDone: "Script de '{id}' {version} rematado e rexistrado.",
@@ -96,7 +94,6 @@ const gl: Messages = {
   nothingToUpdate: 'Nada que actualizar.',
   removed: "Quitado '{id}'.",
   cannotRemoveScript: "'{id}' instalouse cun script; gvmarket non pode quitalo. Usa as súas propias instrucións.",
-  missingId: 'Falta o id do produto.',
   typeChanged: "'{id}' cambiou de tipo de instalación (AppImage ou script) no catálogo; gvmarket non actualiza entre tipos. Quítao a man e instálao de novo.",
 };
 

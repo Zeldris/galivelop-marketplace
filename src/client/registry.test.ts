@@ -1,4 +1,4 @@
-import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -9,6 +9,7 @@ import {
   readRegistry,
   withEntry,
   withoutEntry,
+  withRegistryLock,
   writeRegistry,
   type Registry,
   type RegistryEntry,
@@ -118,5 +119,52 @@ describe('entries', () => {
     expect(findEntry(registry, 'demo')?.tag).toBe('v1.2.3');
     expect(withoutEntry(updated, 'demo')).toEqual(emptyRegistry());
     expect(findEntry(registry, 'none')).toBeUndefined();
+  });
+});
+
+describe('withRegistryLock', () => {
+  it('serialises two read-modify-write cycles so neither entry is lost', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'gvmarket-lock-'));
+    const file = join(dir, 'installed.json');
+    try {
+      const add = (id: string) =>
+        withRegistryLock(file, async () => {
+          const current = await readRegistry(file);
+          await new Promise((resolve) => setTimeout(resolve, 30));
+          await writeRegistry(file, withEntry(current, { ...entry, id }));
+        });
+      await Promise.all([add('one'), add('two')]);
+      expect((await readRegistry(file)).products.map((item) => item.id).sort()).toEqual(['one', 'two']);
+      expect(readdirSync(dir)).toEqual(['installed.json']);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('takes over a stale lock and does not delete a lock that is not its own', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'gvmarket-lock-'));
+    const file = join(dir, 'installed.json');
+    try {
+      writeFileSync(`${file}.lock`, 'dead');
+      const old = new Date(Date.now() - 120_000);
+      utimesSync(`${file}.lock`, old, old);
+      await withRegistryLock(file, async () => 'ok');
+      expect(readdirSync(dir)).toEqual([]);
+      await withRegistryLock(file, async () => writeFileSync(`${file}.lock`, 'someone else'));
+      expect(readFileSync(`${file}.lock`, 'utf8')).toBe('someone else');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('releases the lock when the work throws', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'gvmarket-lock-'));
+    const file = join(dir, 'installed.json');
+    try {
+      await expect(withRegistryLock(file, () => Promise.reject(new Error('boom')))).rejects.toThrow('boom');
+      expect(readdirSync(dir)).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
