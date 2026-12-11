@@ -16,7 +16,7 @@ Estado de cada fila: `pendiente`, `en curso` o `hecho (fecha)`; lo marca `python
 | MK5 | Marca: `docs/marca.md` que remite al Portal; copia de tokens, logo y fuentes con el commit del Portal apuntado; check de deriva. | hecho (2026-12-11) |
 | MK6 | Página: portada, detalle, detección de plataforma, i18n como el Portal, distintivo «Beta». | hecho (2026-12-11) |
 | MK7 | Action de Pages: cron diario y lanzamiento manual; avisos visibles. | hecho (2026-12-11) |
-| MK8 | GVSDealer: Petición de manifiesto a cada producto, suscripción a sus anuncios, Petición al Portal para enlazar. | pendiente |
+| MK8 | GVSDealer: Petición de manifiesto a cada producto, suscripción a sus anuncios, Petición al Portal para enlazar. | hecho (2026-12-11) |
 
 ## `0.2.0` Beta: todos los productos
 

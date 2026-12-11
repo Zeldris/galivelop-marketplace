@@ -7,7 +7,7 @@
     "gl": "Xerador de imaxes con IA local, por lotes, sobre stable-diffusion.cpp.",
     "en": "Local AI image generator that works in batches on top of stable-diffusion.cpp."
   },
-  "icon": "docs/icon.png",
+  "icon": "docs/icono.svg",
   "license": "MIT",
   "website": "https://github.com/Zeldris/galivelop-image-generator",
   "platforms": {

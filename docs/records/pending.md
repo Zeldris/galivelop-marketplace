@@ -12,10 +12,9 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - (revisión MK3) `src/data/types.ts:38`: `platforms` acepta `nsis` en `linux-x64` y `appimage` o `deb` en `windows-x64`.
 - (revisión MK3) `schema/examples/galivelop-image-generator.json:18` y `schema/examples/galivelop-workflow.json:18`: requisitos y órdenes sin fecha ni fuente.
 - (revisión MK3) `src/generator/validate.test.ts`: el comentario de los nombres de release dice dos versiones y terminal tiene una.
-- (revisión MK3) Los ejemplos de image-generator y workflow apuntan a `docs/icon.png`, que no existe: corregir antes de usarlos en MK8.
-- (MK8) galivelop-voice-generator no tiene licencia, y `license` es obligatoria en el manifiesto.
-- (MK8) Instalador-WMF-Tarkor no tiene releases.
-- (MK8) galivelop-shared-dealer v0.1.0 no publica `SHA256SUMS`.
+- (MK8) galivelop-voice-generator no tiene licencia, y `license` es obligatoria en el manifiesto (pedida en `P-r3rscf`).
+- (MK8) Instalador-WMF-Tarkor no tiene releases (pedida en `P-zm2rhx`).
+- (MK8) galivelop-shared-dealer v0.1.0 no publica `SHA256SUMS` (pedido en `P-wffbca`).
 - (revisión MK4) `src/generator/release.ts` (`parseChecksums`): una línea `<hash>  ./archivo` se guarda con el `./` y la descarga sale sin sha256 y sin aviso.
 - (revisión MK4) `src/generator/github.ts`: la versión de la API (`2022-11-28`) y el límite `per_page` 100 van sin fecha ni fuente.
 - (revisión MK4) Los tags `-preview`, `-pre.1` o `-dev` sin la marca prerelease de GitHub cuentan como estables; la decisión 21 solo nombra a, b y rc.
@@ -32,3 +31,4 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - (revisión MK7) En el CI un repo privado de otro repositorio responde 404 y hace fallar la prueba de humo; el caso «private repository» de `run.test.ts` no refleja eso.
 - (revisión MK7) `pages.yml`: si la web publicada da 404 y a la vez falla la API, se publica un catálogo vacío en verde.
 - (revisión MK7) `pages.yml`: `concurrency` solo está en `deploy`; una ejecución con un build más antiguo puede desplegar la última. Moverlo al workflow.
+- (MK8) El `$id` del esquema apunta a `main`, donde no está hasta publicar la 0.1.0; las Peticiones citan el commit `d71f8d9`.

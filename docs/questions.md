@@ -248,14 +248,18 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-28
 - Refs: MK3
-- Status: open
+- Status: answered
 - Asked: 2026-12-11
 - Question: ¿Qué repos van en products.json?
 - Recommendation: galivelop-terminal, galivelop-shared-dealer, galivelop-image-generator, galivelop-voice-generator, Galivelop-workflow e Instalador-WMF-Tarkor; fuera las librerías (artifacts, models) y lo que no tiene instalador
+- Answer: ok
+- Answered: 2026-12-11
 
 ## Q-29
 - Refs: MK3
-- Status: open
+- Status: answered
 - Asked: 2026-12-11
 - Question: ¿El patrón de asset es obligatorio en todos los tipos de instalación?
 - Recommendation: obligatorio para appimage, deb y nsis; opcional para script y plugin, que se instalan desde el repo y sus releases no llevan asset
+- Answer: ok
+- Answered: 2026-12-11
