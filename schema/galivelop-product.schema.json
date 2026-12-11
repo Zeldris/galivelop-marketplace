@@ -25,9 +25,9 @@
       "$ref": "#/$defs/localizedText"
     },
     "icon": {
-      "description": "Path to the icon, relative to the repository root: no leading slash, no '..' segment, no backslash, not a URL.",
+      "description": "Path to the icon, relative to the repository root: no leading slash, no '..' segment, no backslash, no control characters or line breaks, not a URL.",
       "type": "string",
-      "pattern": "^(?!/)(?![A-Za-z][A-Za-z0-9+.-]*:)(?!(.*/)?\\.\\.(/|$))[^\\\\]+$"
+      "pattern": "^(?!/)(?![A-Za-z][A-Za-z0-9+.-]*:)(?!(.*/)?\\.\\.(/|$))[^\\\\\\u0000-\\u001F\\u007F-\\u009F\\u2028\\u2029]+$"
     },
     "license": {
       "description": "SPDX license identifier or expression; not empty.",
@@ -94,9 +94,9 @@
           "enum": ["appimage", "deb", "nsis", "script", "plugin"]
         },
         "asset": {
-          "description": "Name pattern of the release file: '*' is the only wildcard; no '/' and none of '? [ ] { }'.",
+          "description": "Name pattern of the release file: '*' is the only wildcard; no '/', whitespace, control characters or any of '? [ ] { }', and not made of '*' alone.",
           "type": "string",
-          "pattern": "^[^/?\\[\\]{}]+$"
+          "pattern": "^(?!\\*+$)[^/?\\[\\]{}\\s\\u0000-\\u001F\\u007F-\\u009F]+$"
         },
         "instructions": {
           "description": "How to install it, in Spanish, Galician and English. Required when there is no asset.",

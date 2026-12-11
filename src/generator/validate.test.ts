@@ -82,6 +82,13 @@ describe('manifest validation', () => {
     },
   );
 
+  it.each(['a\n/../x.png', 'a\r/../x.png', 'a\u2028/../x.png', 'icon.png\n', 'a\u0000.png', 'a\t.png'])(
+    'rejects control characters in the icon path %j',
+    (icon) => {
+      expect(withField('icon', icon)).toMatch(/\/icon: must match pattern .*no control characters or line breaks/);
+    },
+  );
+
   it('accepts dots in an icon path that are not a `..` segment', () => {
     expect(withField('icon', '.github/icon..v2.png')).toBe('');
   });
@@ -131,6 +138,16 @@ describe('manifest validation', () => {
 
   it.each(['dir/a.deb', 'a?.deb', 'a[0-9].deb', '{a,b}.deb', ''])('rejects the asset pattern %j', (asset) => {
     expect(withDownload('linux-x64', { type: 'deb', asset })).toMatch(/0\/asset: must match pattern .*only wildcard/);
+  });
+});
+
+describe('asset pattern limits', () => {
+  it.each(['*', '**', ' a', 'a b.deb', 'a\n', 'a\u0000.deb', 'a\u007f.deb'])('rejects the asset pattern %j', (asset) => {
+    expect(withDownload('linux-x64', { type: 'deb', asset })).toMatch(/0\/asset: must match pattern .*whitespace, control characters/);
+  });
+
+  it('accepts a wildcard next to a literal part', () => {
+    expect(withDownload('linux-x64', { type: 'deb', asset: '*.deb' })).toBe('');
   });
 });
 
