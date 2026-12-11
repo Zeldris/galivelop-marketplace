@@ -172,18 +172,37 @@ export function parseCatalog(value: unknown): Catalog {
   return value as unknown as Catalog;
 }
 
-/** The download the client uses on linux-x64: an AppImage, else a script, else only instructions to show. */
+type WithAsset = CatalogDownload & { asset: NonNullable<CatalogDownload['asset']> };
+
+/**
+ * The download the client uses on linux-x64 (decision 36): an AppImage, else a deb when the system can install it,
+ * else a script; then the instructions of a deb the system cannot install (`debInstructions`, decision 34) or of a
+ * plugin (decision 35); else nothing it knows.
+ */
 export type Choice =
-  | { kind: 'appimage'; download: CatalogDownload & { asset: NonNullable<CatalogDownload['asset']> } }
+  | { kind: 'appimage'; download: WithAsset }
+  | { kind: 'deb'; download: WithAsset }
   | { kind: 'script'; download: CatalogDownload }
+  | { kind: 'debInstructions'; download: CatalogDownload }
+  | { kind: 'plugin'; download: CatalogDownload }
   | { kind: 'unsupported'; downloads: CatalogDownload[] };
 
-export function chooseDownload(product: CatalogProduct): Choice {
+export interface ChooseOptions {
+  /** apt, dpkg-deb and a way to run as root (pkexec or sudo) are on this system. */
+  debTools?: boolean;
+}
+
+export function chooseDownload(product: CatalogProduct, options: ChooseOptions = {}): Choice {
   const downloads = product.platforms['linux-x64'] ?? [];
   const appimage = downloads.find((item) => item.type === 'appimage' && item.asset);
   if (appimage?.asset) return { kind: 'appimage', download: { ...appimage, asset: appimage.asset } };
+  const deb = downloads.find((item) => item.type === 'deb' && item.asset);
+  if (deb?.asset && options.debTools) return { kind: 'deb', download: { ...deb, asset: deb.asset } };
   // A foreign catalog may list several scripts: the first one that has an asset, else the first.
   const script = downloads.find((item) => item.type === 'script' && item.asset) ?? downloads.find((item) => item.type === 'script');
   if (script) return { kind: 'script', download: script };
+  if (deb) return { kind: 'debInstructions', download: deb };
+  const plugin = downloads.find((item) => item.type === 'plugin');
+  if (plugin) return { kind: 'plugin', download: plugin };
   return { kind: 'unsupported', downloads };
 }

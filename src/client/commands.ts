@@ -1,14 +1,14 @@
 // The gvmarket commands as functions of injected pieces (environment, fetch, terminal, script runner): no global is touched here.
-import { readFile, rm } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { CatalogProduct, Language } from '../data/types.ts';
 import type { Fetch } from '../generator/github.ts';
-import { chooseDownload, DEFAULT_CATALOG_URL, isValidId, loadCatalog } from './catalog.ts';
+import { chooseDownload, CONTROL, DEFAULT_CATALOG_URL, isValidId, loadCatalog } from './catalog.ts';
 import { downloadAsset } from './download.ts';
 import { installAppImage, installScript, removeAppImage } from './install.ts';
 import { message, pickLanguage, type MessageKey } from './messages.ts';
 import { clientPaths, type ClientPaths } from './paths.ts';
-import { findEntry, readRegistry, withEntry, withoutEntry, withRegistryLock, writeRegistry, type Registry, type RegistryEntry } from './registry.ts';
+import { findEntry, PACKAGE_NAME, readRegistry, withEntry, withoutEntry, withRegistryLock, writeRegistry, type Registry, type RegistryEntry } from './registry.ts';
 
 export interface Deps {
   env: Record<string, string | undefined>;
@@ -22,6 +22,10 @@ export interface Deps {
   isTTY: boolean;
   /** Runs `command` with `args` showing its output; resolves with the exit code. */
   runScript: (command: string, args: string[]) => Promise<number>;
+  /** Whether an executable `name` is on PATH. */
+  hasCommand: (name: string) => Promise<boolean>;
+  /** Runs `command` with `args` without a shell; resolves with the exit code and the standard output. */
+  capture: (command: string, args: string[]) => Promise<{ code: number; stdout: string }>;
 }
 
 export interface Options {
@@ -56,6 +60,18 @@ class Context {
     }
     return this.deps.confirm(this.t(key, values));
   }
+  /** How to run apt as root, when apt and dpkg-deb are here (decisions 33-34): pkexec, else sudo on a terminal; undefined otherwise. Asked once per run. */
+  private elevation?: Promise<string | undefined>;
+  elevate(): Promise<string | undefined> {
+    this.elevation ??= (async () => {
+      const { hasCommand } = this.deps;
+      if (!(await hasCommand('apt')) || !(await hasCommand('dpkg-deb'))) return undefined;
+      if (await hasCommand('pkexec')) return 'pkexec';
+      if (this.deps.isTTY && (await hasCommand('sudo'))) return 'sudo';
+      return undefined;
+    })();
+    return this.elevation;
+  }
   catalog() {
     return loadCatalog(this.options.catalog ?? DEFAULT_CATALOG_URL, this.deps.fetch);
   }
@@ -75,11 +91,19 @@ function showInstructions(context: Context, product: CatalogProduct): void {
 /** Downloads and installs one product; returns the exit code. The registry is written only after a success.
  * With `updating`, an update that is not completed (instructions only, script not run) is a failure (code 1), not a success. */
 async function installProduct(context: Context, product: CatalogProduct, updating = false): Promise<number> {
-  const choice = chooseDownload(product);
+  const choice = chooseDownload(product, { debTools: (await context.elevate()) !== undefined });
   if (choice.kind === 'unsupported') {
     context.err('unsupported', { id: product.id, url: product.releaseUrl });
     showInstructions(context, product);
     return 1;
+  }
+  if (choice.kind === 'debInstructions' || choice.kind === 'plugin') {
+    // Only instructions: not a failure on install (decisions 34-35), but an update that did not happen is.
+    if (choice.kind === 'plugin') context.out('pluginInstructions', { id: product.id, url: product.releaseUrl });
+    else context.out('debToolsMissing');
+    if (choice.download.instructions) context.deps.stdout(`${choice.download.instructions[context.language]}\n`);
+    if (choice.kind === 'debInstructions') context.out('debInstructionsOnly', { url: product.releaseUrl });
+    return updating ? 1 : 0;
   }
   const { download } = choice;
   if (!download.asset) {
@@ -127,6 +151,7 @@ async function installProduct(context: Context, product: CatalogProduct, updatin
     return 0;
   }
   const details = { sha256: asset.sha256 ?? '?', size: asset.size };
+  if (choice.kind === 'deb') return installDeb(context, product, file, asset.name, details, entry('deb'));
   // An update asks before replacing the saved script: a no leaves the old file and the old registry tag together.
   if (updating && !(await context.ask('confirmRun', details))) {
     await rm(file, { force: true });
@@ -148,6 +173,50 @@ async function installProduct(context: Context, product: CatalogProduct, updatin
   await updateRegistry(context, (current) => withEntry(current, entry('script')));
   context.out('scriptDone', { id: product.id, version: product.version });
   return 0;
+}
+
+const shown = (value: string): string => value.replace(new RegExp(CONTROL.source, 'gu'), '?').slice(0, 100);
+
+/**
+ * Decision 33: the package name comes from the file (`dpkg-deb -f`), is checked, and apt installs the file by its
+ * absolute path after a yes; never `dpkg -i`, never without asking, never through a shell.
+ */
+async function installDeb(
+  context: Context,
+  product: CatalogProduct,
+  downloaded: string,
+  name: string,
+  details: { sha256: string; size: number },
+  entry: RegistryEntry,
+): Promise<number> {
+  const folder = join(context.paths.dataDir, 'debs');
+  // apt wants a .deb name; the name comes from the id only, and the path is absolute so it never reads as an option.
+  const file = join(folder, `${product.id}.deb`);
+  try {
+    if (!isValidId(product.id)) throw new Error(`'${product.id}': not a valid product id`);
+    await mkdir(folder, { recursive: true });
+    await rename(downloaded, file);
+    const field = await context.deps.capture('dpkg-deb', ['-f', file, 'Package']);
+    const packageName = field.stdout.trim();
+    if (field.code !== 0 || !PACKAGE_NAME.test(packageName)) return fail(context, 'badPackage', { name, package: shown(packageName) });
+    context.out('debPackage', { name, package: packageName });
+    if (!(await context.ask('confirmDeb', { package: packageName, ...details }))) {
+      context.out('debNotInstalled');
+      return 1;
+    }
+    const elevate = (await context.elevate()) as string;
+    const code = await context.deps.runScript(elevate, ['apt', 'install', file]);
+    if (code !== 0) {
+      context.err('debFailed', { code });
+      return 1;
+    }
+    await updateRegistry(context, (current) => withEntry(current, { ...entry, package: packageName }));
+    context.out('debDone', { id: product.id, version: product.version, package: packageName });
+    return 0;
+  } finally {
+    await rm(downloaded, { force: true });
+    await rm(file, { force: true });
+  }
 }
 
 /** Read-modify-write of the registry under the lock; `change` returning undefined leaves it untouched. */
@@ -216,7 +285,7 @@ export function update(id: string | undefined, deps: Deps, options: Options = {}
         status = fail(context, 'unknownProduct', { id: entry.id });
       } else if (product.tag === entry.tag) {
         context.out('upToDate', { id: entry.id, version: entry.version });
-      } else if (['appimage', 'script'].includes(chooseDownload(product).kind) && chooseDownload(product).kind !== entry.type) {
+      } else if (typeChanged(chooseDownload(product, { debTools: (await context.elevate()) !== undefined }).kind, entry.type)) {
         status = fail(context, 'typeChanged', { id: entry.id });
       } else {
         context.out('updating', { id: entry.id, from: entry.version, to: product.version });
@@ -232,15 +301,25 @@ export function update(id: string | undefined, deps: Deps, options: Options = {}
   });
 }
 
+/** An installed kind that the catalog now offers as another installable kind. A deb without tools falls to its
+ * instructions or to a script; neither replaces an installed deb. */
+function typeChanged(kind: string, installed: RegistryEntry['type']): boolean {
+  if (installed === 'deb' && kind === 'script') return true;
+  return ['appimage', 'deb', 'script'].includes(kind) && kind !== installed;
+}
+
 export function remove(id: string, deps: Deps, options: Options = {}): Promise<number> {
   return guarded(deps, options, async (context) => {
     if (!isValidId(id)) return fail(context, 'notInstalled', { id });
+    const found = findEntry(await readRegistry(context.paths.registry), id);
+    if (found?.type === 'deb') return removeDeb(context, found);
     let failure: number | undefined;
     // Registry first: if writing it fails nothing was deleted; if deleting fails afterwards only loose files remain, never an entry without its files.
     await updateRegistry(context, (registry) => {
       const entry = findEntry(registry, id);
       if (!entry) failure = fail(context, 'notInstalled', { id });
       else if (entry.type === 'script') failure = fail(context, 'cannotRemoveScript', { id });
+      else if (entry.type === 'deb') failure = fail(context, 'notInstalled', { id }); // became a deb meanwhile: run remove again
       else return withoutEntry(registry, id);
       return undefined;
       // The files go while the lock is still held: a concurrent install of the same id cannot have its new files deleted.
@@ -249,6 +328,28 @@ export function remove(id: string, deps: Deps, options: Options = {}): Promise<n
     context.out('removed', { id });
     return 0;
   });
+}
+
+/** `apt remove <package>` after a yes, outside the registry lock (apt may wait long for a password); the entry goes only if apt succeeded and it is still the same. */
+async function removeDeb(context: Context, entry: RegistryEntry): Promise<number> {
+  const { id } = entry;
+  const name = entry.package ?? '';
+  // readRegistry already checked it; checked again right before it reaches a command line.
+  if (!PACKAGE_NAME.test(name)) return fail(context, 'badPackage', { name: id, package: shown(name) });
+  const elevate = await context.elevate();
+  if (!elevate) return fail(context, 'cannotRemoveDeb', { id });
+  if (!(await context.ask('confirmRemoveDeb', { package: name }))) {
+    context.out('cancelled');
+    return 1;
+  }
+  const code = await context.deps.runScript(elevate, ['apt', 'remove', name]);
+  if (code !== 0) return fail(context, 'removeFailed', { code });
+  await updateRegistry(context, (registry) => {
+    const current = findEntry(registry, id);
+    return current?.type === 'deb' && current.package === name ? withoutEntry(registry, id) : undefined;
+  });
+  context.out('removed', { id });
+  return 0;
 }
 
 export type Parsed = { command: 'list' | 'update' | 'install' | 'remove'; id?: string; options: Options } | { error: 'usage' };

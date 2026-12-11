@@ -238,8 +238,25 @@ describe('chooseDownload', () => {
     expect(chooseDownload(product([deb, scriptDownload]))).toEqual({ kind: 'script', download: scriptDownload });
   });
 
-  it('is unsupported with other types only, or without linux-x64', () => {
-    expect(chooseDownload(product([deb]))).toEqual({ kind: 'unsupported', downloads: [deb] });
+  it('without the deb tools, a deb alone is only its instructions', () => {
+    expect(chooseDownload(product([deb]))).toEqual({ kind: 'debInstructions', download: deb });
+  });
+
+  it('with the deb tools, prefers appimage, then deb, then script', () => {
+    const tools = { debTools: true };
+    expect(chooseDownload(product([scriptDownload, deb, appimageDownload]), tools)).toEqual({ kind: 'appimage', download: appimageDownload });
+    expect(chooseDownload(product([scriptDownload, deb]), tools)).toEqual({ kind: 'deb', download: deb });
+    expect(chooseDownload(product([scriptDownload]), tools)).toEqual({ kind: 'script', download: scriptDownload });
+  });
+
+  it('a plugin is only instructions, after every other kind', () => {
+    const plugin = { type: 'plugin', instructions: { es: 'p', gl: 'p', en: 'p' } };
+    expect(chooseDownload(product([plugin]))).toEqual({ kind: 'plugin', download: plugin });
+    expect(chooseDownload(product([plugin, deb]))).toEqual({ kind: 'debInstructions', download: deb });
+    expect(chooseDownload(product([plugin, scriptDownload]))).toEqual({ kind: 'script', download: scriptDownload });
+  });
+
+  it('is unsupported without linux-x64 downloads', () => {
     expect(chooseDownload(product())).toEqual({ kind: 'unsupported', downloads: [] });
   });
 });
