@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/mk2-skeleton`, sale de `version/0.1.0` |
-| **Fase / tarea** | MK2 (esqueleto Vite + React + TS) hecho. Siguiente: MK3, sin empezar |
+| **Rama** | `claude/mk3-manifest`, sale de `claude/mk2-skeleton` (MK2 aún sin PR) |
+| **Fase / tarea** | MK3 en curso, repartido a un `gw-worker`: esquema del manifiesto, `products.json`, ejemplos, tipos y validador. Preguntas abiertas Q-28 y Q-29 |
 | **Último punto estable** | MK2 en `claude/mk2-skeleton`, sin PR a `version/0.1.0` todavía |
-| **Siguiente paso** | MK3 según `docs/roadmap.md`: esquema del manifiesto, `products.json` y manifiestos de ejemplo (decisiones 14, 17, 18, 19, 21 y 24 de `docs/design/marketplace.md`); los tipos compartidos van en `src/data/types.ts` |
+| **Siguiente paso** | Terminar MK3 y revisar su diff; después MK4 (generador de `catalog.json`) |
 | **Check** | `bash .claude/gw/scripts/check.sh` (workflows, tests, tipos, build), antes `npm ci`: verde |
 
 ## Para la próxima publicación
