@@ -35,12 +35,19 @@ const SHEETS: Sheet[] = sheetPaths(SRC).map((path) => {
   };
 });
 
-/** Value of the declaration that starts on line `i` (it may go on in the next ones up to `;`). */
+/** Value of the declaration that starts on line `i` (it may go on in the next ones up to `;` or `}`). */
 function valueOf(code: string[], i: number, property: string): string {
   let text = code[i].slice(code[i].indexOf(':', code[i].indexOf(property)) + 1);
-  for (let j = i + 1; !text.includes(';') && j < code.length; j++) text += ' ' + code[j];
-  return text.split(';')[0].trim();
+  for (let j = i + 1; !/[;}]/.test(text) && j < code.length; j++) text += ' ' + code[j];
+  return text.split(/[;}]/)[0].trim();
 }
+
+describe('valueOf', () => {
+  it('stops at the closing brace when the last declaration has no `;`', () => {
+    expect(valueOf(['a { border-radius: 0 }'], 0, 'border-radius')).toBe('0');
+    expect(valueOf(['a {', '  border-radius: 0', '}'], 1, 'border-radius')).toBe('0');
+  });
+});
 
 /** Blur (3rd length) of each shadow of a `box-shadow`. */
 function blurs(value: string): number[] {

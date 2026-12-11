@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/mk5-brand`, sale de `claude/mk4-catalog` (MK2, MK3 y MK4 aún sin PR) |
-| **Fase / tarea** | MK5 (marca del Portal con sello y aviso de deriva) hecho y revisado: 4 hallazgos leves en `docs/records/pending.md`. Presupuesto de compactaciones: 0. Preguntas abiertas: Q-28 y Q-29 |
+| **Rama** | `claude/mk6-page`, sale de `claude/mk5-brand` (MK2 a MK5 aún sin PR) |
+| **Fase / tarea** | MK6 (página) en curso: arreglo de `valueOf` hecho; página repartida a un subagente en `agent/MK6-page`. Presupuesto de compactaciones: 0. Preguntas abiertas: Q-28 y Q-29 |
 | **Último punto estable** | MK5 en `claude/mk5-brand`, sin PR (MK2 a MK4 tampoco) |
-| **Siguiente paso** | MK6, página: portada, detalle, detección de plataforma, i18n como el Portal y distintivo «Beta»; antes, el arreglo de `valueOf` en pendientes. Tras `npm ci` |
+| **Siguiente paso** | Revisar y fusionar `agent/MK6-page` (portada, detalle, plataforma, i18n, «Beta») |
 | **Check** | `bash .claude/gw/scripts/check.sh` (workflows, tests, tipos, build), antes `npm ci`: verde |
 
 ## Para la próxima publicación
