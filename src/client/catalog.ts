@@ -15,6 +15,8 @@ import { httpsGet } from './https.ts';
 
 const TIMEOUT_MS = 30_000;
 
+// Written out, not derived from DEFAULT_SITE (src/seo/pages.ts): importing it would drag the site's SEO and i18n
+// code into the client executable. catalog.test.ts checks that both stay the same address.
 export const DEFAULT_CATALOG_URL = 'https://zeldris.github.io/galivelop-marketplace/catalog.json';
 
 /** Mirror of the `id` rule of schema/galivelop-product.schema.json (src/client/catalog.test.ts compares them). */
@@ -24,10 +26,13 @@ export const RESERVED_IDS = ['gl', 'en', 'assets', 'brand'] as const;
 export const isValidId = (id: unknown): id is string =>
   typeof id === 'string' && ID_PATTERN.test(id) && !(RESERVED_IDS as readonly string[]).includes(id);
 
-/** C0, DEL, C1 and the bidirectional overrides, which could disguise what the terminal shows. */
-export const CONTROL = /[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/;
+/** C0, DEL, C1, zero-width characters, BOM, line and paragraph separators and the bidirectional marks and overrides, which could disguise what the terminal shows. */
+export const CONTROL = /[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069\ufeff]/;
 const SHA256 = /^[0-9a-f]{64}$/;
 const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+const isPlainRepo = (repo: string) => REPO.test(repo) && !repo.split('/').some((part) => part === '.' || part === '..');
+/** Largest catalog the client reads: far above a real one, so a hostile server cannot fill the memory. */
+export const MAX_CATALOG_BYTES = 5 * 1024 * 1024;
 
 /** Reads the catalog from a file or an https URL and validates it; throws with the reason otherwise. */
 export async function loadCatalog(source: string, fetch: Fetch): Promise<Catalog> {
@@ -54,7 +59,9 @@ async function read(source: string, fetch: Fetch): Promise<string> {
       throw new Error(`catalog ${(error as Error).message}`);
     }
     if (!response.ok) throw new Error(`catalog ${source}: HTTP ${response.status}`);
-    return response.text();
+    const body = await response.text();
+    if (Buffer.byteLength(body) > MAX_CATALOG_BYTES) throw new Error(`catalog ${source}: larger than ${MAX_CATALOG_BYTES} bytes`);
+    return body;
   }
   if (!source || source.includes('://')) throw new Error(`catalog '${source}': not a file or an https URL`);
   try {
@@ -125,7 +132,7 @@ function download(value: unknown, where: string): void {
 export function validateProduct(value: unknown, where = 'entry'): asserts value is CatalogProduct {
   if (!isObject(value)) fail(where, 'not an object');
   if (!isValidId(value.id)) fail(`${where}.id`, 'not a valid product id');
-  if (!REPO.test(text(value.repo, `${where}.repo`))) fail(`${where}.repo`, 'not owner/name');
+  if (!isPlainRepo(text(value.repo, `${where}.repo`))) fail(`${where}.repo`, 'not owner/name');
   for (const key of ['name', 'license', 'version', 'tag', 'publishedAt']) text(value[key], `${where}.${key}`);
   localized(value.description, `${where}.description`);
   for (const key of ['icon', 'website', 'releaseUrl']) https(value[key], `${where}.${key}`);
@@ -165,7 +172,8 @@ export function chooseDownload(product: CatalogProduct): Choice {
   const downloads = product.platforms['linux-x64'] ?? [];
   const appimage = downloads.find((item) => item.type === 'appimage' && item.asset);
   if (appimage?.asset) return { kind: 'appimage', download: { ...appimage, asset: appimage.asset } };
-  const script = downloads.find((item) => item.type === 'script');
+  // A foreign catalog may list several scripts: the first one that has an asset, else the first.
+  const script = downloads.find((item) => item.type === 'script' && item.asset) ?? downloads.find((item) => item.type === 'script');
   if (script) return { kind: 'script', download: script };
   return { kind: 'unsupported', downloads };
 }

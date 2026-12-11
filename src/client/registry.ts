@@ -1,7 +1,7 @@
 // installed.json: what gvmarket installed. Read strictly (a corrupt registry stops, it is never taken as empty)
 // and written atomically (temporary file in the same folder, then rename).
 import { randomBytes } from 'node:crypto';
-import { mkdir, open, readFile, rename, rm } from 'node:fs/promises';
+import { mkdir, open, readFile, rename, rm, stat } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { CONTROL, isValidId } from './catalog.ts';
 
@@ -90,6 +90,37 @@ export async function writeRegistry(file: string, registry: Registry): Promise<v
   } catch (error) {
     await rm(temporary, { force: true });
     throw error;
+  }
+}
+
+const LOCK_RETRY_MS = 25;
+const LOCK_TRIES = 200;
+/** A lock older than this belongs to a process that died. */
+const LOCK_STALE_MS = 60_000;
+
+/**
+ * Runs `work` holding `<file>.lock` (created with `wx`, so only one process gets it), so a read-modify-write of
+ * the registry in two `gvmarket` at once cannot lose an entry. Retries for ~5 s; a lock older than a minute is taken over.
+ */
+export async function withRegistryLock<T>(file: string, work: () => Promise<T>): Promise<T> {
+  const lock = `${file}.lock`;
+  await mkdir(dirname(file), { recursive: true });
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await (await open(lock, 'wx', 0o600)).close();
+      break;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+      const age = await stat(lock).then((info) => Date.now() - info.mtimeMs, () => 0);
+      if (age > LOCK_STALE_MS) await rm(lock, { force: true });
+      else if (attempt >= LOCK_TRIES) throw new Error(`registry ${file}: locked by another gvmarket (remove ${lock} if none is running)`);
+      else await new Promise((resolve) => setTimeout(resolve, LOCK_RETRY_MS));
+    }
+  }
+  try {
+    return await work();
+  } finally {
+    await rm(lock, { force: true });
   }
 }
 

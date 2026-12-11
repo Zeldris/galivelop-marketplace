@@ -9,6 +9,7 @@ import {
   readRegistry,
   withEntry,
   withoutEntry,
+  withRegistryLock,
   writeRegistry,
   type Registry,
   type RegistryEntry,
@@ -118,5 +119,36 @@ describe('entries', () => {
     expect(findEntry(registry, 'demo')?.tag).toBe('v1.2.3');
     expect(withoutEntry(updated, 'demo')).toEqual(emptyRegistry());
     expect(findEntry(registry, 'none')).toBeUndefined();
+  });
+});
+
+describe('withRegistryLock', () => {
+  it('serialises two read-modify-write cycles so neither entry is lost', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'gvmarket-lock-'));
+    const file = join(dir, 'installed.json');
+    try {
+      const add = (id: string) =>
+        withRegistryLock(file, async () => {
+          const current = await readRegistry(file);
+          await new Promise((resolve) => setTimeout(resolve, 30));
+          await writeRegistry(file, withEntry(current, { ...entry, id }));
+        });
+      await Promise.all([add('one'), add('two')]);
+      expect((await readRegistry(file)).products.map((item) => item.id).sort()).toEqual(['one', 'two']);
+      expect(readdirSync(dir)).toEqual(['installed.json']);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('releases the lock when the work throws', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'gvmarket-lock-'));
+    const file = join(dir, 'installed.json');
+    try {
+      await expect(withRegistryLock(file, () => Promise.reject(new Error('boom')))).rejects.toThrow('boom');
+      expect(readdirSync(dir)).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
