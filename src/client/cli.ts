@@ -1,4 +1,4 @@
-// gvmarket entry point: wires the real environment into the commands. Packaging as an executable is separate.
+// gvmarket entry point: wires the real environment into the commands.
 import { spawn } from 'node:child_process';
 import { homedir } from 'node:os';
 import { createInterface } from 'node:readline/promises';
@@ -32,4 +32,13 @@ const deps: Deps = {
   runScript,
 };
 
-process.exitCode = await run(process.argv.slice(2), deps);
+// No top-level await: the executable is bundled as CommonJS.
+run(process.argv.slice(2), deps).then(
+  (code) => {
+    process.exitCode = code;
+  },
+  (error: unknown) => {
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+    process.exitCode = 1;
+  },
+);
