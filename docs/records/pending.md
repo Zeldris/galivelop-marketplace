@@ -5,7 +5,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 ## Pendiente
 
 - (revisión MK2) `.gitignore`: `node_modules/` no ignora el enlace que `worktreeLinks` crea en los worktrees; quitar la barra.
-- (revisión MK2) El build solo genera `index.html` y `404.html`: en Pages `/gl/` y `/en/` responden 404. Generar sus páginas y ajustar el comentario de `src/main.tsx` (MK6 o MK10).
 - (revisión MK2) `.claude/gw.json`: `languages.ui` es es, en y la decisión 13 pide es, gl, en; falta `gl`.
 - (revisión MK3) `schema/galivelop-product.schema.json:47`: se puede repetir el tipo de instalación dentro de una plataforma.
 - (revisión MK3) `schema/products.schema.json:13`: no detecta duplicados que solo cambian mayúsculas.
@@ -24,3 +23,7 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - (revisión MK5) `src/styles/brand-rules.test.ts:128,139`: solo mira la primera declaración de cada línea; recorrerlas con `matchAll`.
 - (revisión MK5) `src/styles/brand-rules.test.ts:92`: un selector `#add` cuenta como color y `color: red` pasa; buscar solo en valores, con los nombrados.
 - (revisión MK5) `src/brand/check.ts:24`: el aviso debe pedir `git fetch` en el Portal antes de `brand:sync`, que copia su `origin/main` local.
+- (MK6) Sin probar en un navegador: clic, atrás y adelante, cambio de idioma, teclado y anchos de menos de 500 px. Lo comprueba la persona, en local o tras MK7.
+- (MK10) Las páginas de producto salen por `404.html` con estado 404, y `/gl/` y `/en/` llevan `lang="es"` y el título fijo hasta que corre el JS.
+- (revisión MK6) `src/components/Header.tsx`: la explicación de «Beta» solo está en `title`; no llega con teclado ni táctil.
+- (revisión MK6) Los `href` y `src` del catálogo no se filtran por esquema; hoy el generador solo da https.

@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/mk6-page`, sale de `claude/mk5-brand` (MK2 a MK5 aún sin PR) |
-| **Fase / tarea** | MK6 (página) hecha y revisada en `agent/MK6-page`, pendiente de fusionar. Presupuesto de compactaciones: 0. Preguntas abiertas: Q-28 y Q-29 |
-| **Último punto estable** | MK5 en `claude/mk5-brand`, sin PR (MK2 a MK4 tampoco) |
-| **Siguiente paso** | Revisar y fusionar `agent/MK6-page` (portada, detalle, plataforma, i18n, «Beta») |
+| **Fase / tarea** | MK6 (página) hecha, revisada (3 hallazgos arreglados) y fusionada. Presupuesto de compactaciones: 0. Preguntas abiertas: Q-28 y Q-29 |
+| **Último punto estable** | MK6 en `claude/mk6-page`, sin PR (MK2 a MK5 tampoco) |
+| **Siguiente paso** | MK7, Action de Pages (ver en pendientes lo de `--previous` y la prueba de humo). Tras `npm ci` |
 | **Check** | `bash .claude/gw/scripts/check.sh` (workflows, tests, tipos, build), antes `npm ci`: verde |
 
 ## Para la próxima publicación
@@ -20,11 +20,11 @@ PR de `version/0.1.0` a `main` con la instalación del workflow, tras las tres f
 
 ## Hecho (5 últimas)
 
-1. 2026-12-11 — MK5: tokens, logo y fuentes copiados del Portal (`npm run brand:sync` y `brand:check`) y `docs/marca.md`.
-2. 2026-12-11 — MK4: generador de `catalog.json` (`npm run catalog`) con última entrada buena y avisos.
-3. 2026-12-11 — MK3: esquemas del manifiesto y de `products.json`, manifiestos de ejemplo, tipos compartidos y validador con ajv.
-4. 2026-12-11 — MK2: esqueleto Vite + React + TS con el i18n del Portal (es, gl, en) y `npm run check` en el check y el CI.
-5. 2026-12-11 — MK1: diseño del marketplace, roadmap hasta la 1.0.0 (fin de la beta), GVSDealer activado y repo registrado.
+1. 2026-12-11 — MK6: página con portada, detalle, plataforma detectada, es/gl/en y «Beta»; `/gl/` y `/en/` en el build.
+2. 2026-12-11 — MK5: tokens, logo y fuentes copiados del Portal (`npm run brand:sync` y `brand:check`) y `docs/marca.md`.
+3. 2026-12-11 — MK4: generador de `catalog.json` (`npm run catalog`) con última entrada buena y avisos.
+4. 2026-12-11 — MK3: esquemas del manifiesto y de `products.json`, manifiestos de ejemplo, tipos compartidos y validador con ajv.
+5. 2026-12-11 — MK2: esqueleto Vite + React + TS con el i18n del Portal (es, gl, en) y `npm run check` en el check y el CI.
 
 ## Pendiente
 
