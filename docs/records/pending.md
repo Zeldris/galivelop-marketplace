@@ -18,7 +18,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - (revisión MK5) `src/styles/brand-rules.test.ts:92`: un selector `#add` cuenta como color y `color: red` pasa; buscar solo en valores, con los nombrados.
 - (revisión MK5) `src/brand/check.ts:24`: el aviso debe pedir `git fetch` en el Portal antes de `brand:sync`, que copia su `origin/main` local.
 - (MK6) Sin probar en un navegador: clic, atrás y adelante, cambio de idioma, teclado y anchos de menos de 500 px. Lo comprueba la persona, en local o cuando Pages publique.
-- (MK10) Las páginas de producto salen por `404.html` con estado 404, y `/gl/` y `/en/` llevan `lang="es"` y el título fijo hasta que corre el JS.
 - (revisión MK6) `src/components/Header.tsx`: la explicación de «Beta» solo está en `title`; no llega con teclado ni táctil.
 - (revisión MK6) Los `href` y `src` del catálogo no se filtran por esquema; hoy el generador solo da https.
 - (MK7) El cron diario de `pages.yml` no está probado: mirar que haya corrido (el despliegue a mano funciona desde 2026-12-11).
@@ -31,3 +30,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - (revisión MK20) `src/generator/validate.ts` (`describe`): el tipo repetido se anuncia como `must contain at least 0 and no more than 1 valid item(s)`.
 - (revisión MK20) `src/generator/validate.ts` (`validateProductList`): los repos repetidos por mayúsculas no se avisan hasta que la lista pasa el esquema.
 - (revisión MK20) Un tipo inválido sin `asset` da dos errores (`enum` e `instructions` obligatorias).
+- (revisión MK10) `src/App.tsx`: si `catalog.json` no carga, `document.title` no se actualiza al navegar ni al cambiar de idioma.
+- (revisión MK10) `src/seo/pages.ts`: `DEFAULT_SITE` repite la ruta del `base` de `vite.config.ts`; con `BASE_PATH=/` sin `SITE_URL`, canonical y sitemap apuntan a la dirección de Pages.
+- (revisión MK10) `src/seo/title.ts` y `pages.ts`: los límites 60, 50 y 160 de título y descripción van sin fecha ni fuente.

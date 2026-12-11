@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- SEO and link previews: every home and product address is a page of its own, with title, description, Open Graph,
+  sitemap and `robots.txt`.
+
 ## 0.1.0 (2026-12-11), beta
 
 First version.

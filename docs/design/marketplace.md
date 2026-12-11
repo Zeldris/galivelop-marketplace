@@ -80,6 +80,14 @@ se envía a `api.github.com`. Los tipos del catálogo están en `src/data/types.
 - GitHub desactiva el cron de un repo público tras 60 días sin actividad (docs.github.com, «Events that trigger
   workflows», consultado el 2026-12-11).
 
+## SEO y vistas previas (MK10)
+
+Tras `vite build`, `node src/seo/cli.ts` lee `dist/index.html` y `dist/catalog.json` y escribe, en es, gl y en, la
+portada y `<id>/index.html` de cada producto (así responden 200), además de `404.html` (con `noindex`), `sitemap.xml`
+y `robots.txt`. Cada página lleva su `lang`, título, descripción, canonical, hreflang, Open Graph y un texto estático
+que React sustituye al montar. La dirección del sitio es `SITE_URL` (la da Pages en el workflow). Sin catálogo no hay
+páginas de producto; con uno mal formado, el build falla. `npm run check` pasa `check_seo.py` sobre el resultado.
+
 ## Tareas
 
 Las tareas y versiones hasta la `1.0.0` (fin de la beta) están en `docs/roadmap.md`.
