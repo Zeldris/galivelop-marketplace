@@ -13,9 +13,14 @@
     "preview": "vite preview",
     "test": "vitest run",
     "catalog": "node src/generator/cli.ts",
-    "check": "vitest run && npm run build"
+    "brand:sync": "node src/brand/cli.ts sync",
+    "brand:check": "node src/brand/cli.ts check",
+    "check": "vitest run && npm run build && npm run brand:check"
   },
   "dependencies": {
+    "@fontsource-variable/big-shoulders-display": "^5.3.1",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/literata": "^5.3.1",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"
   },

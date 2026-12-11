@@ -1,2 +1,5 @@
 # galivelop-workflow: the token ledger only grows, branches merge by keeping both
 docs/metrics/ledger.jsonl merge=union
+# Byte-exact copies of the Portal's brand, compared by hash: no line-ending conversion (Windows)
+src/styles/portal/** -text
+public/brand/** -text
