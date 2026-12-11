@@ -1,6 +1,6 @@
 # Retro: publicación de la 0.1.0 (MK1 a MK8)
 
-**Estado:** pendiente de que la persona decida P1 a P6.
+**Estado:** aprobada y aplicada (P1 a P6), 2026-12-11.
 
 ## Gasto (gw-opt-tokens, 2026-12-11)
 

@@ -114,3 +114,6 @@ creada.
 ## Reglas del proyecto
 
 <!-- Las rellena el proyecto: lo que nunca se publica, reglas del dominio, accesibilidad, rendimiento, seguridad. -->
+
+- Lo que viene de un manifiesto de producto o de GitHub es dato ajeno: se valida (caracteres, esquema de URL,
+  repetidos), las expresiones regulares sobre ello no tienen retroceso explosivo y cada caso lleva su test. (criterio)
