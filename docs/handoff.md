@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/mk3-manifest`, sale de `claude/mk2-skeleton` (MK2 aún sin PR) |
-| **Fase / tarea** | MK3 en curso, repartido a un `gw-worker`: esquema del manifiesto, `products.json`, ejemplos, tipos y validador. Preguntas abiertas Q-28 y Q-29 |
-| **Último punto estable** | MK2 en `claude/mk2-skeleton`, sin PR a `version/0.1.0` todavía |
-| **Siguiente paso** | Terminar MK3 y revisar su diff; después MK4 (generador de `catalog.json`) |
+| **Fase / tarea** | MK3 (esquema del manifiesto, `products.json`, ejemplos, tipos y validador) hecho. Siguiente: MK4, sin empezar. Preguntas abiertas: Q-28 (repos de `products.json`) y Q-29 (cuándo es obligatorio `asset`) |
+| **Último punto estable** | MK3 en `claude/mk3-manifest`, sin PR todavía (MK2 tampoco lo tiene) |
+| **Siguiente paso** | MK4, generador de `catalog.json` (decisiones 17, 18, 19 y 21 de `docs/design/marketplace.md`), con `src/generator/validate.ts` |
 | **Check** | `bash .claude/gw/scripts/check.sh` (workflows, tests, tipos, build), antes `npm ci`: verde |
 
 ## Para la próxima publicación
@@ -20,9 +20,10 @@ PR de `version/0.1.0` a `main` con la instalación del workflow, tras las tres f
 
 ## Hecho (5 últimas)
 
-1. 2026-12-11 — MK2: esqueleto Vite + React + TS con el i18n del Portal (es, gl, en) y `npm run check` en el check y el CI.
-2. 2026-12-11 — MK1: diseño del marketplace, roadmap hasta la 1.0.0 (fin de la beta), GVSDealer activado y repo registrado.
-3. 2026-12-10 — Repo público creado y workflow v0.10.2 instalado, con licencia MIT.
+1. 2026-12-11 — MK3: esquemas del manifiesto y de `products.json`, manifiestos de ejemplo, tipos compartidos y validador con ajv.
+2. 2026-12-11 — MK2: esqueleto Vite + React + TS con el i18n del Portal (es, gl, en) y `npm run check` en el check y el CI.
+3. 2026-12-11 — MK1: diseño del marketplace, roadmap hasta la 1.0.0 (fin de la beta), GVSDealer activado y repo registrado.
+4. 2026-12-10 — Repo público creado y workflow v0.10.2 instalado, con licencia MIT.
 
 ## Pendiente
 

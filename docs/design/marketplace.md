@@ -35,6 +35,16 @@ Decisiones tomadas en la sesión de diseño; las preguntas y respuestas completa
 | 27 | La app de escritorio del cliente entra antes de la `1.0.0` (en la `0.5.0`). | Q-26 |
 | 28 | Desde la `0.9.0`, un producto sin `SHA256SUMS` no entra en el catálogo. | Q-27 |
 
+## Manifiesto: esquema y comprobación (MK3)
+
+- El esquema está en `schema/galivelop-product.schema.json` y el de `products.json` en `schema/products.schema.json`;
+  hay manifiestos de ejemplo en `schema/examples/`.
+- `asset` es un nombre de archivo de la release en el que `*` es el único comodín (sin `/` ni `? [ ] { }`). Es
+  obligatorio en `appimage`, `deb` y `nsis`; en `script` y `plugin` es opcional y, sin él, son obligatorias las
+  `instructions` en es, gl y en. Pendiente de confirmar: Q-29 en `docs/questions.md`.
+- `nsis` solo en `windows-x64`; `appimage` y `deb`, solo en `linux-x64`.
+- El generador valida con `src/generator/validate.ts` (solo Node); los tipos compartidos están en `src/data/types.ts`.
+
 ## Tareas
 
 Las tareas y versiones hasta la `1.0.0` (fin de la beta) están en `docs/roadmap.md`.

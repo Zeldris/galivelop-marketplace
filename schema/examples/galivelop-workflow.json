@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "galivelop-workflow",
+  "name": "Galivelop-workflow",
+  "description": {
+    "es": "Flujo de trabajo para programar con IA: relevos sin pérdidas, revisión antes de publicar y ahorro de tokens.",
+    "gl": "Fluxo de traballo para programar con IA: relevos sen perdas, revisión antes de publicar e aforro de tokens.",
+    "en": "AI coding workflow: lossless handoffs, review before publishing and lower token use."
+  },
+  "icon": "docs/icon.png",
+  "license": "MIT",
+  "website": "https://github.com/Zeldris/Galivelop-workflow",
+  "platforms": {
+    "linux-x64": [
+      {
+        "type": "plugin",
+        "instructions": {
+          "es": "En una terminal: claude plugin marketplace add Zeldris/Galivelop-workflow y claude plugin install galivelop-workflow@galivelop-workflow.",
+          "gl": "Nun terminal: claude plugin marketplace add Zeldris/Galivelop-workflow e claude plugin install galivelop-workflow@galivelop-workflow.",
+          "en": "In a terminal: claude plugin marketplace add Zeldris/Galivelop-workflow and claude plugin install galivelop-workflow@galivelop-workflow."
+        }
+      }
+    ],
+    "windows-x64": [
+      {
+        "type": "plugin",
+        "instructions": {
+          "es": "Con Git Bash o WSL: claude plugin marketplace add Zeldris/Galivelop-workflow y claude plugin install galivelop-workflow@galivelop-workflow.",
+          "gl": "Con Git Bash ou WSL: claude plugin marketplace add Zeldris/Galivelop-workflow e claude plugin install galivelop-workflow@galivelop-workflow.",
+          "en": "With Git Bash or WSL: claude plugin marketplace add Zeldris/Galivelop-workflow and claude plugin install galivelop-workflow@galivelop-workflow."
+        }
+      }
+    ]
+  }
+}

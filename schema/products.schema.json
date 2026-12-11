@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Zeldris/galivelop-marketplace/main/schema/products.schema.json",
+  "title": "Galivelop product list",
+  "description": "products.json: the repositories whose manifests the marketplace collects.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["repos"],
+  "properties": {
+    "repos": {
+      "description": "Repositories as owner/name, without repeats.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "description": "A repository as owner/name.",
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9-]*/(?!\\.\\.?$)[A-Za-z0-9._-]+$"
+      }
+    }
+  }
+}
