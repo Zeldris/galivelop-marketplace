@@ -42,3 +42,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - (revisión MK12 C) `src/client/commands.ts` (`remove`): borra los archivos y luego escribe el registro; sin test del fallo de escritura.
 - (revisión MK12 C) `src/client/commands.ts` (`update` de un script): `installScript` sustituye el script guardado antes de preguntar si se ejecuta; el registro conserva el tag viejo si se dice no.
 - (revisión MK12 C) `confirmRun` no muestra sha256 ni tamaño.
+- (revisión MK12 D) `scripts/build-client.ts`: `out`, `src/client/cli.ts` y `node_modules/.bin/postject` son rutas relativas al directorio actual; sacar la raíz de `import.meta.dirname`.
+- (revisión MK12 D) `scripts/build-client.ts`: la construcción del ejecutable no tiene test ni la cubre el check; un test que corra el binario con `--help`.
+- (revisión MK12 D) `scripts/build-client.ts`: el UUID del fuse de Node SEA va sin fuente ni fecha (nodejs.org/api/single-executable-applications); el ejecutable lleva el Node de quien lo construye (~125 MB) y `postject` avisa de `.note.100`.
