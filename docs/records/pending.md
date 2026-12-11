@@ -33,3 +33,4 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - (revisión MK10) `src/App.tsx`: si `catalog.json` no carga, `document.title` no se actualiza al navegar ni al cambiar de idioma.
 - (revisión MK10) `src/seo/pages.ts`: `DEFAULT_SITE` repite la ruta del `base` de `vite.config.ts`; con `BASE_PATH=/` sin `SITE_URL`, canonical y sitemap apuntan a la dirección de Pages.
 - (revisión MK10) `src/seo/title.ts` y `pages.ts`: los límites 60, 50 y 160 de título y descripción van sin fecha ni fuente.
+- (MK11) `docs/authors-guide.md`: la orden de PowerShell para `SHA256SUMS` no se ha ejecutado (no hay `pwsh`); la comprueba la persona en un Windows antes de publicar la 0.2.0.

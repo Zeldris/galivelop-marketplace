@@ -4,6 +4,7 @@
 
 - SEO and link previews: every home and product address is a page of its own, with title, description, Open Graph,
   sitemap and `robots.txt`.
+- Guide for product authors: manifest, downloads and `SHA256SUMS` (`docs/authors-guide.md`).
 
 ## 0.1.0 (2026-12-11), beta
 
