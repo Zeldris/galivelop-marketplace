@@ -11,7 +11,7 @@
 | **Rama** | `claude/v020-mk20`, sale de `version/0.2.0` (creada el 2026-12-11 desde `claude/v010-release`) |
 | **Fase / tarea** | MK20 (esquema del manifiesto y su validación): hecha en la rama, sin revisar. La 0.1.0 está publicada en https://zeldris.github.io/galivelop-marketplace/ (catálogo vacío); su anuncio espera a que haya al menos un producto (decidido el 2026-12-11) |
 | **Último punto estable** | `main` en `5ae97b7` |
-| **Siguiente paso** | Revisión del diff de MK20 y PR a `version/0.2.0`. MK9 sigue esperando a los productos. Cuando el catálogo tenga un producto: la persona revisa la web en un navegador y confirma `gvsd announce 0.1.0` |
+| **Siguiente paso** | MK20 hecho y revisado (diff contra `version/0.2.0`): abrir el PR de `claude/v020-mk20` a `version/0.2.0`, pendiente de que la persona lo confirme. Cuando el catálogo tenga un producto: la persona revisa la web en un navegador y confirma `gvsd announce 0.1.0` |
 | **Check** | `bash .claude/gw/scripts/check.sh` (workflows, tests, tipos, build), antes `npm ci`: verde |
 
 Peticiones de MK8 (las sigue MK9): terminal `P-ws75p0`, shared-dealer `P-wffbca`, image-generator `P-5p8wmc`,
