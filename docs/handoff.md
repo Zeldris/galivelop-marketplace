@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/installer-inventory`, sale de `version/0.1.0` |
-| **Fase / tarea** | MK1 (diseño) hecho: `docs/design/marketplace.md`, `docs/roadmap.md`, `GLOSSARY.md`, ADR 0001. Presupuesto de compactaciones: 0 |
-| **Último punto estable** | Diseño del marketplace cerrado (Q-1 a Q-27 respondidas) |
-| **Siguiente paso** | PR de `claude/installer-inventory` a `version/0.1.0` abierto: fusionarlo (con confirmación de la persona y CI en verde) y empezar MK2 en su rama desde `version/0.1.0` |
+| **Rama** | `claude/mk2-skeleton`, sale de `version/0.1.0` |
+| **Fase / tarea** | MK2 (esqueleto Vite + React + TS), sin empezar. Presupuesto de compactaciones: 1 |
+| **Último punto estable** | PR #2 (diseño MK1) fusionado en `version/0.1.0` |
+| **Siguiente paso** | Empezar MK2 según `docs/roadmap.md` y las decisiones 11, 13 y 24 de `docs/design/marketplace.md` |
 | **Check** | `python3 .claude/gw/scripts/ci-local.py --validate`: verde (aún no hay código ni tests propios: deuda hasta que exista) |
 
 ## Para la próxima publicación
