@@ -36,3 +36,9 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - (revisión MK12) `src/client/catalog.ts` (`CONTROL`): deja pasar U+200B a U+200D, U+FEFF, U+061C y U+2028/2029; `registry.ts` lo reutiliza.
 - (revisión MK12) `src/client/catalog.ts`: `REPO` acepta segmentos `.` y `..`; `response.text()` no limita el tamaño.
 - (revisión MK12) `src/client/registry.ts`: sin bloqueo entre leer y escribir; dos `install` a la vez pierden una entrada.
+- (revisión MK12 C) `src/client/cli.ts`: con EOF en stdin durante `readline.question` la promesa no se resuelve (Node sale con 13); escuchar `close` y resolver `false`.
+- (revisión MK12 C) `src/client/cli.ts`: `confirm`, `runScript` e `isTTY` sin test; un test de humo con stdin no TTY.
+- (revisión MK12 C) `src/client/messages.ts`: la clave `missingId` no se usa.
+- (revisión MK12 C) `src/client/commands.ts` (`remove`): borra los archivos y luego escribe el registro; sin test del fallo de escritura.
+- (revisión MK12 C) `src/client/commands.ts` (`update` de un script): `installScript` sustituye el script guardado antes de preguntar si se ejecuta; el registro conserva el tag viejo si se dice no.
+- (revisión MK12 C) `confirmRun` no muestra sha256 ni tamaño.

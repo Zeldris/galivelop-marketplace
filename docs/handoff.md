@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/v030-mk12`, desde `claude/v030-mk21` (`d93d2e4`; MK21 aún no está en `version/0.3.0`) |
-| **Fase / tarea** | MK12 en curso (cliente `gvmarket`, contrato en `docs/design/marketplace.md`): trozo A hecho y revisado (`src/client/catalog.ts`, `paths.ts`, `registry.ts`, `https.ts` con sus tests); trozo B hecho (`download.ts`, `install.ts` con tests; revisado en sesión, sin hallazgos); faltan C y D. MK21 hecho y revisado. MK9 en curso: faltan los manifiestos de los demás productos. Presupuesto de compactaciones: 1 |
+| **Fase / tarea** | MK12 en curso (cliente `gvmarket`, contrato en `docs/design/marketplace.md`): trozo A hecho y revisado (`src/client/catalog.ts`, `paths.ts`, `registry.ts`, `https.ts` con sus tests); trozo B hecho (`download.ts`, `install.ts`); trozo C hecho y revisado (`messages.ts`, `commands.ts`, `cli.ts`; leves en pendientes); falta D. MK21 hecho y revisado. MK9 en curso: faltan los manifiestos de los demás productos. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | `main` en `54e9925` |
-| **Siguiente paso** | MK12 trozo C: órdenes `list/install/update/remove` y mensajes es/gl/en sobre `downloadAsset`, `installAppImage`, `installScript`, `removeAppImage` (el registro y `installedAt` los escribe C; la confirmación solo en terminal); luego D ejecutable y README. La persona envía el sitemap en Search Console |
+| **Siguiente paso** | MK12 trozo D: `npm run client:build` (ejecutable Node SEA en `dist-client/gvmarket`, Linux x86_64) y README del cliente; luego cerrar MK12 con las tres fases. La persona envía el sitemap en Search Console |
 | **Check** | `bash .claude/gw/scripts/check.sh` (workflows, tests, tipos, build), antes `npm ci`: verde |
 
 Peticiones de MK8 (las sigue MK9): terminal `P-ws75p0`, shared-dealer `P-wffbca`, image-generator `P-5p8wmc`,
