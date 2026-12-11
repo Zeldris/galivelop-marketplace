@@ -1,6 +1,6 @@
 # Retro: cliente gvmarket (MK12, trozos A a D)
 
-**Estado:** pendiente de la decisión de la persona (ninguna propuesta decidida aún).
+**Estado:** aprobada y aplicada (P1, P2, P3), 2026-12-11.
 
 ## Gasto (gw-opt-tokens, 2026-12-11)
 
