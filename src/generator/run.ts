@@ -35,11 +35,14 @@ export async function run(argv: string[], { fetch, env, log, now }: Dependencies
         products: { type: 'string', default: 'products.json' },
         previous: { type: 'string' },
         out: { type: 'string', default: 'public/catalog.json' },
+        // Also fail if a repository of the list could not be read from GitHub.
+        smoke: { type: 'boolean', default: false },
       },
     });
     const list = validateProductList(JSON.parse(await readFile(values.products, 'utf8')));
     if (!list.ok) throw new Error(`invalid ${values.products}: ${list.errors.join('; ')}`);
 
+    let unreadable = 0;
     const catalog = await generateCatalog({
       repos: list.value.repos,
       previous: values.previous === undefined ? [] : await loadPrevious(values.previous, fetch),
@@ -47,6 +50,7 @@ export async function run(argv: string[], { fetch, env, log, now }: Dependencies
       now,
       warn: report('warning'),
       notice: report('notice'),
+      unreadable: () => unreadable++,
     });
     await mkdir(dirname(values.out), { recursive: true });
     await writeFile(values.out, `${JSON.stringify(catalog, null, 2)}\n`);
@@ -54,6 +58,9 @@ export async function run(argv: string[], { fetch, env, log, now }: Dependencies
       `${values.out}: ${catalog.products.length} products from ${list.value.repos.length} repositories, ` +
         `${counts.warning} warnings, ${counts.notice} notices.`,
     );
+    if (values.smoke && unreadable > 0) {
+      throw new Error(`smoke test: ${unreadable} of ${list.value.repos.length} repositories could not be read from GitHub`);
+    }
     return 0;
   } catch (error) {
     command('error', error instanceof Error ? error.message : String(error));

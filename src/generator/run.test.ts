@@ -22,11 +22,13 @@ async function cli({
   repo = good,
   env = {} as Record<string, string>,
   routes = {} as Record<string, () => Response>,
+  smoke = false,
 } = {}) {
   const lines: string[] = [];
   const { fetch, calls } = fakeGitHub({ [REPO]: repo }, routes);
   const argv = ['--products', path('products.json'), '--out', path('public/catalog.json')];
   if (previous !== undefined) argv.push('--previous', previous);
+  if (smoke) argv.push('--smoke');
   const code = await run(argv, { fetch, env, log: (line) => lines.push(line), now: new Date() });
   const out = path('public/catalog.json');
   const catalog = existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) : undefined;
@@ -86,6 +88,29 @@ describe('command line', () => {
     });
     expect(failed.output).toContain('bad header Bearer ***');
     expect(failed.output).not.toContain(fake);
+  });
+});
+
+describe('--smoke', () => {
+  it.each([
+    ['a listed product', good],
+    ['a repository without a manifest', { releases: good.releases }],
+    ['a broken manifest', { releases: good.releases, manifest: '{' }],
+    ['a private repository', { private: true }],
+  ])('passes with %s: GitHub could be read', async (_, repo) => {
+    expect((await cli({ repo, smoke: true })).code).toBe(0);
+  });
+
+  it.each([
+    ['the request fails', { [repoUrl]: thrown('fetch failed') }, 'fetch failed'],
+    ['the quota is spent', { [repoUrl]: () => new Response('', { status: 429 }) }, 'HTTP 429'],
+    ['the answer has another shape', { [repoUrl]: () => Response.json({}) }, 'unexpected response'],
+    ['the repository does not exist', { [repoUrl]: () => new Response('', { status: 404 }) }, 'repository not found'],
+  ])('fails when %s', async (_, routes, reason) => {
+    const { code, output } = await cli({ routes, smoke: true });
+    expect(code).toBe(1);
+    expect(output).toContain(reason);
+    expect(output).toContain('::error::smoke test: 1 of 1 repositories could not be read from GitHub');
   });
 });
 

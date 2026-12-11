@@ -49,7 +49,7 @@ Decisiones tomadas en la sesión de diseño; las preguntas y respuestas completa
 ## Generador del catálogo (MK4)
 
 `npm run catalog` (`node src/generator/cli.ts [--products products.json] [--previous <archivo o URL https>]
-[--out public/catalog.json]`) escribe el catálogo, en el orden de `products.json`. `GITHUB_TOKEN` es opcional y solo
+[--out public/catalog.json] [--smoke]`) escribe el catálogo, en el orden de `products.json`. `GITHUB_TOKEN` es opcional y solo
 se envía a `api.github.com`. Los tipos del catálogo están en `src/data/types.ts`.
 
 - **Release estable:** ni borrador, ni prerelease, ni tag con sufijo `a`, `b`, `rc`, `alpha` o `beta`. Gana la versión
@@ -62,6 +62,20 @@ se envía a `api.github.com`. Los tipos del catálogo están en `src/data/types.
 - **Paran el build:** un `products.json` no válido y un catálogo anterior ilegible o mal formado. Que no exista
   (archivo ausente o HTTP 404) equivale a vacío.
 - Avisos y notas salen como órdenes de GitHub Actions (`::warning::`, `::notice::`) y la última línea los cuenta.
+
+## Publicación en Pages (MK7)
+
+`.github/workflows/pages.yml` genera el catálogo y la página y los publica: cada día y a mano, solo desde `main`.
+
+- El catálogo se genera siempre con `--previous <web publicada>/catalog.json`; la dirección la da la propia web de
+  Pages, así que un dominio propio no cambia el workflow.
+- Los avisos y notas salen como anotaciones y en el resumen de la ejecución.
+- En un pull request que toque el generador, el esquema o `products.json` no se publica nada: corre la prueba de humo
+  `npm run catalog -- --smoke` contra GitHub real, que falla si algún repo de la lista no se pudo leer (no por un
+  manifiesto ausente o mal hecho).
+- Para que publique hace falta activar una vez Pages en el repo, con «GitHub Actions» como origen.
+- GitHub desactiva el cron de un repo público tras 60 días sin actividad (docs.github.com, «Events that trigger
+  workflows», consultado el 2026-12-11).
 
 ## Tareas
 

@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/mk6-page`, sale de `claude/mk5-brand` (MK2 a MK5 aún sin PR) |
-| **Fase / tarea** | MK6 (página) hecha, revisada (3 hallazgos arreglados) y fusionada. Presupuesto de compactaciones: 0. Preguntas abiertas: Q-28 y Q-29 |
-| **Último punto estable** | MK6 en `claude/mk6-page`, sin PR (MK2 a MK5 tampoco) |
-| **Siguiente paso** | MK7, Action de Pages (ver en pendientes lo de `--previous` y la prueba de humo). Tras `npm ci` |
+| **Rama** | `claude/mk7-pages`, sale de `claude/mk6-page` (MK2 a MK6 aún sin PR) |
+| **Fase / tarea** | MK7 (Action de Pages) hecha, sin revisar. Presupuesto de compactaciones: 0. Preguntas abiertas: Q-28 y Q-29 |
+| **Último punto estable** | MK7 en `claude/mk7-pages`, sin PR (MK2 a MK6 tampoco) |
+| **Siguiente paso** | Revisión de bloque de MK7; después, los PR a `version/0.1.0` o MK8 (Peticiones a los productos) |
 | **Check** | `bash .claude/gw/scripts/check.sh` (workflows, tests, tipos, build), antes `npm ci`: verde |
 
 ## Para la próxima publicación
@@ -20,11 +20,11 @@ PR de `version/0.1.0` a `main` con la instalación del workflow, tras las tres f
 
 ## Hecho (5 últimas)
 
-1. 2026-12-11 — MK6: página con portada, detalle, plataforma detectada, es/gl/en y «Beta»; `/gl/` y `/en/` en el build.
-2. 2026-12-11 — MK5: tokens, logo y fuentes copiados del Portal (`npm run brand:sync` y `brand:check`) y `docs/marca.md`.
-3. 2026-12-11 — MK4: generador de `catalog.json` (`npm run catalog`) con última entrada buena y avisos.
-4. 2026-12-11 — MK3: esquemas del manifiesto y de `products.json`, manifiestos de ejemplo, tipos compartidos y validador con ajv.
-5. 2026-12-11 — MK2: esqueleto Vite + React + TS con el i18n del Portal (es, gl, en) y `npm run check` en el check y el CI.
+1. 2026-12-11 — MK7: `pages.yml` (cron diario y a mano, solo desde `main`) y prueba de humo `--smoke` en los PR.
+2. 2026-12-11 — MK6: página con portada, detalle, plataforma detectada, es/gl/en y «Beta»; `/gl/` y `/en/` en el build.
+3. 2026-12-11 — MK5: tokens, logo y fuentes copiados del Portal (`npm run brand:sync` y `brand:check`) y `docs/marca.md`.
+4. 2026-12-11 — MK4: generador de `catalog.json` (`npm run catalog`) con última entrada buena y avisos.
+5. 2026-12-11 — MK3: esquemas del manifiesto y de `products.json`, manifiestos de ejemplo, tipos compartidos y validador con ajv.
 
 ## Pendiente
 

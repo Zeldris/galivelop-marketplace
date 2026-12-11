@@ -19,11 +19,11 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - (revisión MK4) `src/generator/release.ts` (`parseChecksums`): una línea `<hash>  ./archivo` se guarda con el `./` y la descarga sale sin sha256 y sin aviso.
 - (revisión MK4) `src/generator/github.ts`: la versión de la API (`2022-11-28`) y el límite `per_page` 100 van sin fecha ni fuente.
 - (revisión MK4) Los tags `-preview`, `-pre.1` o `-dev` sin la marca prerelease de GitHub cuentan como estables; la decisión 21 solo nombra a, b y rc.
-- (MK7) La Action tiene que pasar siempre `--previous` (sin él y con la API caída sale un catálogo vacío con código 0) y llevar una prueba de humo de `npm run catalog` contra GitHub real.
 - (revisión MK5) `src/styles/brand-rules.test.ts:128,139`: solo mira la primera declaración de cada línea; recorrerlas con `matchAll`.
 - (revisión MK5) `src/styles/brand-rules.test.ts:92`: un selector `#add` cuenta como color y `color: red` pasa; buscar solo en valores, con los nombrados.
 - (revisión MK5) `src/brand/check.ts:24`: el aviso debe pedir `git fetch` en el Portal antes de `brand:sync`, que copia su `origin/main` local.
-- (MK6) Sin probar en un navegador: clic, atrás y adelante, cambio de idioma, teclado y anchos de menos de 500 px. Lo comprueba la persona, en local o tras MK7.
+- (MK6) Sin probar en un navegador: clic, atrás y adelante, cambio de idioma, teclado y anchos de menos de 500 px. Lo comprueba la persona, en local o cuando Pages publique.
 - (MK10) Las páginas de producto salen por `404.html` con estado 404, y `/gl/` y `/en/` llevan `lang="es"` y el título fijo hasta que corre el JS.
 - (revisión MK6) `src/components/Header.tsx`: la explicación de «Beta» solo está en `title`; no llega con teclado ni táctil.
 - (revisión MK6) Los `href` y `src` del catálogo no se filtran por esquema; hoy el generador solo da https.
+- (MK7) Pages sin activar en el repo y `pages.yml` solo publica desde `main`: tras llegar allí, activar Pages (origen «GitHub Actions»), lanzar el workflow y comprobar la web. El cron y el despliegue no están probados.

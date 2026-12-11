@@ -14,9 +14,15 @@ export interface Options {
   now: Date;
   warn: (message: string) => void;
   notice: (message: string) => void;
+  /** A repository that GitHub did not let read: not found, or the API failed. */
+  unreadable?: (repo: string) => void;
 }
 
-export async function generateCatalog({ repos, previous, github, now, warn, notice }: Options): Promise<Catalog> {
+/** The repository was read; what it publishes cannot be listed. */
+class ProductError extends Error {}
+
+export async function generateCatalog(options: Options): Promise<Catalog> {
+  const { repos, previous, now, warn, unreadable } = options;
   const products: CatalogProduct[] = [];
   // GitHub names are case-insensitive.
   const before = new Map(previous.map((product) => [product.repo.toLowerCase(), product]));
@@ -25,8 +31,9 @@ export async function generateCatalog({ repos, previous, github, now, warn, noti
     const last = before.get(repo.toLowerCase());
     let product: CatalogProduct | null;
     try {
-      product = await resolve(repo, last, github, warn, notice);
+      product = await resolve(repo, last, options);
     } catch (error) {
+      if (!(error instanceof ProductError)) unreadable?.(repo);
       const reason = error instanceof Error ? error.message : String(error);
       warn(`${repo}: ${reason}. ${last ? 'Keeping the previous entry' : 'Not listed'}.`);
       product = last ?? null;
@@ -45,11 +52,10 @@ export async function generateCatalog({ repos, previous, github, now, warn, noti
 async function resolve(
   repo: string,
   last: CatalogProduct | undefined,
-  github: GitHub,
-  warn: Options['warn'],
-  notice: Options['notice'],
+  { github, warn, notice, unreadable }: Options,
 ): Promise<CatalogProduct | null> {
   const info = await github.repository(repo);
+  if (!info) unreadable?.(repo);
   if (!info || info.private) {
     warn(`${repo}: ${info ? 'private repository' : 'repository not found'}. Not listed.`);
     return null;
@@ -65,7 +71,7 @@ async function resolve(
   const text = await github.file(repo, MANIFEST_FILE, release.tag_name);
   if (text === null) {
     const missing = `no ${MANIFEST_FILE} at ${release.tag_name}`;
-    if (last) throw new Error(missing);
+    if (last) throw new ProductError(missing);
     notice(`${repo}: ${missing}. Not listed.`);
     return null;
   }
@@ -78,10 +84,10 @@ function parseManifest(text: string): Manifest {
   try {
     value = JSON.parse(text);
   } catch {
-    throw new Error(`${MANIFEST_FILE} is not valid JSON`);
+    throw new ProductError(`${MANIFEST_FILE} is not valid JSON`);
   }
   const result = validateManifest(value);
-  if (!result.ok) throw new Error(`invalid ${MANIFEST_FILE}: ${result.errors.join('; ')}`);
+  if (!result.ok) throw new ProductError(`invalid ${MANIFEST_FILE}: ${result.errors.join('; ')}`);
   return result.value;
 }
 
@@ -127,7 +133,7 @@ function onlyMatch(assets: ReleaseAsset[], pattern: string): ReleaseAsset {
   const matches = assets.filter((asset) => matchesPattern(pattern, asset.name));
   if (matches.length !== 1) {
     const found = matches.length ? matches.map((asset) => asset.name).join(', ') : 'none';
-    throw new Error(`'${pattern}' must match exactly one release asset (found: ${found})`);
+    throw new ProductError(`'${pattern}' must match exactly one release asset (found: ${found})`);
   }
   return matches[0];
 }
