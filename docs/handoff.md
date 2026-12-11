@@ -11,7 +11,7 @@
 | **Rama** | `claude/installer-inventory`, sale de `version/0.1.0` |
 | **Fase / tarea** | MK1 (diseño) hecho: `docs/design/marketplace.md`, `docs/roadmap.md`, `GLOSSARY.md`, ADR 0001. Presupuesto de compactaciones: 0 |
 | **Último punto estable** | Diseño del marketplace cerrado (Q-1 a Q-27 respondidas) |
-| **Siguiente paso** | Abrir PR de `claude/installer-inventory` a `version/0.1.0` (solo documentación y config) y, tras fusionarlo, empezar MK2 en su rama desde `version/0.1.0` |
+| **Siguiente paso** | PR de `claude/installer-inventory` a `version/0.1.0` abierto: fusionarlo (con confirmación de la persona y CI en verde) y empezar MK2 en su rama desde `version/0.1.0` |
 | **Check** | `python3 .claude/gw/scripts/ci-local.py --validate`: verde (aún no hay código ni tests propios: deuda hasta que exista) |
 
 ## Para la próxima publicación
