@@ -11,7 +11,7 @@
 | **Rama** | `claude/v030-mk21`, desde `claude/v030-mk9` (`f38a101`) |
 | **Fase / tarea** | MK21 hecho (barrido de `pages.yml`). MK9 en curso: la 0.2.0 está en `main` (PR #11) y publicada en https://zeldris.github.io/galivelop-marketplace/ con GVTerm 1.1.2; faltan los manifiestos de los demás productos |
 | **Último punto estable** | `main` en `54e9925` |
-| **Siguiente paso** | MK12 (cliente de Linux), bloqueada por las preguntas de diseño (Q-34 y siguientes). Siguen abiertas Q-33 (etiqueta `v0.2.0` y `gvsd announce 0.2.0`) y el sitemap en Search Console, ambas de la persona |
+| **Siguiente paso** | Cerrar la revisión de MK21 y empezar MK12 (decisiones 29-32 del diseño). La persona envía el sitemap en Search Console |
 | **Check** | `bash .claude/gw/scripts/check.sh` (workflows, tests, tipos, build), antes `npm ci`: verde |
 
 Peticiones de MK8 (las sigue MK9): terminal `P-ws75p0`, shared-dealer `P-wffbca`, image-generator `P-5p8wmc`,
@@ -21,7 +21,7 @@ vistas, sin aceptar; workflow, voice-generator y instalador-wmf-tarkor sin acuse
 
 ## Para la próxima publicación
 
-La 0.2.0 está en `main` y en la web. `gvsd announce 0.2.0` cuando la persona la revise (la Petición `P-37qzyb` al Portal espera ese anuncio).
+0.2.0 publicada, etiquetada (`v0.2.0` sobre `54e9925`) y anunciada (`N-njrd1y`, 2026-12-11).
 
 ## Hecho (5 últimas)
 

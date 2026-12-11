@@ -34,6 +34,10 @@ Decisiones tomadas en la sesión de diseño; las preguntas y respuestas completa
 | 26 | La beta se ve: distintivo «Beta» en la página, `beta: true` en `catalog.json`, versiones 0.x. | Q-25 |
 | 27 | La app de escritorio del cliente entra antes de la `1.0.0` (en la `0.5.0`). | Q-26 |
 | 28 | Desde la `0.9.0`, un producto sin `SHA256SUMS` no entra en el catálogo. | Q-27 |
+| 29 | El cliente de línea de órdenes es TypeScript, comparte los tipos del catálogo y se publica como un ejecutable de Linux x86_64 que no necesita Node. | Q-34 |
+| 30 | Tipo `script` en el cliente: con asset, se descarga, se comprueba la sha256 y se ejecuta solo si la persona confirma; sin asset, solo se enseñan las instrucciones. En MK12, quitar vale solo para AppImage. | Q-35 |
+| 31 | Descarga sin sha256: el cliente avisa y pide confirmación. | Q-36 |
+| 32 | La orden es `gvmarket`; los AppImage van a `~/Applications` con acceso en el menú, y el registro de lo instalado a `~/.local/share/gvmarket`. | Q-37 |
 
 ## Manifiesto: esquema y comprobación (MK3)
 
