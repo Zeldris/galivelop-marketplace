@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/mk8-requests`, sale de `version/0.1.0` |
-| **Fase / tarea** | MK8 hecha: Peticiones y suscripciones enviadas. Con ella, las tareas de la 0.1.0 están todas hechas. Presupuesto de compactaciones: 1 |
-| **Último punto estable** | `claude/mk8-requests`, con check en verde |
-| **Siguiente paso** | PR de `claude/mk8-requests` a `version/0.1.0` (con confirmación de la persona); después, las tres fases y el PR de `version/0.1.0` a `main` |
+| **Rama** | `claude/v010-release`, sale de `version/0.1.0` |
+| **Fase / tarea** | MK8 fusionada en `version/0.1.0` (PR #4): las tareas de la 0.1.0 están todas hechas. Falta publicarla. Presupuesto de compactaciones: 1 |
+| **Último punto estable** | `version/0.1.0` en `cfdbee2` |
+| **Siguiente paso** | Las tres fases de «Antes de ir a `main`» y el PR de `version/0.1.0` a `main` |
 | **Check** | `bash .claude/gw/scripts/check.sh` (workflows, tests, tipos, build), antes `npm ci`: verde |
 
 Peticiones de MK8 (las sigue MK9): terminal `P-ws75p0`, shared-dealer `P-wffbca`, image-generator `P-5p8wmc`,
