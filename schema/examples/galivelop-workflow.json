@@ -7,7 +7,7 @@
     "gl": "Fluxo de traballo para programar con IA: relevos sen perdas, revisión antes de publicar e aforro de tokens.",
     "en": "AI coding workflow: lossless handoffs, review before publishing and lower token use."
   },
-  "icon": "docs/icon.png",
+  "icon": "docs/icono.svg",
   "license": "MIT",
   "website": "https://github.com/Zeldris/Galivelop-workflow",
   "platforms": {

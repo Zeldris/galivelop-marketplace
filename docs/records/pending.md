@@ -12,7 +12,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - (revisión MK3) `src/data/types.ts:38`: `platforms` acepta `nsis` en `linux-x64` y `appimage` o `deb` en `windows-x64`.
 - (revisión MK3) `schema/examples/galivelop-image-generator.json:18` y `schema/examples/galivelop-workflow.json:18`: requisitos y órdenes sin fecha ni fuente.
 - (revisión MK3) `src/generator/validate.test.ts`: el comentario de los nombres de release dice dos versiones y terminal tiene una.
-- (revisión MK3) Los ejemplos de image-generator y workflow apuntan a `docs/icon.png`, que no existe: corregir antes de usarlos en MK8.
 - (MK8) galivelop-voice-generator no tiene licencia, y `license` es obligatoria en el manifiesto.
 - (MK8) Instalador-WMF-Tarkor no tiene releases.
 - (MK8) galivelop-shared-dealer v0.1.0 no publica `SHA256SUMS`.
