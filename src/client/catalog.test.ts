@@ -20,7 +20,8 @@ const appimage = (product: Record<string, any>) => product.platforms['linux-x64'
 describe('parseCatalog', () => {
   it('accepts the fixture catalog and the empty published one', () => {
     expect(parseCatalog(clone(fixture))).toEqual(fixture);
-    const published = JSON.parse(readFileSync('public/catalog.json', 'utf8'));
+    // The shape published today, with no product yet (public/catalog.json is generated and not in git).
+    const published = { schemaVersion: 1, beta: true, generatedAt: '2026-12-11T11:25:23.562Z', products: [] };
     expect(parseCatalog(published).products).toEqual([]);
   });
 
