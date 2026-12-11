@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/installer-inventory`, sale de `version/0.1.0` |
-| **Fase / tarea** | MK1 (diseño) hecho: `docs/design/marketplace.md`, `docs/roadmap.md`, `GLOSSARY.md`, ADR 0001. Presupuesto de compactaciones: 0 |
-| **Último punto estable** | Diseño del marketplace cerrado (Q-1 a Q-27 respondidas) |
-| **Siguiente paso** | PR de `claude/installer-inventory` a `version/0.1.0` abierto: fusionarlo (con confirmación de la persona y CI en verde) y empezar MK2 en su rama desde `version/0.1.0` |
-| **Check** | `python3 .claude/gw/scripts/ci-local.py --validate`: verde (aún no hay código ni tests propios: deuda hasta que exista) |
+| **Rama** | `claude/mk7-pages`, sale de `claude/mk6-page` (MK2 a MK6 aún sin PR) |
+| **Fase / tarea** | MK7 (Action de Pages) hecha y revisada (nada grave; los leves, en pendientes). Presupuesto de compactaciones: 0. Preguntas abiertas: Q-28 y Q-29 |
+| **Último punto estable** | MK2 a MK7 en `claude/mk7-pages`, con un solo PR a `version/0.1.0` |
+| **Siguiente paso** | Fusionar el PR a `version/0.1.0` (CI en verde y confirmación de la persona) y MK8, que espera a Q-28 |
+| **Check** | `bash .claude/gw/scripts/check.sh` (workflows, tests, tipos, build), antes `npm ci`: verde |
 
 ## Para la próxima publicación
 
@@ -20,8 +20,11 @@ PR de `version/0.1.0` a `main` con la instalación del workflow, tras las tres f
 
 ## Hecho (5 últimas)
 
-1. 2026-12-11 — MK1: diseño del marketplace, roadmap hasta la 1.0.0 (fin de la beta), GVSDealer activado y repo registrado.
-2. 2026-12-10 — Repo público creado y workflow v0.10.2 instalado, con licencia MIT.
+1. 2026-12-11 — MK7: `pages.yml` (cron diario y a mano, solo desde `main`) y prueba de humo `--smoke` en los PR.
+2. 2026-12-11 — MK6: página con portada, detalle, plataforma detectada, es/gl/en y «Beta»; `/gl/` y `/en/` en el build.
+3. 2026-12-11 — MK5: tokens, logo y fuentes copiados del Portal (`npm run brand:sync` y `brand:check`) y `docs/marca.md`.
+4. 2026-12-11 — MK4: generador de `catalog.json` (`npm run catalog`) con última entrada buena y avisos.
+5. 2026-12-11 — MK3: esquemas del manifiesto y de `products.json`, manifiestos de ejemplo, tipos compartidos y validador con ajv.
 
 ## Pendiente
 
@@ -30,6 +33,6 @@ Lo pendiente está en [`docs/records/pending.md`](records/pending.md); se añade
 ## Comprobar el estado
 
 - Últimos commits: `git fetch origin <rama> && git log --oneline -5 origin/<rama>`.
-- El check: `python3 .claude/gw/scripts/ci-local.py --validate`.
+- El check: `bash .claude/gw/scripts/check.sh`.
 - Flujo bien montado: `python3 .claude/gw/scripts/doctor.py`.
 - Estado de la bitácora tal como lo recibe una sesión nueva: `python3 .claude/gw/scripts/recover.py --state`.

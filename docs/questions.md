@@ -245,3 +245,17 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Sí: desde la 0.9.0 un producto sin SHA256SUMS no entra en el catálogo
 - Answer: ok
 - Answered: 2026-12-11
+
+## Q-28
+- Refs: MK3
+- Status: open
+- Asked: 2026-12-11
+- Question: ¿Qué repos van en products.json?
+- Recommendation: galivelop-terminal, galivelop-shared-dealer, galivelop-image-generator, galivelop-voice-generator, Galivelop-workflow e Instalador-WMF-Tarkor; fuera las librerías (artifacts, models) y lo que no tiene instalador
+
+## Q-29
+- Refs: MK3
+- Status: open
+- Asked: 2026-12-11
+- Question: ¿El patrón de asset es obligatorio en todos los tipos de instalación?
+- Recommendation: obligatorio para appimage, deb y nsis; opcional para script y plugin, que se instalan desde el repo y sus releases no llevan asset

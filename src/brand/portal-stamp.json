@@ -1,0 +1,26 @@
+{
+  "repo": "Zeldris/Portal-Galivelop",
+  "commit": "42a415b2ac8084e23b2247244c24c7eb4d4b39fe",
+  "files": [
+    {
+      "source": "src/estilos/base.css",
+      "path": "src/styles/portal/base.css",
+      "sha256": "ea2cd993a211ec0ee1a9e9697b537d25f595d14c133bc0d8d30f956cd2baa32c"
+    },
+    {
+      "source": "front/tokens.json",
+      "path": "src/styles/portal/tokens.json",
+      "sha256": "e0eb85766056067f8ff91c91a52546179c71f98b0ea08cb4330410e4da11362e"
+    },
+    {
+      "source": "public/marca/gv-logo.svg",
+      "path": "public/brand/gv-logo.svg",
+      "sha256": "40c3b6fd42f4d2aaf260bff4bac51d42f15b316f0dcba91c169c332b7496e2ab"
+    },
+    {
+      "source": "public/marca/gv-logo-512.png",
+      "path": "public/brand/gv-logo-512.png",
+      "sha256": "8dd831852a092bde066128636d3eeec58b0aa5b0658c3891138c445ce7d0345d"
+    }
+  ]
+}

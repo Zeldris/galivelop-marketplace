@@ -35,6 +35,48 @@ Decisiones tomadas en la sesión de diseño; las preguntas y respuestas completa
 | 27 | La app de escritorio del cliente entra antes de la `1.0.0` (en la `0.5.0`). | Q-26 |
 | 28 | Desde la `0.9.0`, un producto sin `SHA256SUMS` no entra en el catálogo. | Q-27 |
 
+## Manifiesto: esquema y comprobación (MK3)
+
+- El esquema está en `schema/galivelop-product.schema.json` y el de `products.json` en `schema/products.schema.json`;
+  hay manifiestos de ejemplo en `schema/examples/`.
+- `asset` es un nombre de archivo de la release en el que `*` es el único comodín (sin `/` ni `? [ ] { }`). Es
+  obligatorio en `appimage`, `deb` y `nsis`; en `script` y `plugin` es opcional y, sin él, son obligatorias las
+  `instructions` en es, gl y en. Pendiente de confirmar: Q-29 en `docs/questions.md`.
+- Los `id` `gl`, `en`, `assets` y `brand` están reservados: chocarían con direcciones de la web.
+- `nsis` solo en `windows-x64`; `appimage` y `deb`, solo en `linux-x64`.
+- El generador valida con `src/generator/validate.ts` (solo Node); los tipos compartidos están en `src/data/types.ts`.
+
+## Generador del catálogo (MK4)
+
+`npm run catalog` (`node src/generator/cli.ts [--products products.json] [--previous <archivo o URL https>]
+[--out public/catalog.json] [--smoke]`) escribe el catálogo, en el orden de `products.json`. `GITHUB_TOKEN` es opcional y solo
+se envía a `api.github.com`. Los tipos del catálogo están en `src/data/types.ts`.
+
+- **Release estable:** ni borrador, ni prerelease, ni tag con sufijo `a`, `b`, `rc`, `alpha` o `beta`. Gana la versión
+  numérica más alta (un tag numérico gana a uno que no lo es); entre tags no numéricos, la publicada más tarde.
+- **No se listan** (y pierden su entrada anterior): un repo privado o inexistente, o uno sin release estable.
+- **Última entrada buena:** si falta el manifiesto, no es válido, un patrón no casa con exactamente un archivo, no se
+  puede bajar `SHA256SUMS` o la API falla (red, cuota, 5xx), se conserva la entrada anterior con un aviso; sin entrada
+  anterior, el producto no aparece. Un repo sin manifiesto y sin entrada anterior solo deja una nota.
+- **Id repetido:** solo aparece el primer repo de la lista.
+- **Paran el build:** un `products.json` no válido y un catálogo anterior ilegible o mal formado. Que no exista
+  (archivo ausente o HTTP 404) equivale a vacío.
+- Avisos y notas salen como órdenes de GitHub Actions (`::warning::`, `::notice::`) y la última línea los cuenta.
+
+## Publicación en Pages (MK7)
+
+`.github/workflows/pages.yml` genera el catálogo y la página y los publica: cada día y a mano, solo desde `main`.
+
+- El catálogo se genera siempre con `--previous <web publicada>/catalog.json`; la dirección la da la propia web de
+  Pages, así que un dominio propio no cambia el workflow.
+- Los avisos y notas salen como anotaciones y en el resumen de la ejecución.
+- En un pull request que toque el generador, el esquema o `products.json` no se publica nada: corre la prueba de humo
+  `npm run catalog -- --smoke` contra GitHub real, que falla si algún repo de la lista no se pudo leer (no por un
+  manifiesto ausente o mal hecho).
+- Para que publique hace falta activar una vez Pages en el repo, con «GitHub Actions» como origen.
+- GitHub desactiva el cron de un repo público tras 60 días sin actividad (docs.github.com, «Events that trigger
+  workflows», consultado el 2026-12-11).
+
 ## Tareas
 
 Las tareas y versiones hasta la `1.0.0` (fin de la beta) están en `docs/roadmap.md`.

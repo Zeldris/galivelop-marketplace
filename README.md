@@ -4,6 +4,12 @@ One place to download every Galivelop product: it gathers the installers of the 
 
 Status: just started, no installers yet.
 
+## Build and test
+
+Needs Node 22.18 or newer. `npm ci`, then `npm run dev` for a local server, or `npm run check` for tests, types and the
+build (output in `dist/`). The brand files are copies from the Portal: `npm run brand:sync` refreshes them and
+`npm run brand:check` warns when they drift (see [docs/marca.md](docs/marca.md), in Spanish).
+
 ## Licence
 
 MIT, see [LICENSE](LICENSE). Each product distributed here keeps its own licence. The bundled third-party agent
