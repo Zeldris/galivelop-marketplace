@@ -17,3 +17,7 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - (MK8) galivelop-voice-generator no tiene licencia, y `license` es obligatoria en el manifiesto.
 - (MK8) Instalador-WMF-Tarkor no tiene releases.
 - (MK8) galivelop-shared-dealer v0.1.0 no publica `SHA256SUMS`.
+- (revisión MK4) `src/generator/release.ts` (`parseChecksums`): una línea `<hash>  ./archivo` se guarda con el `./` y la descarga sale sin sha256 y sin aviso.
+- (revisión MK4) `src/generator/github.ts`: la versión de la API (`2022-11-28`) y el límite `per_page` 100 van sin fecha ni fuente.
+- (revisión MK4) Los tags `-preview`, `-pre.1` o `-dev` sin la marca prerelease de GitHub cuentan como estables; la decisión 21 solo nombra a, b y rc.
+- (MK7) La Action tiene que pasar siempre `--previous` (sin él y con la API caída sale un catálogo vacío con código 0) y llevar una prueba de humo de `npm run catalog` contra GitHub real.
