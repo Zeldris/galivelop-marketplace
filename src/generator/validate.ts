@@ -23,7 +23,8 @@ function run<T>(check: ValidateFunction, value: unknown): Validation<T> {
   const errors = (check.errors ?? [])
     .filter((error) => error.keyword !== 'if' && !error.schemaPath.includes('/contains/'))
     .map(describe);
-  return { ok: false, errors };
+  // A rule shared through `$ref` repeats the error of the schema that includes it.
+  return { ok: false, errors: [...new Set(errors)] };
 }
 
 const manifest = ajv.compile(manifestSchema);

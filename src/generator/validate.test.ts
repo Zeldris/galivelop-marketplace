@@ -56,6 +56,10 @@ describe('manifest validation', () => {
     expect(withDownload('linux-x64', { type: 'deb', asset: 'a.deb', extra: 1 })).toContain(`/platforms/linux-x64/0: ${extra}`);
   });
 
+  it('reports each error once', () => {
+    expect(withField('platforms', { 'linux-x64': {} })).toBe('/platforms/linux-x64: must be array');
+  });
+
   it('rejects another schema version', () => {
     expect(withField('schemaVersion', 2)).toContain('/schemaVersion: must be equal to constant');
   });
