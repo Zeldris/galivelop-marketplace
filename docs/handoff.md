@@ -21,7 +21,7 @@ PR de `version/0.1.0` a `main` con la instalación del workflow, tras las tres f
 ## Hecho (5 últimas)
 
 1. 2026-12-11 — MK1: diseño del marketplace, roadmap hasta la 1.0.0 (fin de la beta), GVSDealer activado y repo registrado.
-1. 2026-12-10 — Repo público creado y workflow v0.10.2 instalado, con licencia MIT.
+2. 2026-12-10 — Repo público creado y workflow v0.10.2 instalado, con licencia MIT.
 
 ## Pendiente
 
