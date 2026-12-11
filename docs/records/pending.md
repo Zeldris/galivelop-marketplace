@@ -25,7 +25,7 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - (MK10) Las páginas de producto salen por `404.html` con estado 404, y `/gl/` y `/en/` llevan `lang="es"` y el título fijo hasta que corre el JS.
 - (revisión MK6) `src/components/Header.tsx`: la explicación de «Beta» solo está en `title`; no llega con teclado ni táctil.
 - (revisión MK6) Los `href` y `src` del catálogo no se filtran por esquema; hoy el generador solo da https.
-- (MK7) Pages sin activar en el repo y `pages.yml` solo publica desde `main`: tras llegar allí, activar Pages (origen «GitHub Actions»), lanzar el workflow y comprobar la web. El cron y el despliegue no están probados.
+- (MK7) El cron diario de `pages.yml` no está probado: mirar que haya corrido (el despliegue a mano funciona desde 2026-12-11).
 - (revisión MK7) `.github/workflows/pages.yml`: el filtro `paths` de la prueba de humo no incluye `src/data/**`, `package.json`, `package-lock.json` ni `tsconfig*.json`.
 - (revisión MK7) `src/generator/generate.ts`: la prueba de humo cuenta como «no se pudo leer de GitHub» cualquier excepción que no sea `ProductError`, también un fallo del generador.
 - (revisión MK7) En el CI un repo privado de otro repositorio responde 404 y hace fallar la prueba de humo; el caso «private repository» de `run.test.ts` no refleja eso.

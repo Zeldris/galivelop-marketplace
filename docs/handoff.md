@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/v010-release`, sale de `version/0.1.0` |
-| **Fase / tarea** | 0.1.0 fusionada en `main` (PR #6, 2026-12-11). Falta activar Pages y anunciarla |
+| **Fase / tarea** | 0.1.0 en `main` y publicada en https://zeldris.github.io/galivelop-marketplace/ (catálogo vacío: ningún producto tiene manifiesto aún). Falta anunciarla |
 | **Último punto estable** | `main` en `5ae97b7` |
-| **Siguiente paso** | Con confirmación de la persona: activar Pages (origen «GitHub Actions»), lanzar `pages.yml`, comprobar la web y `gvsd announce 0.1.0`. Después, MK9 |
+| **Siguiente paso** | La persona revisa la web en un navegador y confirma `gvsd announce 0.1.0`. Después, MK9 |
 | **Check** | `bash .claude/gw/scripts/check.sh` (workflows, tests, tipos, build), antes `npm ci`: verde |
 
 Peticiones de MK8 (las sigue MK9): terminal `P-ws75p0`, shared-dealer `P-wffbca`, image-generator `P-5p8wmc`,
