@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/v010-release`, sale de `version/0.1.0` |
-| **Fase / tarea** | 0.1.0 en `main` y publicada en https://zeldris.github.io/galivelop-marketplace/ (catálogo vacío: ningún producto tiene manifiesto aún). Falta anunciarla |
+| **Fase / tarea** | 0.1.0 en `main` y publicada en https://zeldris.github.io/galivelop-marketplace/ (catálogo vacío). El anuncio espera a que haya al menos un producto (decidido el 2026-12-11) |
 | **Último punto estable** | `main` en `5ae97b7` |
-| **Siguiente paso** | La persona revisa la web en un navegador y confirma `gvsd announce 0.1.0`. Después, MK9 |
+| **Siguiente paso** | MK9. Cuando el catálogo tenga un producto: la persona revisa la web en un navegador y confirma `gvsd announce 0.1.0` |
 | **Check** | `bash .claude/gw/scripts/check.sh` (workflows, tests, tipos, build), antes `npm ci`: verde |
 
 Peticiones de MK8 (las sigue MK9): terminal `P-ws75p0`, shared-dealer `P-wffbca`, image-generator `P-5p8wmc`,
@@ -19,7 +19,7 @@ workflow `P-7mh4cz`, voice-generator `P-r3rscf`, instalador-wmf-tarkor `P-zm2rhx
 
 ## Para la próxima publicación
 
-La 0.1.0 está en `main`. Al publicar la web: `gvsd announce 0.1.0` (la Petición `P-37qzyb` al Portal espera ese anuncio).
+La 0.1.0 está en `main`. `gvsd announce 0.1.0`, cuando el catálogo tenga al menos un producto (la Petición `P-37qzyb` al Portal espera ese anuncio).
 
 ## Hecho (5 últimas)
 
