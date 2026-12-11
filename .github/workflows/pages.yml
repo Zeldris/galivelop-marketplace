@@ -22,7 +22,9 @@ on:
 permissions:
   contents: read
 
-# One run at a time per ref, the whole of it: an older build can never deploy last. A running one is not cut off.
+# One run at a time per ref, the whole of it: an older build can never deploy last. A running one is not cut off; a
+# waiting one is cancelled when a newer one arrives (docs.github.com, "Control the concurrency of workflows and
+# jobs", 2026-12-11).
 # Pull requests have their own ref, so their smoke tests never cancel or hold back the publication.
 concurrency:
   group: pages-${{ github.ref }}

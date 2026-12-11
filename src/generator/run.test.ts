@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { fakeGitHub, manifest, release, REPO, type FakeRepo } from './fake-github.ts';
+import { fakeGitHub, manifest, release, REPO, text, type FakeRepo } from './fake-github.ts';
 import { run } from './run.ts';
 
 const good: FakeRepo = { releases: [release('v1.0.0')], manifest: manifest() };
@@ -176,32 +176,83 @@ describe('previous catalog', () => {
 });
 
 describe('nothing to fall back on', () => {
-  const spent = (): Response => new Response('', { status: 429 });
+  const answer = (status: number, headers: Record<string, string> = {}) => () => new Response('', { status, headers });
+  const manifestUrl = `${repoUrl}/contents/galivelop-product.json?ref=v1.0.0`;
+  const withSums: FakeRepo = {
+    releases: [release('v1.0.0', {}, ['product-1.AppImage', 'SHA256SUMS'])],
+    manifest: manifest(),
+  };
+  const sumsUrl = withSums.releases![0].assets[1].browser_download_url;
+  const cutOff = () => new Response(new ReadableStream({ start: (stream) => stream.error(new TypeError('terminated')) }));
+  const emptyCatalog = (repos: string[] = []) =>
+    Response.json({
+      schemaVersion: 1,
+      products: repos.map((repo) => ({
+        ...Object.fromEntries(
+          ['id', 'name', 'icon', 'license', 'website', 'version', 'tag', 'publishedAt', 'releaseUrl'].map((key) => [key, 'x']),
+        ),
+        repo,
+        description: text,
+        platforms: {},
+      })),
+    });
 
   it.each([
-    ['the published catalog answers 404', () => published, { [repoUrl]: thrown('fetch failed') }],
-    ['the file is missing', () => path('none.json'), { [`${repoUrl}/releases?per_page=100&page=1`]: spent }],
-    [
-      'the published catalog is empty',
-      () => published,
-      { [published]: () => Response.json({ schemaVersion: 1, products: [] }), [repoUrl]: spent },
-    ],
+    ['the request fails', repoUrl, thrown('fetch failed')],
+    ['the quota is spent', `${repoUrl}/releases?per_page=100&page=1`, answer(429)],
+    ['the rate limit answers 403', repoUrl, answer(403, { 'x-ratelimit-remaining': '0' })],
+    ['a secondary rate limit answers 403', repoUrl, answer(403, { 'retry-after': '60' })],
+    ['the manifest answers 503', manifestUrl, answer(503)],
+    ['the manifest is cut off', manifestUrl, cutOff],
+    ['SHA256SUMS answers 502', sumsUrl, answer(502)],
+    ['SHA256SUMS cannot be fetched', sumsUrl, thrown('fetch failed')],
+  ])('stops the build when %s', async (_, url, route) => {
+    const { code, catalog, output } = await cli({ previous: published, repo: withSums, routes: { [url]: route } });
+    expect(code).toBe(1);
+    expect(catalog).toBeUndefined();
+    expect(output).toContain('::error::no previous catalog entry for any repository of the list');
+  });
+
+  it.each([
+    ['is a missing file', () => path('none.json'), {}],
+    ['has no products', () => published, { [published]: () => emptyCatalog() }],
+    ['only has repositories no longer listed', () => published, { [published]: () => emptyCatalog(['old/gone']) }],
   ] as [string, () => string, Record<string, () => Response>][])(
-    'stops the build when GitHub fails and %s',
+    'stops the build when the previous catalog %s',
     async (_, source, routes) => {
-      const { code, catalog, output } = await cli({ previous: source(), routes });
+      const { code, catalog } = await cli({ previous: source(), routes: { ...routes, [repoUrl]: answer(503) } });
       expect(code).toBe(1);
       expect(catalog).toBeUndefined();
-      expect(output).toContain('::error::no previous catalog entries and 1 of 1 repositories failed to be read');
     },
   );
+
+  it('publishes with the previous entry when GitHub fails temporarily', async () => {
+    const { code, catalog } = await cli({
+      previous: published,
+      routes: { [published]: () => emptyCatalog([REPO.toUpperCase()]), [repoUrl]: answer(503) },
+    });
+    expect(code).toBe(0);
+    expect(catalog.products.map((product: { name: string }) => product.name)).toEqual(['x']);
+  });
+
+  it.each([
+    ['the repository answers 403', repoUrl, answer(403)],
+    ['the repository has another shape', repoUrl, () => Response.json({})],
+    ['the manifest answers 403', manifestUrl, answer(403)],
+    ['SHA256SUMS answers 403', sumsUrl, answer(403)],
+    ['SHA256SUMS answers 404', sumsUrl, answer(404)],
+  ])('publishes without the product when %s every time', async (_, url, route) => {
+    const { code, catalog } = await cli({ previous: published, repo: withSums, routes: { [url]: route } });
+    expect(code).toBe(0);
+    expect(catalog.products).toEqual([]);
+  });
 
   it.each([
     ['without a release', {}],
     ['without a manifest', { releases: good.releases }],
     ['not found', undefined],
   ] as [string, FakeRepo | undefined][])('allows a first publication of a repository %s', async (_, repo) => {
-    const routes: Record<string, () => Response> = repo ? {} : { [repoUrl]: () => new Response('', { status: 404 }) };
+    const routes: Record<string, () => Response> = repo ? {} : { [repoUrl]: answer(404) };
     const { code, catalog } = await cli({ previous: published, repo: repo ?? good, routes });
     expect(code).toBe(0);
     expect(catalog.products).toEqual([]);

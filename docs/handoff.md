@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/v030-mk21`, desde `claude/v030-mk9` (`f38a101`) |
-| **Fase / tarea** | MK21 hecho (barrido de `pages.yml`). MK9 en curso: la 0.2.0 está en `main` (PR #11) y publicada en https://zeldris.github.io/galivelop-marketplace/ con GVTerm 1.1.2; faltan los manifiestos de los demás productos |
+| **Fase / tarea** | MK21 hecho y revisado (barrido de `pages.yml`). MK9 en curso: la 0.2.0 está en `main` (PR #11) y publicada en https://zeldris.github.io/galivelop-marketplace/ con GVTerm 1.1.2; faltan los manifiestos de los demás productos |
 | **Último punto estable** | `main` en `54e9925` |
-| **Siguiente paso** | Cerrar la revisión de MK21 y empezar MK12 (decisiones 29-32 del diseño). La persona envía el sitemap en Search Console |
+| **Siguiente paso** | Empezar MK12 (decisiones 29-32 del diseño); MK21 ya revisada. La persona envía el sitemap en Search Console |
 | **Check** | `bash .claude/gw/scripts/check.sh` (workflows, tests, tipos, build), antes `npm ci`: verde |
 
 Peticiones de MK8 (las sigue MK9): terminal `P-ws75p0`, shared-dealer `P-wffbca`, image-generator `P-5p8wmc`,
@@ -25,7 +25,7 @@ vistas, sin aceptar; workflow, voice-generator y instalador-wmf-tarkor sin acuse
 
 ## Hecho (5 últimas)
 
-1. 2026-12-11 — MK21: la prueba de humo mira más rutas, sin catálogo anterior un fallo de la API para el build y `concurrency` es del workflow.
+1. 2026-12-11 — MK21: la prueba de humo mira más rutas, sin catálogo anterior un fallo pasajero de la API para el build y `concurrency` es del workflow.
 2. 2026-12-11 — 0.2.0 en `main` y publicada: SEO (MK10), guía para autores (MK11), esquema más estricto (MK20).
 3. 2026-12-11 — MK8: Petición de manifiesto a los seis productos, suscripción a sus anuncios y Petición al Portal.
 4. 2026-12-11 — MK7: `pages.yml` (cron diario y a mano, solo desde `main`) y prueba de humo `--smoke` en los PR.

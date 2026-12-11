@@ -68,9 +68,10 @@ se envía a `api.github.com`. Los tipos del catálogo están en `src/data/types.
 - **Id repetido:** solo aparece el primer repo de la lista.
 - **Paran el build:** un `products.json` no válido y un catálogo anterior ilegible o mal formado. Que no exista
   (archivo ausente o HTTP 404) equivale a vacío.
-- Con `--previous` y sin ninguna entrada anterior (ausente o vacío), un fallo de la API al leer cualquier repo (red,
-  cuota, 5xx, respuesta rara) también lo para y no se escribe el catálogo. Un repo que responde 404, sin release o
-  sin manifiesto no cuenta: la primera publicación sale.
+- Con `--previous` y sin ninguna entrada anterior de un repo de la lista (ausente, vacío o solo de repos que ya no
+  están), un fallo pasajero de GitHub en cualquier petición (red, 429, 5xx o 403 por límite de peticiones) también lo
+  para y no se escribe el catálogo. Un fallo que se repite en cada ejecución (otro 403, un 404, una respuesta rara) no
+  lo para: ese producto no se lista y el resto se publica.
 - Avisos y notas salen como órdenes de GitHub Actions (`::warning::`, `::notice::`) y la última línea los cuenta.
 
 ## Publicación en Pages (MK7)
@@ -81,7 +82,8 @@ se envía a `api.github.com`. Los tipos del catálogo están en `src/data/types.
   Pages, así que un dominio propio no cambia el workflow.
 - Los avisos y notas salen como anotaciones y en el resumen de la ejecución.
 - Una sola ejecución entera a la vez por rama (`concurrency` del workflow): un build más antiguo no puede desplegar
-  después. La que está en marcha no se corta; los pull requests van aparte.
+  después. La que está en marcha no se corta; la que está esperando la cancela otra más nueva (docs.github.com,
+  «Control the concurrency of workflows and jobs», consultado el 2026-12-11). Los pull requests van aparte.
 - En un pull request que toque el generador, sus tipos (`src/data/`), el esquema, `products.json`, las dependencias o
   `tsconfig*.json` no se publica nada: corre la prueba de humo
   `npm run catalog -- --smoke` contra GitHub real, que falla si algún repo de la lista no se pudo leer (no por un

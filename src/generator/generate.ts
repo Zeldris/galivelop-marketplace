@@ -14,8 +14,8 @@ export interface Options {
   now: Date;
   warn: (message: string) => void;
   notice: (message: string) => void;
-  /** A repository that GitHub did not let read: not found, or (`failed`) the request itself failed. */
-  unreadable?: (repo: string, failed: boolean) => void;
+  /** A repository that GitHub did not let read: not found, or the API failed. */
+  unreadable?: (repo: string) => void;
 }
 
 /** The repository was read; what it publishes cannot be listed. */
@@ -33,7 +33,7 @@ export async function generateCatalog(options: Options): Promise<Catalog> {
     try {
       product = await resolve(repo, last, options);
     } catch (error) {
-      if (!(error instanceof ProductError)) unreadable?.(repo, true);
+      if (!(error instanceof ProductError)) unreadable?.(repo);
       const reason = error instanceof Error ? error.message : String(error);
       warn(`${repo}: ${reason}. ${last ? 'Keeping the previous entry' : 'Not listed'}.`);
       product = last ?? null;
@@ -55,7 +55,7 @@ async function resolve(
   { github, warn, notice, unreadable }: Options,
 ): Promise<CatalogProduct | null> {
   const info = await github.repository(repo);
-  if (!info) unreadable?.(repo, false);
+  if (!info) unreadable?.(repo);
   if (!info || info.private) {
     warn(`${repo}: ${info ? 'private repository' : 'repository not found'}. Not listed.`);
     return null;

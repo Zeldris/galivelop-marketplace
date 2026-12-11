@@ -7,6 +7,26 @@ import { createGitHub, type Fetch } from './github.ts';
 import { loadPrevious } from './previous.ts';
 import { validateProductList } from './validate.ts';
 
+/** Counts the failures that another run may not have: network, 429, 5xx and a 403 from the rate limit. */
+function watchTransient(fetch: Fetch) {
+  const seen = { failures: 0 };
+  const watched: Fetch = async (url, init) => {
+    try {
+      const response = await fetch(url, init);
+      const { status, headers } = response;
+      const limited = status === 403 && (headers.get('x-ratelimit-remaining') === '0' || headers.has('retry-after'));
+      if (status === 429 || status >= 500 || limited) seen.failures++;
+      // Read here, so a connection lost halfway through the body counts too.
+      const body = await response.arrayBuffer();
+      return new Response(body.byteLength ? body : null, { status, headers });
+    } catch (error) {
+      seen.failures++;
+      throw error;
+    }
+  };
+  return { fetch: watched, seen };
+}
+
 export interface Dependencies {
   fetch: Fetch;
   env: Record<string, string | undefined>;
@@ -43,25 +63,24 @@ export async function run(argv: string[], { fetch, env, log, now }: Dependencies
     if (!list.ok) throw new Error(`invalid ${values.products}: ${list.errors.join('; ')}`);
 
     const previous = values.previous === undefined ? [] : await loadPrevious(values.previous, fetch);
+    const api = watchTransient(fetch);
     let unreadable = 0;
-    let failed = 0;
     const catalog = await generateCatalog({
       repos: list.value.repos,
       previous,
-      github: createGitHub(fetch, token),
+      github: createGitHub(api.fetch, token),
       now,
       warn: report('warning'),
       notice: report('notice'),
-      unreadable: (_, requestFailed) => {
-        unreadable++;
-        if (requestFailed) failed++;
-      },
+      unreadable: () => unreadable++,
     });
-    // With nothing to fall back on, a product that could not be read would be published as gone.
-    if (values.previous !== undefined && previous.length === 0 && failed > 0) {
+    // With nothing to fall back on, a product missed by a passing failure would be published as gone.
+    const listed = new Set(list.value.repos.map((repo) => repo.toLowerCase()));
+    const fallback = previous.some((product) => listed.has(product.repo.toLowerCase()));
+    if (values.previous !== undefined && !fallback && api.seen.failures > 0) {
       throw new Error(
-        `no previous catalog entries and ${failed} of ${list.value.repos.length} repositories failed to be read ` +
-          'from GitHub: catalog not written',
+        'no previous catalog entry for any repository of the list and GitHub failed temporarily ' +
+          `(${api.seen.failures} requests): catalog not written`,
       );
     }
     await mkdir(dirname(values.out), { recursive: true });
