@@ -3,7 +3,8 @@ import type { Release } from './github.ts';
 
 const PRERELEASE_WORD = /(?<![a-z])(alpha|beta|rc)(?![a-z])/i;
 // `a` and `b` only count right after the version number: v1.0.0b, v2.0.0a1.
-const PRERELEASE_LETTER = /\d[-._]?[ab]([-._]?\d+)*(\+.*)?$/i;
+// Tags and SHA256SUMS come from third parties: keep these regexes free of ambiguous repetition (backtracking).
+const PRERELEASE_LETTER = /\d[-._]?[ab]([-._]?\d[\d._-]*)?(\+.*)?$/i;
 const VERSION = /^v?(\d+(?:\.\d+)*)(?:[-+](\d+))?/i;
 
 export const isPrereleaseTag = (tag: string): boolean => PRERELEASE_WORD.test(tag) || PRERELEASE_LETTER.test(tag);
@@ -57,7 +58,7 @@ export function matchesPattern(pattern: string, name: string): boolean {
 export function parseChecksums(text: string): Map<string, string> {
   const sums = new Map<string, string>();
   for (const line of text.split('\n')) {
-    const match = /^([0-9a-f]{64})[ \t]+\*?(.+?)\s*$/i.exec(line);
+    const match = /^([0-9a-f]{64})[ \t]+\*?(\S.*)$/i.exec(line.trimEnd());
     if (match) sums.set(match[2], match[1].toLowerCase());
   }
   return sums;
