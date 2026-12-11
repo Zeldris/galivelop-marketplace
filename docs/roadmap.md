@@ -41,6 +41,7 @@ Estado de cada fila: `pendiente`, `en curso` o `hecho (fecha)`; lo marca `python
 | Id | Tarea | Estado |
 |---|---|---|
 | MK14 | Tipo `nsis` y el cliente en Windows x64. Prueba en una máquina Windows (pendiente de máquina). | pendiente |
+| MK23 | Barrido de leves de `src/generator/validate.ts` (de la revisión MK20: `describe`, `validateProductList`, tipo inválido sin `asset`) y test que corra el binario de `gvmarket` con `--help` (leve de `scripts/build-client.ts`). | pendiente |
 
 ## `0.5.0` Beta: app de escritorio
 
