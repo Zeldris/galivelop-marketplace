@@ -10,7 +10,10 @@ import {
   type CatalogDownload,
   type CatalogProduct,
 } from '../data/types.ts';
-import { request, type Fetch } from '../generator/github.ts';
+import type { Fetch } from '../generator/github.ts';
+import { httpsGet } from './https.ts';
+
+const TIMEOUT_MS = 30_000;
 
 export const DEFAULT_CATALOG_URL = 'https://zeldris.github.io/galivelop-marketplace/catalog.json';
 
@@ -44,10 +47,11 @@ export async function loadCatalog(source: string, fetch: Fetch): Promise<Catalog
 
 async function read(source: string, fetch: Fetch): Promise<string> {
   if (source.startsWith('https://')) {
-    const response = await request(fetch, source);
-    // fetch follows redirects; one to plain http would be read without TLS.
-    if (response.url && !response.url.startsWith('https://')) {
-      throw new Error(`catalog ${source}: redirected to a URL that is not https`);
+    let response: Response;
+    try {
+      response = await httpsGet(source, { fetch, signal: AbortSignal.timeout(TIMEOUT_MS) });
+    } catch (error) {
+      throw new Error(`catalog ${(error as Error).message}`);
     }
     if (!response.ok) throw new Error(`catalog ${source}: HTTP ${response.status}`);
     return response.text();
@@ -67,10 +71,13 @@ function fail(where: string, problem: string): never {
   throw new Error(`${where}: ${problem}`);
 }
 
-/** A non-blank string without control characters. */
-function text(value: unknown, where: string): string {
+/**
+ * A non-blank string without control characters. Translated texts (`paragraphs`) may carry tabs and line breaks:
+ * the schema allows them there and refusing them would refuse the whole catalog.
+ */
+function text(value: unknown, where: string, paragraphs = false): string {
   if (typeof value !== 'string' || !/\S/.test(value)) fail(where, 'not a text');
-  if (CONTROL.test(value)) fail(where, 'has control characters');
+  if (CONTROL.test(paragraphs ? value.replace(/[\t\n\r]/g, '') : value)) fail(where, 'has control characters');
   return value;
 }
 
@@ -88,7 +95,7 @@ function https(value: unknown, where: string): string {
 
 function localized(value: unknown, where: string): void {
   if (!isObject(value)) fail(where, 'not a text in es, gl and en');
-  for (const language of LANGUAGES) text(value[language], `${where}.${language}`);
+  for (const language of LANGUAGES) text(value[language], `${where}.${language}`, true);
 }
 
 function download(value: unknown, where: string): void {
@@ -103,7 +110,7 @@ function download(value: unknown, where: string): void {
   const asset = value.asset;
   if (!isObject(asset)) fail(`${where}.asset`, 'not an object');
   const name = text(asset.name, `${where}.asset.name`);
-  if (name.includes('/') || name.includes('\\') || name.includes('..')) fail(`${where}.asset.name`, 'not a plain file name');
+  if (name === '.' || name === '..' || /[/\\]/.test(name) || name.startsWith('-')) fail(`${where}.asset.name`, 'not a plain file name');
   https(asset.url, `${where}.asset.url`);
   if (!Number.isSafeInteger(asset.size) || (asset.size as number) < 0) fail(`${where}.asset.size`, 'not a whole number of bytes');
   if (asset.sha256 !== undefined && (typeof asset.sha256 !== 'string' || !SHA256.test(asset.sha256))) {

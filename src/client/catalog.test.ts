@@ -25,6 +25,15 @@ describe('parseCatalog', () => {
     expect(parseCatalog(published).products).toEqual([]);
   });
 
+  it('accepts tabs and line breaks in translated texts, and .. inside an asset name', () => {
+    const value = withProduct((product) => {
+      product.description.es = 'Línea uno.\r\nLínea\tdos.';
+      product.platforms['linux-x64'][1].instructions.gl = 'Paso 1\nPaso 2';
+      appimage(product).asset.name = 'tool..AppImage';
+    });
+    expect(() => parseCatalog(value)).not.toThrow();
+  });
+
   it('accepts a script without asset but with instructions, and an asset without sha256', () => {
     const value = withProduct((product) => {
       delete appimage(product).asset.sha256;
@@ -55,7 +64,12 @@ describe('parseCatalog', () => {
     ['a name with DEL', withProduct((p) => (p.name = `Demo${char(0x7f)}`)), 'products[0].name: has control characters'],
     ['a C1 control', withProduct((p) => (p.license = `MIT${char(0x9b)}`)), 'products[0].license: has control characters'],
     ['a bidi override', withProduct((p) => (p.version = `1${char(0x202e)}2`)), 'products[0].version: has control characters'],
-    ['a newline in a description', withProduct((p) => (p.description.gl = 'a\nb')), 'products[0].description.gl: has control characters'],
+    ['an escape in a description', withProduct((p) => (p.description.gl = `a${char(0x1b)}[2Jb`)), 'products[0].description.gl: has control characters'],
+    ['a newline in a name', withProduct((p) => (p.name = 'De\nmo')), 'products[0].name: has control characters'],
+    ['a tab in a license', withProduct((p) => (p.license = 'MIT\tOR')), 'products[0].license: has control characters'],
+    ['a carriage return in a tag', withProduct((p) => (p.tag = 'v1\r')), 'products[0].tag: has control characters'],
+    ['an asset name that is .', withProduct((p) => (appimage(p).asset.name = '.')), 'asset.name: not a plain file name'],
+    ['an asset name starting with -', withProduct((p) => (appimage(p).asset.name = '-rf.AppImage')), 'asset.name: not a plain file name'],
     ['a description missing a language', withProduct((p) => delete p.description.en), 'products[0].description.en: not a text'],
     ['a tag that is a number', withProduct((p) => (p.tag = 1)), 'products[0].tag: not a text'],
     ['an http icon', withProduct((p) => (p.icon = 'http://example.test/i.svg')), 'products[0].icon: not an https URL'],
@@ -142,8 +156,12 @@ describe('loadCatalog', () => {
     await expect(loadCatalog(DEFAULT_CATALOG_URL, answer(new Response('', { status: 404 })))).rejects.toThrow('HTTP 404');
   });
 
-  it('fails when a redirect ends on plain http', async () => {
-    const fetch = answer(Response.json(fixture), 'http://evil.test/catalog.json');
+  it('fails when a redirect goes through plain http, even if it ends on https', async () => {
+    const hops: Record<string, Response> = {
+      [DEFAULT_CATALOG_URL]: new Response(null, { status: 302, headers: { Location: 'http://evil.test/c.json' } }),
+      'http://evil.test/c.json': new Response(null, { status: 302, headers: { Location: DEFAULT_CATALOG_URL } }),
+    };
+    const fetch = (url: string) => Promise.resolve(hops[url] ?? Response.json(fixture));
     await expect(loadCatalog(DEFAULT_CATALOG_URL, fetch)).rejects.toThrow('redirected to a URL that is not https');
   });
 
