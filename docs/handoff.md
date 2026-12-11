@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/v020-mk11`, sale de `version/0.2.0`; falta su PR contra `version/0.2.0` |
-| **Fase / tarea** | MK11: guía para autores en `docs/authors-guide.md` (en inglés). La orden de PowerShell está sin ejecutar (pendiente). La 0.1.0 está publicada en https://zeldris.github.io/galivelop-marketplace/ (catálogo vacío); su anuncio espera a que haya al menos un producto (decidido el 2026-12-11) |
+| **Rama** | `version/0.2.0`; `claude/v020-mk11` fusionada en ella (PR #9). La siguiente tarea sale en una rama nueva desde `version/0.2.0` |
+| **Fase / tarea** | MK11 cerrada (`docs/authors-guide.md`, en inglés; PowerShell sin ejecutar, en pendientes). De la 0.2.0 solo queda MK9. La 0.1.0 está publicada en https://zeldris.github.io/galivelop-marketplace/ (catálogo vacío); su anuncio espera a que haya al menos un producto (decidido el 2026-12-11) |
 | **Último punto estable** | `main` en `5ae97b7` |
-| **Siguiente paso** | PR de `claude/v020-mk11` contra `version/0.2.0` (con confirmación de la persona) y cerrar MK11 al fusionarse; MK9 sigue abierta a la espera de las Peticiones. Cuando la 0.2.0 se publique, la persona envía el sitemap en Search Console. Cuando el catálogo tenga un producto: la persona revisa la web en un navegador y confirma `gvsd announce 0.1.0` |
+| **Siguiente paso** | MK9: mirar el Buzón y el estado de las Peticiones de MK8, salvo que la persona pida otra tarea (publicar la 0.2.0 en `main` solo con su confirmación). Cuando la 0.2.0 se publique, la persona envía el sitemap en Search Console. Cuando el catálogo tenga un producto: la persona revisa la web en un navegador y confirma `gvsd announce 0.1.0` |
 | **Check** | `bash .claude/gw/scripts/check.sh` (workflows, tests, tipos, build), antes `npm ci`: verde |
 
 Peticiones de MK8 (las sigue MK9): terminal `P-ws75p0`, shared-dealer `P-wffbca`, image-generator `P-5p8wmc`,
