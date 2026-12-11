@@ -26,12 +26,12 @@ export const RESERVED_IDS = ['gl', 'en', 'assets', 'brand'] as const;
 export const isValidId = (id: unknown): id is string =>
   typeof id === 'string' && ID_PATTERN.test(id) && !(RESERVED_IDS as readonly string[]).includes(id);
 
-/** C0, DEL, C1, zero-width characters, BOM, line and paragraph separators and the bidirectional marks and overrides, which could disguise what the terminal shows. */
-export const CONTROL = /[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069\ufeff]/;
+/** C0, DEL, C1, zero-width space (not the joiners U+200C/U+200D, which emoji and some scripts need), BOM, line and paragraph separators and the bidirectional marks and overrides, which could disguise what the terminal shows. */
+export const CONTROL = /[\u0000-\u001f\u007f-\u009f\u061c\u200b\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069\ufeff]/;
 const SHA256 = /^[0-9a-f]{64}$/;
 const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const isPlainRepo = (repo: string) => REPO.test(repo) && !repo.split('/').some((part) => part === '.' || part === '..');
-/** Largest catalog the client reads: far above a real one, so a hostile server cannot fill the memory. */
+/** Largest catalog the client reads: far above a real one, so a hostile server cannot fill the memory (the body is read in chunks and cut at the cap). */
 export const MAX_CATALOG_BYTES = 5 * 1024 * 1024;
 
 /** Reads the catalog from a file or an https URL and validates it; throws with the reason otherwise. */
@@ -59,9 +59,19 @@ async function read(source: string, fetch: Fetch): Promise<string> {
       throw new Error(`catalog ${(error as Error).message}`);
     }
     if (!response.ok) throw new Error(`catalog ${source}: HTTP ${response.status}`);
-    const body = await response.text();
-    if (Buffer.byteLength(body) > MAX_CATALOG_BYTES) throw new Error(`catalog ${source}: larger than ${MAX_CATALOG_BYTES} bytes`);
-    return body;
+    const tooBig = () => new Error(`catalog ${source}: larger than ${MAX_CATALOG_BYTES} bytes`);
+    if (Number(response.headers.get('content-length')) > MAX_CATALOG_BYTES) throw tooBig();
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    for await (const chunk of response.body ?? []) {
+      total += chunk.byteLength;
+      if (total > MAX_CATALOG_BYTES) {
+        await response.body?.cancel().catch(() => undefined);
+        throw tooBig();
+      }
+      chunks.push(chunk);
+    }
+    return Buffer.concat(chunks).toString('utf8');
   }
   if (!source || source.includes('://')) throw new Error(`catalog '${source}': not a file or an https URL`);
   try {

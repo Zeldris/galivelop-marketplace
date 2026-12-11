@@ -151,11 +151,13 @@ async function installProduct(context: Context, product: CatalogProduct, updatin
 }
 
 /** Read-modify-write of the registry under the lock; `change` returning undefined leaves it untouched. */
-async function updateRegistry(context: Context, change: (registry: Registry) => Registry | undefined): Promise<void> {
+async function updateRegistry(context: Context, change: (registry: Registry) => Registry | undefined, after?: () => Promise<void>): Promise<void> {
   const file = context.paths.registry;
   await withRegistryLock(file, async () => {
     const next = change(await readRegistry(file));
-    if (next) await writeRegistry(file, next);
+    if (!next) return;
+    await writeRegistry(file, next);
+    await after?.();
   });
 }
 
@@ -241,9 +243,9 @@ export function remove(id: string, deps: Deps, options: Options = {}): Promise<n
       else if (entry.type === 'script') failure = fail(context, 'cannotRemoveScript', { id });
       else return withoutEntry(registry, id);
       return undefined;
-    });
+      // The files go while the lock is still held: a concurrent install of the same id cannot have its new files deleted.
+    }, () => removeAppImage(context.paths, id));
     if (failure !== undefined) return failure;
-    await removeAppImage(context.paths, id);
     context.out('removed', { id });
     return 0;
   });

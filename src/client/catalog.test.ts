@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Catalog, CatalogProduct } from '../data/types.ts';
 import { catalog as fixture, product as fixtureProduct } from '../test/fixtures.ts';
 import { DEFAULT_SITE } from '../seo/pages.ts';
-import { MAX_CATALOG_BYTES, validateProduct, chooseDownload, DEFAULT_CATALOG_URL, ID_PATTERN, isValidId, loadCatalog, parseCatalog, RESERVED_IDS } from './catalog.ts';
+import { CONTROL, MAX_CATALOG_BYTES, validateProduct, chooseDownload, DEFAULT_CATALOG_URL, ID_PATTERN, isValidId, loadCatalog, parseCatalog, RESERVED_IDS } from './catalog.ts';
 
 const clone = <T>(value: T): T => structuredClone(value);
 const char = (code: number) => String.fromCodePoint(code);
@@ -118,7 +118,7 @@ describe('catalog hardening', () => {
     expect(DEFAULT_CATALOG_URL).toBe(`${DEFAULT_SITE}catalog.json`);
   });
 
-  it.each([0x200b, 0x200c, 0x200d, 0xfeff, 0x061c, 0x2028, 0x2029])('refuses U+%s in a text', (code) => {
+  it.each([0x200b, 0xfeff, 0x061c, 0x2028, 0x2029])('refuses U+%s in a text', (code) => {
     expect(() => parseCatalog(withProduct((p) => (p.name = `a${char(code)}b`)))).toThrow('has control characters');
   });
 
@@ -130,6 +130,19 @@ describe('catalog hardening', () => {
     const big = new Response('x'.repeat(MAX_CATALOG_BYTES + 1));
     Object.defineProperty(big, 'url', { value: DEFAULT_CATALOG_URL });
     await expect(loadCatalog(DEFAULT_CATALOG_URL, () => Promise.resolve(big))).rejects.toThrow('larger than');
+  });
+});
+
+describe('size and joiners', () => {
+  it('refuses by content-length without reading the body', async () => {
+    const response = new Response('{}', { headers: { 'content-length': String(MAX_CATALOG_BYTES + 1) } });
+    Object.defineProperty(response, 'url', { value: DEFAULT_CATALOG_URL });
+    await expect(loadCatalog(DEFAULT_CATALOG_URL, () => Promise.resolve(response))).rejects.toThrow('larger than');
+  });
+
+  it('keeps accepting ZWJ and ZWNJ (emoji, Persian) but refuses the zero-width space', () => {
+    expect(CONTROL.test('a\u200db\u200cc')).toBe(false);
+    expect(CONTROL.test('a\u200bb')).toBe(true);
   });
 });
 

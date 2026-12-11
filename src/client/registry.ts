@@ -104,15 +104,17 @@ const LOCK_STALE_MS = 60_000;
  */
 export async function withRegistryLock<T>(file: string, work: () => Promise<T>): Promise<T> {
   const lock = `${file}.lock`;
+  const token = randomBytes(8).toString('hex');
   await mkdir(dirname(file), { recursive: true });
   for (let attempt = 0; ; attempt++) {
     try {
-      await (await open(lock, 'wx', 0o600)).close();
+      const handle = await open(lock, 'wx', 0o600);
+      await handle.writeFile(token).finally(() => handle.close());
       break;
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
       const age = await stat(lock).then((info) => Date.now() - info.mtimeMs, () => 0);
-      if (age > LOCK_STALE_MS) await rm(lock, { force: true });
+      if (age > LOCK_STALE_MS) await takeOverStale(lock);
       else if (attempt >= LOCK_TRIES) throw new Error(`registry ${file}: locked by another gvmarket (remove ${lock} if none is running)`);
       else await new Promise((resolve) => setTimeout(resolve, LOCK_RETRY_MS));
     }
@@ -120,8 +122,22 @@ export async function withRegistryLock<T>(file: string, work: () => Promise<T>):
   try {
     return await work();
   } finally {
-    await rm(lock, { force: true });
+    // Only the lock this call created: after a takeover (work over a minute) the file is another process's.
+    if ((await readFile(lock, 'utf8').catch(() => undefined)) === token) await rm(lock, { force: true });
   }
+}
+
+/** Removes a stale lock by renaming it first: of two waiters only one wins the rename. If what was moved turns out fresh (another waiter had already replaced it), it is put back. */
+async function takeOverStale(lock: string): Promise<void> {
+  const moved = `${lock}.${randomBytes(4).toString('hex')}`;
+  try {
+    await rename(lock, moved);
+  } catch {
+    return;
+  }
+  const age = await stat(moved).then((info) => Date.now() - info.mtimeMs, () => Infinity);
+  if (age > LOCK_STALE_MS) await rm(moved, { force: true });
+  else await rename(moved, lock).catch(() => rm(moved, { force: true }));
 }
 
 export const findEntry = (registry: Registry, id: string): RegistryEntry | undefined =>
