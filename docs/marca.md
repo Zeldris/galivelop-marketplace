@@ -30,4 +30,8 @@ mismos paquetes `@fontsource-variable` que usa el Portal.
 
 ## Propio del marketplace
 
-Nada visual todavía.
+La página sigue la composición del Portal (cabecera, tarjetas de producto, cabeza de producto y descargas) con sus
+nombres de clase, escrita en [`src/styles/marketplace.css`](../src/styles/marketplace.css). Lo que el Portal no tiene:
+
+- **Distintivo «Beta»** en la cabecera: monoespaciada en mayúsculas, tinte celeste y borde de 1 px del celeste hondo.
+- **Ficha de cada descarga:** tamaño, SHA-256 (se parte en líneas) e instrucciones, como lista de datos.
