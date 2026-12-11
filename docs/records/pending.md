@@ -21,3 +21,7 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - (revisión MK4) `src/generator/github.ts`: la versión de la API (`2022-11-28`) y el límite `per_page` 100 van sin fecha ni fuente.
 - (revisión MK4) Los tags `-preview`, `-pre.1` o `-dev` sin la marca prerelease de GitHub cuentan como estables; la decisión 21 solo nombra a, b y rc.
 - (MK7) La Action tiene que pasar siempre `--previous` (sin él y con la API caída sale un catálogo vacío con código 0) y llevar una prueba de humo de `npm run catalog` contra GitHub real.
+- (revisión MK5, antes de MK6) `src/styles/brand-rules.test.ts:41`: sin `;` en la última declaración, `valueOf` lee tras la `}` y `border-radius: 0` falla; cortar en `;` o `}`.
+- (revisión MK5) `src/styles/brand-rules.test.ts:128,139`: solo mira la primera declaración de cada línea; recorrerlas con `matchAll`.
+- (revisión MK5) `src/styles/brand-rules.test.ts:92`: un selector `#add` cuenta como color y `color: red` pasa; buscar solo en valores, con los nombrados.
+- (revisión MK5) `src/brand/check.ts:24`: el aviso debe pedir `git fetch` en el Portal antes de `brand:sync`, que copia su `origin/main` local.

@@ -13,7 +13,7 @@ Estado de cada fila: `pendiente`, `en curso` o `hecho (fecha)`; lo marca `python
 | MK2 | Esqueleto Vite + React + TS como el Portal; `npm run check` (tipos, tests, build) en el check y en el CI. | hecho (2026-12-11) |
 | MK3 | Esquema del manifiesto, `products.json` y manifiestos de ejemplo para los tests. | hecho (2026-12-11) |
 | MK4 | Generador de `catalog.json`: última release estable, manifiesto en su tag, descargas por patrón, `SHA256SUMS`, última entrada buena y avisos. | hecho (2026-12-11) |
-| MK5 | Marca: `docs/marca.md` que remite al Portal; copia de tokens, logo y fuentes con el commit del Portal apuntado; check de deriva. | pendiente |
+| MK5 | Marca: `docs/marca.md` que remite al Portal; copia de tokens, logo y fuentes con el commit del Portal apuntado; check de deriva. | hecho (2026-12-11) |
 | MK6 | Página: portada, detalle, detección de plataforma, i18n como el Portal, distintivo «Beta». | pendiente |
 | MK7 | Action de Pages: cron diario y lanzamiento manual; avisos visibles. | pendiente |
 | MK8 | GVSDealer: Petición de manifiesto a cada producto, suscripción a sus anuncios, Petición al Portal para enlazar. | pendiente |
