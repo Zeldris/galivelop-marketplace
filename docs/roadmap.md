@@ -25,7 +25,7 @@ Estado de cada fila: `pendiente`, `en curso` o `hecho (fecha)`; lo marca `python
 | MK9 | Seguimiento de las Peticiones de MK8 hasta que cada producto público con release tenga manifiesto. | en curso |
 | MK10 | SEO y vista previa de enlaces de la página (skill `gw-seo`). | pendiente |
 | MK11 | Guía para autores de productos: cómo escribir el manifiesto y publicar descargas y `SHA256SUMS`. | pendiente |
-| MK20 | Barrido del esquema del manifiesto y su validación: los leves de la revisión de MK3 marcados «MK20» en `docs/records/pending.md`. | en curso |
+| MK20 | Barrido del esquema del manifiesto y su validación: los leves de la revisión de MK3 marcados «MK20» en `docs/records/pending.md`. | hecho |
 
 ## `0.3.0` Beta: cliente en Linux
 
