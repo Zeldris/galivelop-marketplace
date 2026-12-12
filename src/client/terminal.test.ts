@@ -1,6 +1,6 @@
 import { PassThrough } from 'node:stream';
 import { describe, expect, it } from 'vitest';
-import { confirm, runScript } from './terminal.ts';
+import { capture, confirm, hasCommand, runScript } from './terminal.ts';
 
 describe('confirm', () => {
   it('reads yes and no from a stream that is not a terminal', async () => {
@@ -24,5 +24,20 @@ describe('runScript', () => {
   it('resolves with the exit code', async () => {
     expect(await runScript('sh', ['-c', 'exit 3'])).toBe(3);
     expect(await runScript('sh', ['-c', 'exit 0'])).toBe(0);
+  });
+});
+
+describe('hasCommand', () => {
+  it('finds sh on PATH and not a missing name; ignores relative folders', async () => {
+    expect(await hasCommand('sh')).toBe(true);
+    expect(await hasCommand('gvmarket-no-such-command')).toBe(false);
+    expect(await hasCommand('sh', 'bin:.')).toBe(false);
+  });
+});
+
+describe('capture', () => {
+  it('returns the output and the exit code, with arguments not read by a shell', async () => {
+    expect(await capture('printf', ['%s', '$HOME;x'])).toEqual({ code: 0, stdout: '$HOME;x' });
+    expect((await capture('sh', ['-c', 'exit 4'])).code).toBe(4);
   });
 });

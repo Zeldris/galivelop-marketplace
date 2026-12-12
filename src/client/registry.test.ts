@@ -64,6 +64,12 @@ describe('parseRegistry', () => {
     expect(() => parseRegistry({ schemaVersion: 1, products: [{ ...entry, type: 'script' }] })).not.toThrow();
   });
 
+  it('accepts a deb entry with its package, and an old registry whose entries have no package', () => {
+    const deb = { ...entry, type: 'deb', package: 'demo-app+1.x' };
+    expect(parseRegistry({ schemaVersion: 1, products: [deb] }).products[0]).toEqual(deb);
+    expect(parseRegistry({ schemaVersion: 1, products: [entry, { ...entry, id: 'other', type: 'script' }] }).products).toHaveLength(2);
+  });
+
   it.each([
     ['null', null, 'not a registry of schema version 1'],
     ['a list', [], 'not a registry of schema version 1'],
@@ -72,7 +78,11 @@ describe('parseRegistry', () => {
     ['an entry that is not an object', { schemaVersion: 1, products: ['demo'] }, 'products[0]: not an object'],
     ['a reserved id', { schemaVersion: 1, products: [{ ...entry, id: 'gl' }] }, 'products[0].id: not a valid product id'],
     ['the id __proto__', { schemaVersion: 1, products: [{ ...entry, id: '__proto__' }] }, 'products[0].id: not a valid product id'],
-    ['another type', { schemaVersion: 1, products: [{ ...entry, type: 'deb' }] }, 'products[0].type: not appimage or script'],
+    ['another type', { schemaVersion: 1, products: [{ ...entry, type: 'nsis' }] }, 'products[0].type: not appimage, deb or script'],
+    ['a deb without package', { schemaVersion: 1, products: [{ ...entry, type: 'deb' }] }, 'products[0].package: not a Debian package name'],
+    ['a deb package that reads as an option', { schemaVersion: 1, products: [{ ...entry, type: 'deb', package: '-y' }] }, 'products[0].package: not a Debian package name'],
+    ['a deb package with capitals', { schemaVersion: 1, products: [{ ...entry, type: 'deb', package: 'Demo' }] }, 'products[0].package: not a Debian package name'],
+    ['a package on an AppImage', { schemaVersion: 1, products: [{ ...entry, package: 'demo' }] }, 'products[0].package: only a deb has one'],
     ['a missing tag', { schemaVersion: 1, products: [{ ...entry, tag: undefined }] }, 'products[0].tag: not a text'],
     ['a version with an escape', { schemaVersion: 1, products: [{ ...entry, version: `1${String.fromCodePoint(0x1b)}` }] }, 'products[0].version: not a text'],
     ['a repeated id', { schemaVersion: 1, products: [entry, entry] }, "products[1].id: 'demo' is repeated"],
