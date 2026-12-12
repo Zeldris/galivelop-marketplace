@@ -527,6 +527,27 @@ describe('deb', () => {
     expect(ran).toEqual([]);
   });
 
+  it('a file swapped while the question is open is not installed', async () => {
+    const swapping: Deps = {
+      ...deps(),
+      confirm: async (prompt) => {
+        asked.push(prompt);
+        writeFileSync(debFile(), 'another package');
+        return true;
+      },
+    };
+    expect(await install('demo', swapping, { catalog: catalog([debProduct()]) })).toBe(1);
+    expect(err).toContain('changed while waiting');
+    expect(ran).toEqual([]);
+    expect(existsSync(paths.registry)).toBe(false);
+  });
+
+  it('a registry that cannot be written after apt says the package is installed', async () => {
+    mkdirSync(paths.registry, { recursive: true }); // a directory where the file should go
+    expect(await install('demo', deps(), { catalog: catalog([debProduct()]) })).toBe(1);
+    expect(err).toContain('apt installed the package demo-app but it could not be registered');
+  });
+
   it('a failing apt registers nothing', async () => {
     scriptCode = 100;
     expect(await install('demo', deps(), { catalog: catalog([debProduct()]) })).toBe(1);

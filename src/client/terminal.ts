@@ -26,7 +26,6 @@ export const runScript = (command: string, args: string[]): Promise<number> =>
     child.on('close', (code) => resolve(code ?? 1));
   });
 
-
 /** Whether `name` is an executable file in one of the absolute folders of PATH. */
 export async function hasCommand(name: string, path = process.env.PATH ?? ''): Promise<boolean> {
   for (const folder of path.split(delimiter)) {

@@ -30,3 +30,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - (MK13) Pendiente de otra máquina: instalar y quitar un `.deb` de verdad con `apt` y `pkexec`/`sudo` en Debian o Ubuntu (la Steam Deck usa `pacman`: allí solo se prueba que enseña las instrucciones); mirar si apt avisa al leer un archivo de `$HOME` con el usuario `_apt`.
 - (MK13) `src/client/commands.ts` (`installDeb`): al actualizar no se comprueba que el paquete del `.deb` coincida con el `package` ya registrado; guarda el nuevo.
 - (MK13) `src/client/commands.ts` (`removeDeb`): la revalidación del nombre de paquete es redundante con la de `readRegistry`.
+- (revisión MK13) `src/client/commands.ts`: `apt install` y `apt remove` van sin `-y`; con `--yes` sin terminal, apt vuelve a preguntar, lee EOF y aborta.
+- (revisión MK13) `src/client/catalog.ts` (`chooseDownload`): sin herramientas de apt, un script solo con instrucciones gana a las instrucciones del deb.
+- (revisión MK13) `src/client/commands.ts` (`typeChanged`): un deb instalado cuando faltan `pkexec` o `sudo` y el catálogo ofrece un script falla como «cambió de tipo», no como herramientas que faltan.

@@ -1,4 +1,5 @@
 // The gvmarket commands as functions of injected pieces (environment, fetch, terminal, script runner): no global is touched here.
+import { createHash } from 'node:crypto';
 import { mkdir, readFile, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { CatalogProduct, Language } from '../data/types.ts';
@@ -175,6 +176,8 @@ async function installProduct(context: Context, product: CatalogProduct, updatin
   return 0;
 }
 
+const sha256Of = async (file: string): Promise<string> => createHash('sha256').update(await readFile(file)).digest('hex');
+
 const shown = (value: string): string => value.replace(new RegExp(CONTROL.source, 'gu'), '?').slice(0, 100);
 
 /**
@@ -200,17 +203,25 @@ async function installDeb(
     const packageName = field.stdout.trim();
     if (field.code !== 0 || !PACKAGE_NAME.test(packageName)) return fail(context, 'badPackage', { name, package: shown(packageName) });
     context.out('debPackage', { name, package: packageName });
+    // The file lives where the user's other processes can write while the question is open: apt gets it only if it is still the one that was read.
+    const before = await sha256Of(file);
     if (!(await context.ask('confirmDeb', { package: packageName, ...details }))) {
       context.out('debNotInstalled');
       return 1;
     }
+    if ((await sha256Of(file)) !== before) return fail(context, 'debChanged', { package: packageName });
     const elevate = (await context.elevate()) as string;
     const code = await context.deps.runScript(elevate, ['apt', 'install', file]);
     if (code !== 0) {
       context.err('debFailed', { code });
       return 1;
     }
-    await updateRegistry(context, (current) => withEntry(current, { ...entry, package: packageName }));
+    try {
+      await updateRegistry(context, (current) => withEntry(current, { ...entry, package: packageName }));
+    } catch (error) {
+      // apt has already installed it: say so, so the person can remove it by hand.
+      return fail(context, 'debNotRegistered', { package: packageName, reason: error instanceof Error ? error.message : String(error) });
+    }
     context.out('debDone', { id: product.id, version: product.version, package: packageName });
     return 0;
   } finally {
