@@ -2,13 +2,14 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { CatalogProduct, Language } from '../data/types.ts';
+import type { CatalogDownload, CatalogProduct, Language, Platform } from '../data/types.ts';
 import type { Fetch } from '../generator/github.ts';
 import { chooseDownload, CONTROL, DEFAULT_CATALOG_URL, isValidId, loadCatalog } from './catalog.ts';
 import { downloadAsset } from './download.ts';
 import { installAppImage, installScript, removeAppImage } from './install.ts';
 import { message, pickLanguage, type MessageKey } from './messages.ts';
 import { clientPaths, type ClientPaths } from './paths.ts';
+import { parseUninstallCommand } from './windows.ts';
 import { findEntry, PACKAGE_NAME, readRegistry, withEntry, withoutEntry, withRegistryLock, writeRegistry, type Registry, type RegistryEntry } from './registry.ts';
 
 export interface Deps {
@@ -27,6 +28,12 @@ export interface Deps {
   hasCommand: (name: string) => Promise<boolean>;
   /** Runs `command` with `args` without a shell; resolves with the exit code and the standard output. */
   capture: (command: string, args: string[]) => Promise<{ code: number; stdout: string }>;
+  /** Where gvmarket runs (decision 38). */
+  platform: Platform;
+  /** Runs an NSIS installer or uninstaller; resolves with the exit code. Asks Windows for administrator rights when it needs them (decision 39). */
+  runInstaller: (file: string, args: string[]) => Promise<number>;
+  /** The `UninstallString` that the product left in the Windows registry under its id (decision 37), if any. */
+  uninstallString: (id: string) => Promise<string | undefined>;
 }
 
 export interface Options {
@@ -42,7 +49,7 @@ class Context {
     this.deps = deps;
     this.options = options;
     this.language = pickLanguage(deps.env);
-    this.paths = clientPaths(deps.env, deps.home);
+    this.paths = clientPaths(deps.env, deps.home, deps.platform);
   }
   t(key: MessageKey, values?: Record<string, string | number>): string {
     return message(this.language, key, values);
@@ -84,7 +91,7 @@ const fail = (context: Context, key: MessageKey, values?: Record<string, string 
 };
 
 function showInstructions(context: Context, product: CatalogProduct): void {
-  for (const item of product.platforms['linux-x64'] ?? []) {
+  for (const item of product.platforms[context.deps.platform] ?? []) {
     if (item.instructions) context.deps.stdout(`${item.instructions[context.language]}\n`);
   }
 }
@@ -92,7 +99,7 @@ function showInstructions(context: Context, product: CatalogProduct): void {
 /** Downloads and installs one product; returns the exit code. The registry is written only after a success.
  * With `updating`, an update that is not completed (instructions only, script not run) is a failure (code 1), not a success. */
 async function installProduct(context: Context, product: CatalogProduct, updating = false): Promise<number> {
-  const choice = chooseDownload(product, { debTools: (await context.elevate()) !== undefined });
+  const choice = chooseDownload(product, { platform: context.deps.platform, debTools: (await context.elevate()) !== undefined });
   if (choice.kind === 'unsupported') {
     context.err('unsupported', { id: product.id, url: product.releaseUrl });
     showInstructions(context, product);
@@ -153,6 +160,7 @@ async function installProduct(context: Context, product: CatalogProduct, updatin
   }
   const details = { sha256: asset.sha256 ?? '?', size: asset.size };
   if (choice.kind === 'deb') return installDeb(context, product, file, asset.name, details, entry('deb'));
+  if (choice.kind === 'nsis') return installNsis(context, product, file, asset.name, details, entry('nsis'), choice.download.instructions);
   // An update asks before replacing the saved script: a no leaves the old file and the old registry tag together.
   if (updating && !(await context.ask('confirmRun', details))) {
     await rm(file, { force: true });
@@ -230,6 +238,51 @@ async function installDeb(
   }
 }
 
+/**
+ * Decision 38: the installer is run as it is, silently (`/S`), only after a yes and only if it is still the file that
+ * was downloaded; never through a shell. The entry is written after a success.
+ */
+async function installNsis(
+  context: Context,
+  product: CatalogProduct,
+  downloaded: string,
+  name: string,
+  details: { sha256: string; size: number },
+  entry: RegistryEntry,
+  instructions: CatalogDownload['instructions'],
+): Promise<number> {
+  const folder = join(context.paths.dataDir, 'installers');
+  const file = join(folder, `${product.id}.exe`);
+  try {
+    if (!isValidId(product.id)) throw new Error(`'${product.id}': not a valid product id`);
+    await mkdir(folder, { recursive: true });
+    await rename(downloaded, file);
+    // The file lives where the user's other processes can write while the question is open.
+    const before = await sha256Of(file);
+    if (!(await context.ask('confirmNsis', { name, ...details }))) {
+      context.out('nsisNotInstalled');
+      return 1;
+    }
+    if ((await sha256Of(file)) !== before) return fail(context, 'nsisChanged', { id: product.id });
+    const code = await context.deps.runInstaller(file, ['/S']);
+    if (code !== 0) {
+      context.err('nsisFailed', { code });
+      if (instructions) context.deps.stdout(`${instructions[context.language]}\n`);
+      return 1;
+    }
+    try {
+      await updateRegistry(context, (current) => withEntry(current, entry));
+    } catch (error) {
+      return fail(context, 'nsisNotRegistered', { id: product.id, reason: error instanceof Error ? error.message : String(error) });
+    }
+    context.out('nsisDone', { id: product.id, version: product.version });
+    return 0;
+  } finally {
+    await rm(downloaded, { force: true });
+    await rm(file, { force: true });
+  }
+}
+
 /** Read-modify-write of the registry under the lock; `change` returning undefined leaves it untouched. */
 async function updateRegistry(context: Context, change: (registry: Registry) => Registry | undefined, after?: () => Promise<void>): Promise<void> {
   const file = context.paths.registry;
@@ -296,7 +349,7 @@ export function update(id: string | undefined, deps: Deps, options: Options = {}
         status = fail(context, 'unknownProduct', { id: entry.id });
       } else if (product.tag === entry.tag) {
         context.out('upToDate', { id: entry.id, version: entry.version });
-      } else if (typeChanged(chooseDownload(product, { debTools: (await context.elevate()) !== undefined }).kind, entry.type)) {
+      } else if (typeChanged(chooseDownload(product, { platform: context.deps.platform, debTools: (await context.elevate()) !== undefined }).kind, entry.type)) {
         status = fail(context, 'typeChanged', { id: entry.id });
       } else {
         context.out('updating', { id: entry.id, from: entry.version, to: product.version });
@@ -316,7 +369,7 @@ export function update(id: string | undefined, deps: Deps, options: Options = {}
  * instructions or to a script; neither replaces an installed deb. */
 function typeChanged(kind: string, installed: RegistryEntry['type']): boolean {
   if (installed === 'deb' && kind === 'script') return true;
-  return ['appimage', 'deb', 'script'].includes(kind) && kind !== installed;
+  return ['appimage', 'deb', 'nsis', 'script'].includes(kind) && kind !== installed;
 }
 
 export function remove(id: string, deps: Deps, options: Options = {}): Promise<number> {
@@ -324,13 +377,14 @@ export function remove(id: string, deps: Deps, options: Options = {}): Promise<n
     if (!isValidId(id)) return fail(context, 'notInstalled', { id });
     const found = findEntry(await readRegistry(context.paths.registry), id);
     if (found?.type === 'deb') return removeDeb(context, found);
+    if (found?.type === 'nsis') return removeNsis(context, found);
     let failure: number | undefined;
     // Registry first: if writing it fails nothing was deleted; if deleting fails afterwards only loose files remain, never an entry without its files.
     await updateRegistry(context, (registry) => {
       const entry = findEntry(registry, id);
       if (!entry) failure = fail(context, 'notInstalled', { id });
       else if (entry.type === 'script') failure = fail(context, 'cannotRemoveScript', { id });
-      else if (entry.type === 'deb') failure = fail(context, 'notInstalled', { id }); // became a deb meanwhile: run remove again
+      else if (entry.type === 'deb' || entry.type === 'nsis') failure = fail(context, 'notInstalled', { id }); // became a deb or nsis meanwhile: run remove again
       else return withoutEntry(registry, id);
       return undefined;
       // The files go while the lock is still held: a concurrent install of the same id cannot have its new files deleted.
@@ -359,6 +413,26 @@ async function removeDeb(context: Context, entry: RegistryEntry): Promise<number
     const current = findEntry(registry, id);
     return current?.type === 'deb' && current.package === name ? withoutEntry(registry, id) : undefined;
   });
+  context.out('removed', { id });
+  return 0;
+}
+
+/**
+ * Decision 37: the uninstaller is the one the product left in the Windows registry under its id, run silently after a
+ * yes, outside the registry lock; the entry goes only if it exited with 0 and is still the same. NSIS uninstallers may
+ * hand over to a copy of themselves and exit before it ends: that cannot be told from here.
+ */
+async function removeNsis(context: Context, entry: RegistryEntry): Promise<number> {
+  const { id } = entry;
+  const uninstall = parseUninstallCommand((await context.deps.uninstallString(id)) ?? '');
+  if (!uninstall) return fail(context, 'cannotRemoveNsis', { id });
+  if (!(await context.ask('confirmRemoveNsis', { id }))) {
+    context.out('cancelled');
+    return 1;
+  }
+  const code = await context.deps.runInstaller(uninstall.file, uninstall.args);
+  if (code !== 0) return fail(context, 'removeFailed', { code });
+  await updateRegistry(context, (registry) => (findEntry(registry, id)?.type === 'nsis' ? withoutEntry(registry, id) : undefined));
   context.out('removed', { id });
   return 0;
 }

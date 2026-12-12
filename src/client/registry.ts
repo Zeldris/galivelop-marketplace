@@ -5,7 +5,7 @@ import { mkdir, open, readFile, rename, rm, stat } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { CONTROL, isValidId } from './catalog.ts';
 
-export const REGISTRY_TYPES = ['appimage', 'deb', 'script'] as const;
+export const REGISTRY_TYPES = ['appimage', 'deb', 'nsis', 'script'] as const;
 
 /** Debian package name rule (Policy 5.6.1); also keeps a name from being read as an option. */
 export const PACKAGE_NAME = /^[a-z0-9][a-z0-9+.-]+$/;
@@ -67,7 +67,7 @@ export function parseRegistry(value: unknown): Registry {
     const where = `products[${index}]`;
     if (!isObject(entry)) throw new Error(`${where}: not an object`);
     if (!isValidId(entry.id)) throw new Error(`${where}.id: not a valid product id`);
-    if (!(REGISTRY_TYPES as readonly unknown[]).includes(entry.type)) throw new Error(`${where}.type: not appimage, deb or script`);
+    if (!(REGISTRY_TYPES as readonly unknown[]).includes(entry.type)) throw new Error(`${where}.type: not appimage, deb, nsis or script`);
     if (entry.type === 'deb' ? typeof entry.package !== 'string' || !PACKAGE_NAME.test(entry.package) : entry.package !== undefined) {
       throw new Error(`${where}.package: ${entry.type === 'deb' ? 'not a Debian package name' : 'only a deb has one'}`);
     }

@@ -68,6 +68,11 @@ Each download has a `type` and, depending on it, `asset` and `instructions`:
 | `script` | both | optional | required without `asset` |
 | `plugin` | both | optional | required without `asset` |
 
+For `nsis`, `gvmarket` installs by running the installer with `/S` (silent), and removes by running the uninstaller
+named by the `UninstallString` of the Windows registry key `Software\Microsoft\Windows\CurrentVersion\Uninstall\<id>`,
+where `<id>` is the product `id` of your manifest. Make your installer write that key (NSIS: `WriteRegStr HKCU` or
+`HKLM` with that name), or `gvmarket remove` will only tell the person to remove it from Windows settings.
+
 A type appears at most once per platform. `instructions` is an object with `es`, `gl` and `en`, like `description`.
 
 Order matters: the main button of the product page offers the first download that has a file for the visitor's

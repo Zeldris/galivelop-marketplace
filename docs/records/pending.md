@@ -33,3 +33,6 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - (revisión MK13) `src/client/commands.ts`: `apt install` y `apt remove` van sin `-y`; con `--yes` sin terminal, apt vuelve a preguntar, lee EOF y aborta.
 - (revisión MK13) `src/client/catalog.ts` (`chooseDownload`): sin herramientas de apt, un script solo con instrucciones gana a las instrucciones del deb.
 - (revisión MK13) `src/client/commands.ts` (`typeChanged`): un deb instalado cuando faltan `pkexec` o `sudo` y el catálogo ofrece un script falla como «cambió de tipo», no como herramientas que faltan.
+- (MK14) Pendiente de una máquina Windows x64: construir `gvmarket.exe` (`npm run client:build`; quizá haya que quitar la firma de `node.exe` antes de `postject`), instalar y quitar un NSIS de verdad, ver que `reg query` y el `UninstallString` salen como se supone y que el arranque por PowerShell con `-Verb RunAs` pide permiso a Windows.
+- (MK14) Un desinstalador NSIS suele copiarse a una carpeta temporal y salir antes de terminar: `gvmarket remove` da por quitado el producto cuando el desinstalador sale con 0, aunque siga trabajando.
+- (MK14) Falta un trabajo de CI en `windows-latest` que construya `gvmarket.exe` (un workflow aparte: `check.yml` es del flujo) y que la release lo publique.

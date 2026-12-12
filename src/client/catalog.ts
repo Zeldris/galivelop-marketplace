@@ -9,6 +9,7 @@ import {
   type Catalog,
   type CatalogDownload,
   type CatalogProduct,
+  type Platform,
 } from '../data/types.ts';
 import type { Fetch } from '../generator/github.ts';
 import { httpsGet } from './https.ts';
@@ -177,22 +178,35 @@ type WithAsset = CatalogDownload & { asset: NonNullable<CatalogDownload['asset']
 /**
  * The download the client uses on linux-x64 (decision 36): an AppImage, else a deb when the system can install it,
  * else a script; then the instructions of a deb the system cannot install (`debInstructions`, decision 34) or of a
- * plugin (decision 35); else nothing it knows.
+ * plugin (decision 35); else nothing it knows. On Windows (decision 38): an NSIS installer, else a plugin's instructions.
  */
 export type Choice =
   | { kind: 'appimage'; download: WithAsset }
   | { kind: 'deb'; download: WithAsset }
+  | { kind: 'nsis'; download: WithAsset }
   | { kind: 'script'; download: CatalogDownload }
   | { kind: 'debInstructions'; download: CatalogDownload }
   | { kind: 'plugin'; download: CatalogDownload }
   | { kind: 'unsupported'; downloads: CatalogDownload[] };
 
 export interface ChooseOptions {
+  /** Where the client runs; `linux-x64` by default. */
+  platform?: Platform;
   /** apt, dpkg-deb and a way to run as root (pkexec or sudo) are on this system. */
   debTools?: boolean;
 }
 
 export function chooseDownload(product: CatalogProduct, options: ChooseOptions = {}): Choice {
+  if (options.platform === 'windows-x64') {
+    // Decision 38: on Windows an NSIS installer with a file, else the instructions of a plugin, else nothing it knows.
+    const downloads = product.platforms['windows-x64'] ?? [];
+    const nsis = downloads.find((item) => item.type === 'nsis' && item.asset);
+    if (nsis?.asset) return { kind: 'nsis', download: { ...nsis, asset: nsis.asset } };
+    // A script is not run on Windows (it needs bash): its instructions are shown as for any unsupported product.
+    const plugin = downloads.find((item) => item.type === 'plugin');
+    if (plugin) return { kind: 'plugin', download: plugin };
+    return { kind: 'unsupported', downloads };
+  }
   const downloads = product.platforms['linux-x64'] ?? [];
   const appimage = downloads.find((item) => item.type === 'appimage' && item.asset);
   if (appimage?.asset) return { kind: 'appimage', download: { ...appimage, asset: appimage.asset } };

@@ -14,8 +14,8 @@ build (output in `dist/`). The brand files are copies from the Portal: `npm run 
 
 ## Command-line client
 
-`gvmarket` lists, installs, updates and removes the products of the catalog from a terminal (Linux x86_64).
-`npm run client:build` writes it to `dist-client/gvmarket`, a single executable that needs no Node.
+`gvmarket` lists, installs, updates and removes the products of the catalog from a terminal (Linux x86_64; Windows x86_64 in progress, see the roadmap).
+`npm run client:build` writes it to `dist-client/gvmarket` (`gvmarket.exe` on Windows), a single executable that needs no Node. Each one is built on its own system.
 
 ```
 gvmarket list
@@ -26,7 +26,7 @@ gvmarket remove <id>
 
 `--catalog <file or https URL>` replaces the published catalog. Every download is https only and its sha256 is checked
 against the catalog; it asks for confirmation in a terminal and never without one. AppImages go to `~/Applications` with
-a menu entry; what it installed is recorded in `~/.local/share/gvmarket`. Messages follow `LANG` (es, gl, en). The
+a menu entry; what it installed is recorded in `~/.local/share/gvmarket` (`%LOCALAPPDATA%\gvmarket` on Windows, where it runs NSIS installers silently). Messages follow `LANG` (es, gl, en). The
 contract is in [docs/design/marketplace.md](docs/design/marketplace.md), in Spanish.
 
 ## Licence
