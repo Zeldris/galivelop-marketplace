@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { appImagePath, clientPaths, desktopPath, iconPath } from './paths.ts';
 
@@ -46,5 +47,12 @@ describe('product paths', () => {
 
   it.each(['', 'svg/..', 'PNG', 'toolong'])('refuse the icon extension %j', (extension) => {
     expect(() => iconPath(paths, 'demo', extension)).toThrow('not allowed');
+  });
+});
+
+describe('clientPaths on Windows', () => {
+  it('uses LOCALAPPDATA, else <home>/AppData/Local, and ignores XDG_DATA_HOME', () => {
+    expect(clientPaths({ LOCALAPPDATA: '/data/local', XDG_DATA_HOME: '/xdg' }, '/x/ana', 'windows-x64').dataDir).toBe(join('/data/local', 'gvmarket'));
+    expect(clientPaths({ LOCALAPPDATA: 'relative' }, '/x/ana', 'windows-x64').dataDir).toBe(join('/x/ana', 'AppData', 'Local', 'gvmarket'));
   });
 });

@@ -62,6 +62,7 @@ describe('parseRegistry', () => {
   it('accepts an empty registry and a script entry', () => {
     expect(parseRegistry(emptyRegistry())).toEqual(emptyRegistry());
     expect(() => parseRegistry({ schemaVersion: 1, products: [{ ...entry, type: 'script' }] })).not.toThrow();
+    expect(() => parseRegistry({ schemaVersion: 1, products: [{ ...entry, type: 'nsis' }] })).not.toThrow();
   });
 
   it('accepts a deb entry with its package, and an old registry whose entries have no package', () => {
@@ -78,7 +79,7 @@ describe('parseRegistry', () => {
     ['an entry that is not an object', { schemaVersion: 1, products: ['demo'] }, 'products[0]: not an object'],
     ['a reserved id', { schemaVersion: 1, products: [{ ...entry, id: 'gl' }] }, 'products[0].id: not a valid product id'],
     ['the id __proto__', { schemaVersion: 1, products: [{ ...entry, id: '__proto__' }] }, 'products[0].id: not a valid product id'],
-    ['another type', { schemaVersion: 1, products: [{ ...entry, type: 'nsis' }] }, 'products[0].type: not appimage, deb or script'],
+    ['another type', { schemaVersion: 1, products: [{ ...entry, type: 'plugin' }] }, 'products[0].type: not appimage, deb, nsis or script'],
     ['a deb without package', { schemaVersion: 1, products: [{ ...entry, type: 'deb' }] }, 'products[0].package: not a Debian package name'],
     ['a deb package that reads as an option', { schemaVersion: 1, products: [{ ...entry, type: 'deb', package: '-y' }] }, 'products[0].package: not a Debian package name'],
     ['a deb package with capitals', { schemaVersion: 1, products: [{ ...entry, type: 'deb', package: 'Demo' }] }, 'products[0].package: not a Debian package name'],

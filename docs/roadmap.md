@@ -40,7 +40,7 @@ Estado de cada fila: `pendiente`, `en curso` o `hecho (fecha)`; lo marca `python
 | Id | Tarea | Estado |
 |---|---|---|
 | MK13 | Tipos `deb` y `plugin` en el cliente, según las decisiones 33-36 de `docs/design/marketplace.md`. Prueba en la Steam Deck (pendiente de máquina). | hecho (2026-12-12) |
-| MK14 | Tipo `nsis` y el cliente en Windows x64. Prueba en una máquina Windows (pendiente de máquina). | pendiente |
+| MK14 | Tipo `nsis` y el cliente en Windows x64. Prueba en una máquina Windows (pendiente de máquina). | hecho salvo la prueba en Windows (2026-12-12) |
 | MK23 | Barrido de leves de `src/generator/validate.ts` (de la revisión MK20: `describe`, `validateProductList`, tipo inválido sin `asset`) y test que corra el binario de `gvmarket` con `--help` (leve de `scripts/build-client.ts`). | hecho (2026-12-12) |
 
 ## `0.5.0` Beta: app de escritorio

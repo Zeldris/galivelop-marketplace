@@ -8,16 +8,18 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/v040-mk23`, desde `main` (`7c161d2`); la rama de versión de la 0.4.0 aún por crear |
-| **Fase / tarea** | MK12 en curso (cliente `gvmarket`, contrato en `docs/design/marketplace.md`): trozo A hecho y revisado (`src/client/catalog.ts`, `paths.ts`, `registry.ts`, `https.ts` con sus tests); trozo B hecho (`download.ts`, `install.ts`); trozo C hecho y revisado (`messages.ts`, `commands.ts`, `cli.ts`; leves en pendientes); trozo D hecho y revisado (leves en pendientes; `scripts/build-client.ts`, `npm run client:build`, README; el ejecutable se probó en local). MK21 hecho y revisado. MK9 en curso: faltan los manifiestos de los demás productos. Presupuesto de compactaciones: 1 |
+| **Rama** | `claude/v040-mk14`, desde `version/0.4.0` (`93e6453`, con MK13 y MK23 fusionados) |
+| **Fase / tarea** | MK14 (tipo `nsis` y cliente en Windows): `src/client/windows.ts` (clave de desinstalación, `/S`, arranque con permisos por PowerShell), `platform` en `Deps`, `paths.ts` con `%LOCALAPPDATA%`, `build-client.ts` portable. MK9 en curso. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | `main` en `7c161d2` (0.3.0 fusionada, PR 15, CI verde) |
-| **Siguiente paso** | MK13 hecho, revisado (`Findings: 2`) y en el PR #17 a `version/0.4.0` (CI verde en `a991081`). Siguiente: fusionar el PR #17 con la confirmación de la persona, decidir qué más entra en la 0.4.0 y, antes de `main`, las tres fases de `AGENTS.md`. Pendiente de otra máquina: prueba real de `apt` en Debian/Ubuntu; `gvmarket` solo probado en Linux x64. MK9 sigue en curso (manifiestos de los demás productos) |
+| **Siguiente paso** | MK14 hecho (decisiones 37-40) y revisado el 2026-12-21: los tres hallazgos arreglados en `src/client/windows.ts` (UAC cancelado sale con error, `UninstallString` leído con PowerShell en UTF-8, `powershell.exe` por su ruta bajo `SystemRoot`); los leves, en `docs/records/pending.md`. Arreglo revisado (`41d4b8b`, sin hallazgos) y PR a `version/0.4.0`. Siguiente: CI del PR en verde y fusionarlo con confirmación de la persona; decidir Q-38 (`P-8xgbng`). Pendiente de una máquina Windows (ver `docs/records/pending.md`). Luego, antes de `main`, las tres fases de `AGENTS.md`. MK9 sigue en curso (manifiestos de los demás productos) |
 | **Check** | `bash .claude/gw/scripts/check.sh` (workflows, tests, tipos, build), antes `npm ci`: verde |
 
 Peticiones de MK8 (las sigue MK9): terminal `P-ws75p0`, shared-dealer `P-wffbca`, image-generator `P-5p8wmc`,
 workflow `P-7mh4cz`, voice-generator `P-r3rscf`, instalador-wmf-tarkor `P-zm2rhx`, Portal `P-37qzyb` (espera la 0.1.0).
 Estado el 2026-12-11 (MK9, 17:00 UTC): terminal entregada (v1.1.2) y `P-ws75p0` cerrada. shared-dealer e image-generator
 vistas, sin aceptar; workflow, voice-generator y instalador-wmf-tarkor sin acuse; Portal en espera de la web con producto.
+2026-12-21: entregadas y comprobadas shared-dealer, image-generator, voice-generator y Portal; cerradas, con las dos del disco
+(`P-1wrxaf`, `P-3h4zc1`). Nueva `P-8xgbng` (AppImage en `~/Desktop/galivelop-apps/`), pendiente de Q-38.
 
 ## Para la próxima publicación
 

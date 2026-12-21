@@ -1,9 +1,10 @@
 // Where gvmarket keeps things. Every path of a product is computed from its id, never read from the registry.
 import { isAbsolute, join } from 'node:path';
+import type { Platform } from '../data/types.ts';
 import { isValidId } from './catalog.ts';
 
 export interface ClientPaths {
-  /** `$XDG_DATA_HOME/gvmarket`, or `~/.local/share/gvmarket`. */
+  /** Linux: `$XDG_DATA_HOME/gvmarket`, or `~/.local/share/gvmarket`. Windows: `%LOCALAPPDATA%\gvmarket` (decision 40). */
   dataDir: string;
   /** `<dataDir>/installed.json` */
   registry: string;
@@ -15,11 +16,16 @@ export interface ClientPaths {
   desktopDir: string;
 }
 
-/** `home` and `XDG_DATA_HOME` come from the environment; a relative `XDG_DATA_HOME` is ignored, as the XDG spec says. */
-export function clientPaths(env: Record<string, string | undefined>, home: string): ClientPaths {
+/**
+ * `home` and `XDG_DATA_HOME` come from the environment; a relative `XDG_DATA_HOME` is ignored, as the XDG spec says.
+ * On Windows the data folder is `LOCALAPPDATA` (or `<home>\AppData\Local` when it is not absolute); the paths of
+ * AppImages and menu entries are not used there.
+ */
+export function clientPaths(env: Record<string, string | undefined>, home: string, platform: Platform = 'linux-x64'): ClientPaths {
   if (!home || !isAbsolute(home)) throw new Error(`home folder '${home}': not an absolute path`);
-  const xdg = env.XDG_DATA_HOME;
-  const dataHome = xdg && isAbsolute(xdg) ? xdg : join(home, '.local', 'share');
+  const xdg = platform === 'windows-x64' ? env.LOCALAPPDATA : env.XDG_DATA_HOME;
+  const fallback = platform === 'windows-x64' ? join(home, 'AppData', 'Local') : join(home, '.local', 'share');
+  const dataHome = xdg && isAbsolute(xdg) ? xdg : fallback;
   const dataDir = join(dataHome, 'gvmarket');
   return {
     dataDir,
