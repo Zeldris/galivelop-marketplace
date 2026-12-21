@@ -338,7 +338,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-38
 - Refs:
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: Petición P-8xgbng (galivelop-social-manage): ¿aceptamos que los AppImage vivan en ~/Desktop/galivelop-apps/ con el logo o monograma de cada app (GVMK para el Marketplace)?
 - Recommendation: Aceptar, como tarea nueva de 0.4.0 después del PR de MK14: gvmarket instala los AppImage en ~/Desktop/galivelop-apps/ y mueve ahí los ya instalados en ~/Applications al actualizarlos
+- Answer: a (sí, aceptar)
+- Answered: 2026-12-21
