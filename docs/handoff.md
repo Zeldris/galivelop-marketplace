@@ -11,7 +11,7 @@
 | **Rama** | `claude/v040-mk24`, desde `version/0.4.0` (`a7b61e2`, con MK14 fusionado por el PR 18) |
 | **Fase / tarea** | MK24 hecha y revisada (AppImage en `~/Desktop/galivelop-apps/`, decisión 41, `P-8xgbng`). MK9 en curso. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | `main` en `7c161d2` (0.3.0 fusionada, PR 15, CI verde) |
-| **Siguiente paso** | PR de `claude/v040-mk24` a `version/0.4.0` y entrega con `gvsd deliver P-8xgbng --commit <sha>`; la persona confirma la fusión. Pendiente de una máquina Windows la prueba de MK14 (`docs/records/pending.md`). Antes de `main`, las tres fases de `AGENTS.md`. MK9 sigue en curso (manifiestos de los demás productos) |
+| **Siguiente paso** | PR 19 (`claude/v040-mk24` → `version/0.4.0`, CI verde): la persona confirma la fusión. `P-8xgbng` entregada con `dbd3d68`; la cierra quien la pidió. Pendiente de una máquina Windows la prueba de MK14 (`docs/records/pending.md`). Antes de `main`, las tres fases de `AGENTS.md`. MK9 sigue en curso (manifiestos de los demás productos) |
 | **Check** | `bash .claude/gw/scripts/check.sh` (workflows, tests, tipos, build), antes `npm ci`: verde |
 
 Peticiones de MK8 (las sigue MK9): terminal `P-ws75p0`, shared-dealer `P-wffbca`, image-generator `P-5p8wmc`,
