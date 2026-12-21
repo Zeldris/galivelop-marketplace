@@ -1,7 +1,8 @@
 // gvmarket entry point: wires the real environment into the commands.
 import { homedir } from 'node:os';
 import { run, type Deps } from './commands.ts';
-import { confirm, runScript } from './terminal.ts';
+import { capture, confirm, hasCommand, runScript } from './terminal.ts';
+import { readUninstallString, runInstaller } from './windows.ts';
 
 const deps: Deps = {
   env: process.env,
@@ -12,6 +13,11 @@ const deps: Deps = {
   confirm,
   isTTY: Boolean(process.stdin.isTTY && process.stderr.isTTY),
   runScript,
+  hasCommand: (name) => hasCommand(name),
+  capture,
+  platform: process.platform === 'win32' ? 'windows-x64' : 'linux-x64',
+  runInstaller: (file, args) => runInstaller(file, args),
+  uninstallString: (id) => readUninstallString(id, capture),
 };
 
 // No top-level await: the executable is bundled as CommonJS.

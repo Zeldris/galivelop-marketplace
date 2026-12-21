@@ -1,6 +1,6 @@
 {
   "repo": "Zeldris/Portal-Galivelop",
-  "commit": "42a415b2ac8084e23b2247244c24c7eb4d4b39fe",
+  "commit": "b4408eec5c577aebbfa19cd0d0c52b633e37890f",
   "files": [
     {
       "source": "src/estilos/base.css",
@@ -15,12 +15,12 @@
     {
       "source": "public/marca/gv-logo.svg",
       "path": "public/brand/gv-logo.svg",
-      "sha256": "40c3b6fd42f4d2aaf260bff4bac51d42f15b316f0dcba91c169c332b7496e2ab"
+      "sha256": "edceead39989eea26ab11188225a247bb68c4c22868386c9e5c535d9567f6631"
     },
     {
       "source": "public/marca/gv-logo-512.png",
       "path": "public/brand/gv-logo-512.png",
-      "sha256": "8dd831852a092bde066128636d3eeec58b0aa5b0658c3891138c445ce7d0345d"
+      "sha256": "d020def14c5afef09fa688035fd3ca4728434b08f4e092242b1926c227e8a612"
     }
   ]
 }

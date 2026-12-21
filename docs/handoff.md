@@ -8,16 +8,18 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/v030-mk22`, desde `version/0.3.0` (`c64f1b3`, con MK12 y MK21) |
-| **Fase / tarea** | MK12 en curso (cliente `gvmarket`, contrato en `docs/design/marketplace.md`): trozo A hecho y revisado (`src/client/catalog.ts`, `paths.ts`, `registry.ts`, `https.ts` con sus tests); trozo B hecho (`download.ts`, `install.ts`); trozo C hecho y revisado (`messages.ts`, `commands.ts`, `cli.ts`; leves en pendientes); trozo D hecho y revisado (leves en pendientes; `scripts/build-client.ts`, `npm run client:build`, README; el ejecutable se probó en local). MK21 hecho y revisado. MK9 en curso: faltan los manifiestos de los demás productos. Presupuesto de compactaciones: 1 |
-| **Último punto estable** | `main` en `54e9925` |
-| **Siguiente paso** | MK22 hecha, revisada (Findings: 4 arreglados) y con CI verde en `7aefa81`; roadmap marcado. `gw-opt-tokens` aplicado (`.claude/gw/gw-opt-tokens.md`); retro escrita en `docs/records/retro-2026-12-11-mk22.md` y presentada, aprobada (P1 `MK23` barrido de `validate.ts`, P2 test del binario, nota al workflow; se llevan a `MK23` en la 0.4.0 (roadmap)). PR #13 fusionado en `version/0.3.0` (`f4cc2cf`, CI verde). Decididas (decisiones 33-36 del diseño) las reglas de `deb` y `plugin`; MK13 pasa a la 0.4.0 con MK23. Falta: el PR de `version/0.3.0` a `main` (tres fases: revisión, entorno, cierre; a `main` solo con confirmación de la persona). Pendiente de otra máquina: `gvmarket` solo probado en Linux x64; Windows y macOS por comprobar. La persona envía el sitemap en Search Console |
+| **Rama** | `claude/v040-cierre`, desde `version/0.4.0` (`b45bd2b`, con MK24 fusionado por el PR 19) |
+| **Fase / tarea** | 0.4.0 completa salvo la prueba de MK14 en Windows (MK13, MK14, MK23, MK24). MK9 en espera de otros repos: workflow aceptó `P-7mh4cz`; instalador-wmf-tarkor no ha visto `P-zm2rhx`. Presupuesto de compactaciones: 1 |
+| **Último punto estable** | `main` en `7c161d2` (0.3.0 fusionada, PR 15, CI verde) |
+| **Siguiente paso** | PR `claude/v040-cierre` → `version/0.4.0` (la persona confirma la fusión); luego, sobre `version/0.4.0`, `reviewed.sh` y PR a `main` con la skill `pr` (fases 1 y 2 hechas, retro aprobada). Después, MK25 y MK26 en la `0.5.0`. Pendiente de Windows la prueba de MK14 |
 | **Check** | `bash .claude/gw/scripts/check.sh` (workflows, tests, tipos, build), antes `npm ci`: verde |
 
 Peticiones de MK8 (las sigue MK9): terminal `P-ws75p0`, shared-dealer `P-wffbca`, image-generator `P-5p8wmc`,
 workflow `P-7mh4cz`, voice-generator `P-r3rscf`, instalador-wmf-tarkor `P-zm2rhx`, Portal `P-37qzyb` (espera la 0.1.0).
 Estado el 2026-12-11 (MK9, 17:00 UTC): terminal entregada (v1.1.2) y `P-ws75p0` cerrada. shared-dealer e image-generator
 vistas, sin aceptar; workflow, voice-generator y instalador-wmf-tarkor sin acuse; Portal en espera de la web con producto.
+2026-12-21: entregadas y comprobadas shared-dealer, image-generator, voice-generator y Portal; cerradas, con las dos del disco
+(`P-1wrxaf`, `P-3h4zc1`). Nueva `P-8xgbng` (AppImage en `~/Desktop/galivelop-apps/`), aceptada por la persona (Q-38), es MK24.
 
 ## Para la próxima publicación
 

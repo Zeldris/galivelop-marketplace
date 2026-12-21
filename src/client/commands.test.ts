@@ -3,7 +3,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSyn
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { CatalogAsset, CatalogDownload, CatalogProduct } from '../data/types.ts';
+import type { CatalogAsset, CatalogDownload, CatalogProduct, Platform } from '../data/types.ts';
 import { install, list, parseArgs, remove, run, update, type Deps } from './commands.ts';
 import { appImagePath, clientPaths, type ClientPaths } from './paths.ts';
 import { readRegistry, writeRegistry } from './registry.ts';
@@ -57,7 +57,22 @@ let content = 'bits';
 let tty = true;
 let answer = true;
 let scriptCode = 0;
+/** Commands on the fake PATH; none by default, as on a Steam Deck. */
+let commands: string[] = [];
+let packageField = { code: 0, stdout: 'demo-app\n' };
+let captured: [string, string[]][] = [];
+let platform: Platform = 'linux-x64';
+let installerRuns: [string, string[]][] = [];
+let installerCode = 0;
+let uninstall: string | undefined;
 beforeEach(() => {
+  platform = 'linux-x64';
+  installerRuns = [];
+  installerCode = 0;
+  uninstall = undefined;
+  commands = [];
+  packageField = { code: 0, stdout: 'demo-app\n' };
+  captured = [];
   content = 'bits';
   tty = true;
   answer = true;
@@ -79,6 +94,17 @@ const deps = (): Deps => ({
     ran.push([command, args]);
     return scriptCode;
   },
+  hasCommand: async (name) => commands.includes(name),
+  capture: async (command, args) => {
+    captured.push([command, args]);
+    return packageField;
+  },
+  platform,
+  runInstaller: async (file, args) => {
+    installerRuns.push([file, args]);
+    return installerCode;
+  },
+  uninstallString: async () => uninstall,
 });
 
 const app = (extra: Partial<CatalogProduct> = {}, asset: CatalogAsset = body('bits', 'a.AppImage')) =>
@@ -131,12 +157,14 @@ describe('install', () => {
     expect(JSON.stringify(await readRegistry(paths.registry))).toBe(before);
   });
 
-  it('an unsupported type only shows instructions and the release URL', async () => {
-    const file = catalog([product('demo', 'v1.0.0', [{ type: 'plugin', instructions: text('use apt') }])]);
-    expect(await install('demo', deps(), { catalog: file })).toBe(1);
-    expect(err).toContain('https://x.test/rel/demo');
-    expect(out).not.toContain('https://x.test/rel/demo');
-    expect(out).toContain('use apt en');
+  it('a plugin only shows its instructions and the release URL, downloads and runs nothing, and is not a failure', async () => {
+    const file = catalog([product('demo', 'v1.0.0', [{ type: 'plugin', instructions: text('copy it') }])]);
+    let fetched = 0;
+    expect(await install('demo', { ...deps(), fetch: async () => (fetched++, new Response('x')) }, { catalog: file })).toBe(0);
+    expect(out).toContain("'demo' is a plugin");
+    expect(out).toContain('https://x.test/rel/demo');
+    expect(out).toContain('copy it en');
+    expect([fetched, ran, captured, asked]).toEqual([0, [], [], []]);
     expect(existsSync(paths.registry)).toBe(false);
   });
 
@@ -452,5 +480,287 @@ describe('parseArgs and run', () => {
   it('runs a command', async () => {
     expect(await run(['list', '--catalog', catalog([app()])], deps())).toBe(0);
     expect(out).toContain('demo');
+  });
+});
+
+describe('deb', () => {
+  const debAsset = body('debbits', 'demo_1.0_amd64.deb');
+  const debProduct = (downloads: CatalogDownload[] = [{ type: 'deb', asset: debAsset, instructions: text('sudo apt install it') }]) =>
+    product('demo', 'v1.0.0', downloads);
+  const debFile = () => join(paths.dataDir, 'debs', 'demo.deb');
+  beforeEach(() => {
+    content = 'debbits';
+    commands = ['apt', 'dpkg-deb', 'pkexec'];
+  });
+
+  it('reads the package from the file, asks, installs with pkexec apt by absolute path and registers the package', async () => {
+    expect(await install('demo', deps(), { catalog: catalog([debProduct()]) })).toBe(0);
+    expect(captured).toEqual([['dpkg-deb', ['-f', debFile(), 'Package']]]);
+    expect(ran).toEqual([['pkexec', ['apt', 'install', debFile()]]]);
+    expect(debFile().startsWith('/')).toBe(true);
+    expect(asked).toEqual([expect.stringContaining('Install the package demo-app with apt')]);
+    expect((await readRegistry(paths.registry)).products[0]).toMatchObject({ id: 'demo', type: 'deb', package: 'demo-app', tag: 'v1.0.0' });
+    expect(out).toContain("as the package demo-app");
+    expect(readdirSync(join(paths.dataDir, 'debs'))).toEqual([]);
+  });
+
+  it('uses sudo on a terminal when there is no pkexec', async () => {
+    commands = ['apt', 'dpkg-deb', 'sudo'];
+    expect(await install('demo', deps(), { catalog: catalog([debProduct()]) })).toBe(0);
+    expect(ran).toEqual([['sudo', ['apt', 'install', debFile()]]]);
+  });
+
+  it('a no installs nothing and registers nothing', async () => {
+    answer = false;
+    expect(await install('demo', deps(), { catalog: catalog([debProduct()]) })).toBe(1);
+    expect(out).toContain('The package was not installed');
+    expect(ran).toEqual([]);
+    expect(existsSync(paths.registry)).toBe(false);
+    expect(existsSync(debFile())).toBe(false);
+  });
+
+  it('without a terminal the answer is no', async () => {
+    tty = false;
+    expect(await install('demo', deps(), { catalog: catalog([debProduct()]) })).toBe(1);
+    expect(err).toContain('No terminal');
+    expect(ran).toEqual([]);
+  });
+
+  it.each([['-y'], ['Demo'], ['a'], ['demo;rm'], ['']])('refuses the package name %j from the file before asking', async (name) => {
+    packageField = { code: 0, stdout: `${name}\n` };
+    expect(await install('demo', deps(), { catalog: catalog([debProduct()]) })).toBe(1);
+    expect(err).toContain('is not a valid Debian name');
+    expect([asked, ran]).toEqual([[], []]);
+    expect(existsSync(paths.registry)).toBe(false);
+  });
+
+  it('a failing dpkg-deb is refused the same way', async () => {
+    packageField = { code: 2, stdout: 'demo-app' };
+    expect(await install('demo', deps(), { catalog: catalog([debProduct()]) })).toBe(1);
+    expect(err).toContain('is not a valid Debian name');
+    expect(ran).toEqual([]);
+  });
+
+  it('a file swapped while the question is open is not installed', async () => {
+    const swapping: Deps = {
+      ...deps(),
+      confirm: async (prompt) => {
+        asked.push(prompt);
+        writeFileSync(debFile(), 'another package');
+        return true;
+      },
+    };
+    expect(await install('demo', swapping, { catalog: catalog([debProduct()]) })).toBe(1);
+    expect(err).toContain('changed while waiting');
+    expect(ran).toEqual([]);
+    expect(existsSync(paths.registry)).toBe(false);
+  });
+
+  it('a registry that cannot be written after apt says the package is installed', async () => {
+    mkdirSync(paths.registry, { recursive: true }); // a directory where the file should go
+    expect(await install('demo', deps(), { catalog: catalog([debProduct()]) })).toBe(1);
+    expect(err).toContain('apt installed the package demo-app but it could not be registered');
+  });
+
+  it('a failing apt registers nothing', async () => {
+    scriptCode = 100;
+    expect(await install('demo', deps(), { catalog: catalog([debProduct()]) })).toBe(1);
+    expect(err).toContain('apt ended with code 100');
+    expect(existsSync(paths.registry)).toBe(false);
+  });
+
+  it('a wrong sha256 stops before dpkg-deb', async () => {
+    content = 'evil!!!';
+    expect(await install('demo', deps(), { catalog: catalog([debProduct()]) })).toBe(1);
+    expect(err).toContain('sha256 does not match');
+    expect([captured, ran]).toEqual([[], []]);
+  });
+
+  it.each([[['dpkg-deb', 'pkexec']], [['apt', 'pkexec']], [['apt', 'dpkg-deb']]])('with only %j, shows the instructions and exits 0', async (here) => {
+    commands = here;
+    expect(await install('demo', deps(), { catalog: catalog([debProduct()]) })).toBe(0);
+    expect(out).toContain('has no apt and dpkg-deb');
+    expect(out).toContain('sudo apt install it en');
+    expect(out).toContain('https://x.test/rel/demo');
+    expect([captured, ran, asked]).toEqual([[], [], []]);
+  });
+
+  it('without apt falls back to the script', async () => {
+    commands = [];
+    content = '#!/bin/sh\n';
+    const file = catalog([debProduct([{ type: 'deb', asset: debAsset }, { type: 'script', asset: body('#!/bin/sh\n', 'i.sh') }])]);
+    expect(await install('demo', deps(), { catalog: file })).toBe(0);
+    expect(ran).toEqual([[join(paths.dataDir, 'scripts', 'demo', 'i.sh'), []]]);
+  });
+
+  it('with apt prefers the deb to the script', async () => {
+    const file = catalog([debProduct([{ type: 'script', asset: body('x', 'i.sh') }, { type: 'deb', asset: debAsset }])]);
+    expect(await install('demo', deps(), { catalog: file })).toBe(0);
+    expect((await readRegistry(paths.registry)).products[0]?.type).toBe('deb');
+  });
+
+  const registered = (pkg = 'demo-app') =>
+    writeRegistry(paths.registry, {
+      schemaVersion: 1,
+      products: [{ id: 'demo', type: 'deb', version: '1.0.0', tag: 'v1.0.0', installedAt: '2026-01-01T00:00:00.000Z', package: pkg }],
+    });
+
+  it('remove asks and runs apt remove with the registered package, then drops the entry', async () => {
+    await registered();
+    expect(await remove('demo', deps())).toBe(0);
+    expect(asked).toEqual([expect.stringContaining('Remove the package demo-app')]);
+    expect(ran).toEqual([['pkexec', ['apt', 'remove', 'demo-app']]]);
+    expect((await readRegistry(paths.registry)).products).toEqual([]);
+  });
+
+  it('remove: a no, or a failing apt, keeps the entry', async () => {
+    await registered();
+    answer = false;
+    expect(await remove('demo', deps())).toBe(1);
+    expect(out).toContain('Cancelled');
+    expect(ran).toEqual([]);
+    answer = true;
+    scriptCode = 1;
+    expect(await remove('demo', deps())).toBe(1);
+    expect(err).toContain('the product stays registered');
+    expect((await readRegistry(paths.registry)).products).toHaveLength(1);
+  });
+
+  it('remove without apt says to remove it by hand and keeps the entry', async () => {
+    await registered();
+    commands = [];
+    expect(await remove('demo', deps())).toBe(1);
+    expect(err).toContain('remove it by hand');
+    expect([asked, ran]).toEqual([[], []]);
+    expect((await readRegistry(paths.registry)).products).toHaveLength(1);
+  });
+
+  it('remove refuses a registry with an invalid package name before running anything', async () => {
+    mkdirSync(dirname(paths.registry), { recursive: true });
+    writeFileSync(
+      paths.registry,
+      JSON.stringify({ schemaVersion: 1, products: [{ id: 'demo', type: 'deb', version: '1', tag: 'v1', installedAt: 'x', package: '--purge' }] }),
+    );
+    expect(await remove('demo', deps())).toBe(1);
+    expect(err).toContain('package: not a Debian package name');
+    expect(ran).toEqual([]);
+  });
+
+  it('update of a deb that the catalog now offers as a script is a change of kind', async () => {
+    await registered();
+    const file = catalog([product('demo', 'v2.0.0', [{ type: 'script', asset: body('x', 'i.sh') }])]);
+    expect(await update('demo', deps(), { catalog: file })).toBe(1);
+    expect(err).toContain('changed its kind of install');
+    expect(ran).toEqual([]);
+  });
+});
+
+describe('nsis', () => {
+  const win = () => clientPaths({}, root, 'windows-x64');
+  const nsisProduct = (tag = 'v1.0.0', asset: CatalogAsset = body('bits', 'Setup.exe'), instructions = text('manual')) =>
+    product('demo', tag, [], { platforms: { 'windows-x64': [{ type: 'nsis', asset, instructions }] } });
+  beforeEach(() => {
+    platform = 'windows-x64';
+  });
+
+  it('keeps its data under LOCALAPPDATA and asks before running the installer silently', async () => {
+    expect(await install('demo', deps(), { catalog: catalog([nsisProduct()]) })).toBe(0);
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toContain('silently');
+    expect(installerRuns).toEqual([[join(win().dataDir, 'installers', 'demo.exe'), ['/S']]]);
+    const [entry] = (await readRegistry(win().registry)).products;
+    expect(entry).toMatchObject({ id: 'demo', type: 'nsis', version: '1.0.0', tag: 'v1.0.0' });
+    expect(existsSync(join(win().dataDir, 'installers', 'demo.exe'))).toBe(false);
+    expect(ran).toEqual([]);
+  });
+
+  it('a no runs nothing and registers nothing', async () => {
+    answer = false;
+    expect(await install('demo', deps(), { catalog: catalog([nsisProduct()]) })).toBe(1);
+    expect(out).toContain('installer was not run');
+    expect(installerRuns).toEqual([]);
+    expect((await readRegistry(win().registry)).products).toEqual([]);
+  });
+
+  it('without a terminal it is a no', async () => {
+    tty = false;
+    expect(await install('demo', deps(), { catalog: catalog([nsisProduct()]) })).toBe(1);
+    expect(err).toContain('No terminal');
+    expect(installerRuns).toEqual([]);
+  });
+
+  it('a wrong sha256 stops before anything is run', async () => {
+    content = 'other';
+    expect(await install('demo', deps(), { catalog: catalog([nsisProduct()]) })).toBe(1);
+    expect(installerRuns).toEqual([]);
+    expect(asked).toEqual([]);
+  });
+
+  it('a failing installer is not registered and shows the instructions', async () => {
+    installerCode = 5;
+    expect(await install('demo', deps(), { catalog: catalog([nsisProduct()]) })).toBe(1);
+    expect(err).toContain('ended with code 5');
+    expect(out).toContain('manual en');
+    expect((await readRegistry(win().registry)).products).toEqual([]);
+  });
+
+  it('on Windows a script is not run: only its instructions are shown', async () => {
+    const script = product('demo', 'v1.0.0', [], { platforms: { 'windows-x64': [{ type: 'script', asset: body('x', 'i.ps1'), instructions: text('by hand') }] } });
+    expect(await install('demo', deps(), { catalog: catalog([script]) })).toBe(1);
+    expect(out).toContain('by hand en');
+    expect(ran).toEqual([]);
+    expect(installerRuns).toEqual([]);
+  });
+
+  it('on Linux the Windows download is not offered', async () => {
+    platform = 'linux-x64';
+    expect(await install('demo', deps(), { catalog: catalog([nsisProduct()]) })).toBe(1);
+    expect(installerRuns).toEqual([]);
+  });
+
+  const registered = async () => {
+    await install('demo', deps(), { catalog: catalog([nsisProduct()]) });
+    installerRuns = [];
+    asked = [];
+  };
+
+  it('remove runs the uninstaller of the Windows registry silently, after a yes, and forgets the entry', async () => {
+    await registered();
+    uninstall = '"C:\\Users\\a\\AppData\\Local\\Programs\\demo\\Uninstall demo.exe" /currentuser';
+    expect(await remove('demo', deps())).toBe(0);
+    expect(installerRuns).toEqual([['C:\\Users\\a\\AppData\\Local\\Programs\\demo\\Uninstall demo.exe', ['/currentuser', '/S']]]);
+    expect((await readRegistry(win().registry)).products).toEqual([]);
+  });
+
+  it('remove without a yes, without an uninstaller or with a failing one keeps the entry', async () => {
+    await registered();
+    uninstall = 'C:\\demo\\unins.exe';
+    answer = false;
+    expect(await remove('demo', deps())).toBe(1);
+    expect(installerRuns).toEqual([]);
+    answer = true;
+    installerCode = 3;
+    expect(await remove('demo', deps())).toBe(1);
+    expect(err).toContain('ended with code 3');
+    uninstall = undefined;
+    installerRuns = [];
+    expect(await remove('demo', deps())).toBe(1);
+    expect(err).toContain("no key 'demo' in the Windows registry");
+    expect(installerRuns).toEqual([]);
+    expect((await readRegistry(win().registry)).products).toHaveLength(1);
+  });
+
+  it('remove refuses an uninstall string that is not an absolute .exe', async () => {
+    await registered();
+    uninstall = 'cmd /c del /q C:\\x';
+    expect(await remove('demo', deps())).toBe(1);
+    expect(installerRuns).toEqual([]);
+  });
+
+  it('update installs the new tag and the same kind of install', async () => {
+    await registered();
+    expect(await update('demo', deps(), { catalog: catalog([nsisProduct('v2.0.0')]) })).toBe(0);
+    expect(installerRuns).toHaveLength(1);
+    expect((await readRegistry(win().registry)).products[0]).toMatchObject({ type: 'nsis', tag: 'v2.0.0' });
   });
 });

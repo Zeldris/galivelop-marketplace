@@ -39,15 +39,18 @@ Estado de cada fila: `pendiente`, `en curso` o `hecho (fecha)`; lo marca `python
 
 | Id | Tarea | Estado |
 |---|---|---|
-| MK13 | Tipos `deb` y `plugin` en el cliente, según las decisiones 33-36 de `docs/design/marketplace.md`. Prueba en la Steam Deck (pendiente de máquina). | pendiente |
-| MK14 | Tipo `nsis` y el cliente en Windows x64. Prueba en una máquina Windows (pendiente de máquina). | pendiente |
-| MK23 | Barrido de leves de `src/generator/validate.ts` (de la revisión MK20: `describe`, `validateProductList`, tipo inválido sin `asset`) y test que corra el binario de `gvmarket` con `--help` (leve de `scripts/build-client.ts`). | pendiente |
+| MK13 | Tipos `deb` y `plugin` en el cliente, según las decisiones 33-36 de `docs/design/marketplace.md`. Prueba en la Steam Deck (pendiente de máquina). | hecho (2026-12-12) |
+| MK14 | Tipo `nsis` y el cliente en Windows x64. Prueba en una máquina Windows (pendiente de máquina). | hecho salvo la prueba en Windows (2026-12-12) |
+| MK23 | Barrido de leves de `src/generator/validate.ts` (de la revisión MK20: `describe`, `validateProductList`, tipo inválido sin `asset`) y test que corra el binario de `gvmarket` con `--help` (leve de `scripts/build-client.ts`). | hecho (2026-12-12) |
+| MK24 | AppImage en `~/Desktop/galivelop-apps/` (Petición `P-8xgbng`): `gvmarket` los instala ahí, el menú, el icono y la actualización apuntan a esa ruta y lo ya instalado en `~/Applications` se mueve al actualizar; cada uno con el logo o monograma de su app (Marketplace: GVMK, `#1a85c8`, versión cuadrada; receta en `scripts/monogramas.py` del Portal). | hecho (2026-12-21) |
 
 ## `0.5.0` Beta: app de escritorio
 
 | Id | Tarea | Estado |
 |---|---|---|
-| MK15 | App de escritorio del cliente con la marca del Portal, empaquetada como los demás productos (AppImage, deb, NSIS). | pendiente |
+| MK25 | Barrido de leves de `src/client/commands.ts` (`installDeb`, `removeDeb`, `apt` sin `-y`, `typeChanged`, `installNsis`, desinstalador NSIS que sale antes): los marcados «MK13» y «revisión MK13/MK14» en `docs/records/pending.md` (la persona elige cuáles entran). | pendiente |
+| MK26 | Trabajo de CI en `windows-latest` (workflow aparte) que construya `gvmarket.exe` y lo publique en la release. | pendiente |
+| MK15 | App de escritorio del cliente con la marca del Portal, empaquetada como los demás productos (AppImage, deb, NSIS). Su AppImage va a `~/Desktop/galivelop-apps/` y lleva el monograma `public/brand/gvmk.svg` como icono de archivo, menú y ventana (`P-8xgbng`). | pendiente |
 
 ## `0.9.0` Beta: estabilización
 
