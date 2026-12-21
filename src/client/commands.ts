@@ -6,7 +6,7 @@ import type { CatalogDownload, CatalogProduct, Language, Platform } from '../dat
 import type { Fetch } from '../generator/github.ts';
 import { chooseDownload, CONTROL, DEFAULT_CATALOG_URL, isValidId, loadCatalog } from './catalog.ts';
 import { downloadAsset } from './download.ts';
-import { installAppImage, installScript, migrateAppImage, removeAppImage } from './install.ts';
+import { installAppImage, installScript, migrateAppImage, removeAppImage, AmbiguousCopies } from './install.ts';
 import { message, pickLanguage, type MessageKey } from './messages.ts';
 import { clientPaths, type ClientPaths } from './paths.ts';
 import { parseUninstallCommand } from './windows.ts';
@@ -305,7 +305,8 @@ async function moveOld(context: Context, id: string): Promise<boolean> {
     return true;
   } catch (error) {
     // A failed move of one product does not stop the others.
-    context.err('error', { reason: (error as Error).message });
+    if (error instanceof AmbiguousCopies) context.err('ambiguous', { id, current: error.current, old: error.old });
+    else context.err('error', { reason: (error as Error).message });
     return false;
   }
 }
@@ -400,6 +401,7 @@ export function remove(id: string, deps: Deps, options: Options = {}): Promise<n
     if (found?.type === 'deb') return removeDeb(context, found);
     if (found?.type === 'nsis') return removeNsis(context, found);
     let failure: number | undefined;
+    let kept: { current: string; old: string } | undefined;
     // Registry first: if writing it fails nothing was deleted; if deleting fails afterwards only loose files remain, never an entry without its files.
     await updateRegistry(context, (registry) => {
       const entry = findEntry(registry, id);
@@ -409,9 +411,12 @@ export function remove(id: string, deps: Deps, options: Options = {}): Promise<n
       else return withoutEntry(registry, id);
       return undefined;
       // The files go while the lock is still held: a concurrent install of the same id cannot have its new files deleted.
-    }, () => removeAppImage(context.paths, id));
+    }, async () => {
+      kept = await removeAppImage(context.paths, id);
+    });
     if (failure !== undefined) return failure;
     context.out('removed', { id });
+    if (kept) context.err('keptBoth', kept);
     return 0;
   });
 }

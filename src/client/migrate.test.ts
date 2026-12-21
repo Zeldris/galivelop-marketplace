@@ -300,3 +300,37 @@ describe('remove of an install in ~/Applications', () => {
     expect(existsSync(oldAppImagePath(paths, 'demo'))).toBe(false);
   });
 });
+
+describe('two different files and no menu entry', () => {
+  const both = async (currentContent = 'bits') => {
+    await register();
+    mkdirSync(paths.oldApplicationsDir, { recursive: true });
+    mkdirSync(paths.applicationsDir, { recursive: true });
+    writeFileSync(oldAppImagePath(paths, 'demo'), 'mine');
+    writeFileSync(appImagePath(paths, 'demo'), currentContent);
+  };
+  const untouched = () => {
+    expect(read(oldAppImagePath(paths, 'demo'))).toBe('mine');
+    expect(read(appImagePath(paths, 'demo'))).toBe('bits');
+  };
+
+  it('remove keeps both and says so', async () => {
+    await both();
+    expect(await remove('demo', deps())).toBe(0);
+    untouched();
+    expect(err).toContain('Both files were kept');
+  });
+
+  it('update touches neither and names both', async () => {
+    await both();
+    expect(await update(undefined, { ...deps() }, { catalog: catalog('v2') })).toBe(1);
+    untouched();
+    expect(err).toContain(`${appImagePath(paths, 'demo')} and ${oldAppImagePath(paths, 'demo')}`);
+  });
+
+  it('install touches neither', async () => {
+    await both();
+    expect(await install('demo', deps(), { catalog: catalog('v2') })).toBe(1);
+    untouched();
+  });
+});

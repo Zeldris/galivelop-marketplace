@@ -135,6 +135,8 @@ Contrato de las decisiones 29-32 y 41; el código va en `src/client/` y comparte
   icono) y lo dice. El archivo antiguo se borra al final: un fallo deja la instalación anterior funcionando, y una
   segunda pasada no hace nada. Un archivo ajeno en el destino no se toca (error y quedan los dos). `install` sobre una
   instalación antigua deja una sola copia y `remove` borra también la antigua. La carpeta `~/Applications` no se borra.
+  Sin acceso de menú y con un archivo distinto en cada carpeta no se sabe cuál es de `gvmarket`: no se toca ninguno
+  y se dicen las dos rutas.
 - **Script:** con asset, se descarga y se comprueba, se enseña dónde está y se ejecuta (por su shebang; sin él, con
   `bash`) solo si se confirma; sin asset, se enseñan las instrucciones. Se registra si termina con 0.
 - **Registro:** `~/.local/share/gvmarket/installed.json` (`XDG_DATA_HOME` manda si está). `remove` borra solo las

@@ -115,6 +115,8 @@ async function lookAt(paths: ClientPaths, id: string) {
   const same = oldFile && currentEntry?.isFile() === true && (await sameContent(current, old));
   const pointsNew = points(current);
   const pointsOld = points(old);
+  // Two different files and no menu entry that says which one is gvmarket's: neither is touched.
+  const ambiguous = oldFile && currentEntry?.isFile() === true && !same && !pointsNew && !pointsOld && (content === undefined || own);
   return {
     current,
     old,
@@ -122,11 +124,23 @@ async function lookAt(paths: ClientPaths, id: string) {
     content,
     foreignDesktop: content !== undefined && !own,
     aliased,
+    ambiguous,
     pointsOld,
     currentExists: currentEntry !== undefined,
-    currentOwn: currentEntry !== undefined && (aliased || pointsNew || same || (!oldFile && !pointsOld)),
-    oldOwn: oldFile && (!pointsNew || same),
+    currentOwn: currentEntry !== undefined && !ambiguous && (aliased || pointsNew || same || (!oldFile && !pointsOld)),
+    oldOwn: oldFile && !ambiguous && (!pointsNew || same),
   };
+}
+
+/** The two paths of an id whose files gvmarket cannot tell apart. */
+export class AmbiguousCopies extends Error {
+  readonly current: string;
+  readonly old: string;
+  constructor(current: string, old: string) {
+    super(`${current}, ${old}: cannot tell which one gvmarket installed; neither was touched`);
+    this.current = current;
+    this.old = old;
+  }
 }
 
 const notInstalledByUs = (file: string): Error => new Error(`${file}: exists and was not installed by gvmarket; not overwriting it`);
@@ -172,6 +186,7 @@ async function duplicate(from: string, to: string): Promise<void> {
 export async function migrateAppImage(paths: ClientPaths, id: string): Promise<{ from: string; to: string } | undefined> {
   const found = await lookAt(paths, id);
   const { current, old, desktop, content } = found;
+  if (found.ambiguous) throw new AmbiguousCopies(current, old);
   if (!found.oldOwn && !(found.aliased && found.pointsOld)) return undefined;
   if (found.foreignDesktop) throw new Error(`${desktop}: exists and was not made by gvmarket; not moving ${old}`);
   if (found.currentExists && !found.currentOwn) throw notInstalledByUs(current);
@@ -237,6 +252,7 @@ export async function installAppImage(options: InstallAppImageOptions): Promise<
     found = await lookAt(paths, id);
     if (found.foreignDesktop) throw new Error(`${found.desktop}: exists and was not made by gvmarket; not overwriting it`);
     // Without the registry, only the menu entry can say that the file is ours.
+    if (found.ambiguous) throw new AmbiguousCopies(found.current, found.old);
     const ours = found.currentOwn && (options.owned || (found.content !== undefined && found.content.includes(execArgument(found.current))));
     if (found.currentExists && !ours) throw notInstalledByUs(found.current);
   } catch (error) {
@@ -310,8 +326,9 @@ export async function installScript(options: InstallScriptOptions): Promise<stri
 /**
  * Deletes only what the id determines, in both places, and never a file that is not gvmarket's (see `lookAt`); the
  * .desktop only when it carries the marker. Missing files are fine. For an id the registry lists as an AppImage.
+ * Returns the two files when it could not tell which one is gvmarket's and kept both.
  */
-export async function removeAppImage(paths: ClientPaths, id: string): Promise<void> {
+export async function removeAppImage(paths: ClientPaths, id: string): Promise<{ current: string; old: string } | undefined> {
   const found = await lookAt(paths, id);
   if (found.currentOwn) await rm(found.current, { force: true });
   if (found.oldOwn) await rm(found.old, { force: true });
@@ -325,4 +342,5 @@ export async function removeAppImage(paths: ClientPaths, id: string): Promise<vo
   for (const name of names) {
     if (/^[a-z0-9]{1,5}$/.test(name.slice(id.length + 1)) && name.startsWith(`${id}.`)) await rm(join(paths.iconsDir, name), { force: true });
   }
+  return found.ambiguous ? { current: found.current, old: found.old } : undefined;
 }
