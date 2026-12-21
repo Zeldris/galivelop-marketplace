@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/v040-mk24`, desde `version/0.4.0` (`a7b61e2`, con MK14 fusionado por el PR 18) |
-| **Fase / tarea** | MK24 hecha y revisada (AppImage en `~/Desktop/galivelop-apps/`, decisión 41, `P-8xgbng`). MK9 en curso. Presupuesto de compactaciones: 1 |
+| **Rama** | `claude/v040-cierre`, desde `version/0.4.0` (`b45bd2b`, con MK24 fusionado por el PR 19) |
+| **Fase / tarea** | 0.4.0 completa salvo la prueba de MK14 en Windows (MK13, MK14, MK23, MK24). MK9 en espera de otros repos: workflow aceptó `P-7mh4cz`; instalador-wmf-tarkor no ha visto `P-zm2rhx`. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | `main` en `7c161d2` (0.3.0 fusionada, PR 15, CI verde) |
-| **Siguiente paso** | PR 19 (`claude/v040-mk24` → `version/0.4.0`, CI verde): la persona confirma la fusión. `P-8xgbng` entregada con `dbd3d68`; la cierra quien la pidió. Pendiente de una máquina Windows la prueba de MK14 (`docs/records/pending.md`). Antes de `main`, las tres fases de `AGENTS.md`. MK9 sigue en curso (manifiestos de los demás productos) |
+| **Siguiente paso** | La persona decide si la 0.4.0 va ya a `main` (tres fases de `AGENTS.md`) con la prueba de Windows pendiente (`docs/records/pending.md`) o espera a ella |
 | **Check** | `bash .claude/gw/scripts/check.sh` (workflows, tests, tipos, build), antes `npm ci`: verde |
 
 Peticiones de MK8 (las sigue MK9): terminal `P-ws75p0`, shared-dealer `P-wffbca`, image-generator `P-5p8wmc`,
