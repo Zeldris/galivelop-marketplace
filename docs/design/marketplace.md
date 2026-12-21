@@ -146,6 +146,49 @@ Contrato de las decisiones 29-32 y 41; el código va en `src/client/` y comparte
 - **Ejecutable:** `npm run client:build` deja en `dist-client/gvmarket` un ejecutable de Linux x86_64 sin Node
   (Node SEA).
 
+## App de escritorio (MK15)
+
+Decisión 42. Workspace Rust en `desktop/`, con la estructura de `galivelop-terminal/installer`: `Cargo.toml` de
+workspace (edición 2024, `rust-version` 1.100), `rust-toolchain.toml` 1.100.1 con rustfmt y clippy, `cargo.sh` (carga
+`~/.cargo/env`; sin `cargo`, falla con un mensaje), `about.toml` + `about.hbs` (licencias de crates con cargo-about
+0.9.3), y dos crates:
+
+- **`nucleo`** (`gvmk-nucleo`, sin UI): catálogo, descarga, registro, rutas, mensajes e instalación, con las reglas de
+  «Cliente `gvmarket`» de arriba y de `src/client/`. Los procesos (`apt`, `pkexec`, `dpkg-deb`, PowerShell, el
+  instalador NSIS) pasan por un trait `Ejecutor` con un doble en los tests. HTTP con `ureq` (rustls, bloqueante:
+  encaja con `blocking::unblock` de la app y no trae otro runtime) y `sha2`.
+- **`app`** (`gvmk`, binario `galivelop-marketplace`): Freya `=0.5.4`, `Entorno` inyectado por contexto y `Ocupado`
+  para las órdenes en curso, como en la terminal. Icono de ventana incrustado y `app_id` igual al nombre del `.desktop`.
+
+**Compatibilidad con la CLI:** la app y `gvmarket` usan los mismos `installed.json`, lock, rutas, nombres de `.desktop`
+e iconos; lo que instala una lo ve y lo quita la otra. Para que no deriven, los casos de las reglas puras viven en
+`fixtures/client/` (JSON de entrada y resultado esperado) y los prueban los dos núcleos.
+
+**Diferencias con la CLI:** la confirmación es un diálogo de la ventana, no `[y/N]`; un deb se eleva solo con `pkexec`
+(sin terminal no hay `sudo`); idioma por `sys-locale` con las mismas reglas que `LC_*` (es, gl; si no, en).
+
+**Pasos** (cada uno con su commit y el check en verde; revisión de bloque tras los pasos 2, 4 y 6):
+
+1. **Esqueleto:** workspace, ventana vacía con el icono, iconos PNG/ICO generados de `public/brand/gvmk.svg` por un
+   script, `cargo.sh fmt --check`, `clippy -D warnings` y `test` en el `check` de `.claude/gw.json`, y Rust con las
+   bibliotecas `-dev` de Freya en `ciInstall` y `check.yml`.
+2. **Núcleo puro:** validación del catálogo y `chooseDownload`, registro (parse, `withEntry`, `withoutEntry`), rutas,
+   mensajes (los tres diccionarios), `.desktop` y `Exec`, `typeChanged`; `fixtures/client/` y los tests TS que los leen.
+3. **Núcleo con efectos:** HTTPS (redirecciones a mano, máx. 5, siempre https, `User-Agent`, 30 s), descarga a
+   temporal 0600 con tamaño y sha256, escritura atómica del registro y el lock compatible con el de TS.
+4. **Instalación:** AppImage (copia de seguridad, `commit`/`undo`, menú, icono, migración desde `~/Applications`),
+   deb (`dpkg-deb`, `pkexec apt install`/`remove`), NSIS en Windows (`/S`, `RunAs`, desinstalación por
+   `UninstallString`), tipo cambiado. Las órdenes `list`, `install`, `update`, `remove` del núcleo devuelven un
+   resultado que la UI pinta.
+5. **UI:** lista del catálogo con lo instalado y las actualizaciones, detalle, instalar/actualizar/quitar, diálogos
+   de confirmación (sin sha256, deb, tipo cambiado), progreso y errores, marca del Portal (tokens, fuentes, logo);
+   tests con `freya-testing` y uno de ventana real con icono.
+6. **Paquetes:** `[package.metadata.packager]` (AppImage, deb, NSIS `currentUser`), `build.rs` con el icono del
+   `.exe`, workflow de paquetes (Linux en ubuntu-22.04, Windows, `SHA256SUMS`) que sube a la release, como
+   `client-windows.yml`.
+7. **Catálogo:** manifiesto del propio marketplace para que la app salga en el catálogo e instale en
+   `~/Desktop/galivelop-apps/` con el monograma (`P-8xgbng`).
+
 ## Tareas
 
 Las tareas y versiones hasta la `1.0.0` (fin de la beta) están en `docs/roadmap.md`.

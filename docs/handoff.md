@@ -11,7 +11,7 @@
 | **Rama** | `claude/v050-mk15`, desde `version/0.5.0` (`4cebede`, PR 22 fusionado) |
 | **Fase / tarea** | 0.4.0 en `main` (PR 21, 2026-12-21, sin subir `package.json` ni etiquetar, como la 0.3.0). Empieza la 0.5.0: MK25, MK26, MK15. MK9 en espera de otros repos. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | `main` en `55d7cab` (0.4.0, PR 21, CI verde) |
-| **Siguiente paso** | MK25 y MK26 cerradas (PR 22 fusionado a `version/0.5.0`, CI verde; el job `publish` de `client-windows.yml` solo se prueba con una release o a mano, y MK14 y las comillas de `elevatedArgs` siguen pendientes de Windows). MK15: decidido Rust + Freya (decisión 42). Falta el plan por pasos: crear el workspace Rust (`desktop/`: núcleo + app), portar catálogo, descarga, registro e instalación con las reglas de `src/client/`, UI, icono `gvmk.svg`, cargo-packager y workflow de paquetes, copiando la estructura de `galivelop-terminal/installer` |
+| **Siguiente paso** | MK15: plan por pasos en `docs/design/marketplace.md` («App de escritorio (MK15)», 7 pasos). Esperan las preguntas Q-39 (qué instala la app), Q-40 (registro y casos compartidos con `gvmarket`) y Q-41 (dónde se publican los paquetes). Con ellas, paso 1 (esqueleto de `desktop/`) a un `gw-worker` sonnet. Cargo está en `~/.cargo/bin`, no en el PATH: `desktop/cargo.sh` carga `~/.cargo/env`. Presupuesto de compactaciones de MK15: 3 |
 | **Check** | `bash .claude/gw/scripts/check.sh` (workflows, tests, tipos, build), antes `npm ci`: verde |
 
 Peticiones de MK8 (las sigue MK9): terminal `P-ws75p0`, shared-dealer `P-wffbca`, image-generator `P-5p8wmc`,
