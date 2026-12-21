@@ -95,8 +95,13 @@ describe('elevatedArgs', () => {
     expect(script).toContain('if ($null -eq $p -or $null -eq $p.ExitCode) { exit 1 }');
     expect(script.endsWith('exit $p.ExitCode')).toBe(true);
   });
+  it('doubles every quote PowerShell takes as a single quote, so a path with one still works', () => {
+    expect(elevatedArgs("C:\\o'brien\\demo.exe", ['/S'])[3]).toContain("-FilePath 'C:\\o''brien\\demo.exe' -ArgumentList");
+    const evil = 'C:\\a\u2019; calc; \u2018\u201a\u201b.exe';
+    expect(elevatedArgs(evil, [])[3]).toContain("-FilePath 'C:\\a\u2019\u2019; calc; \u2018\u2018\u201a\u201a\u201b\u201b.exe' -Verb");
+  });
   it('refuses a path that could leave the quotes, and switches that are not plain', () => {
-    expect(() => elevatedArgs("C:\\o'brien\\demo.exe", ['/S'])).toThrow('administrator rights');
+    expect(() => elevatedArgs('C:\\de\u0007mo.exe', ['/S'])).toThrow('administrator rights');
     expect(() => elevatedArgs('relative.exe', [])).toThrow('administrator rights');
     expect(() => elevatedArgs('C:\\demo.exe', ['/S; calc'])).toThrow('not plain');
   });
@@ -118,6 +123,15 @@ describe('runInstaller', () => {
     }, { SystemRoot: 'E:\\Windows' });
     expect(code).toBe(7);
     expect(calls).toEqual(['C:\\a.exe', 'E:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe']);
+  });
+  it('does not run it elevated when the file changed', async () => {
+    const calls: string[] = [];
+    const run = async (command: string) => {
+      calls.push(command);
+      throw failing('UNKNOWN');
+    };
+    await expect(runInstaller('C:\\a.exe', ['/S'], run, {}, async () => false)).rejects.toThrow('changed before running it with administrator rights');
+    expect(calls).toEqual(['C:\\a.exe']);
   });
   it('any other failure to start it is an error', async () => {
     await expect(runInstaller('C:\\a.exe', [], async () => { throw failing('ENOENT'); })).rejects.toThrow('ENOENT');

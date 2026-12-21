@@ -646,6 +646,24 @@ describe('deb', () => {
     expect(ran).toEqual([]);
   });
 
+  it('update refuses a deb of another package than the registered one', async () => {
+    await registered('old-app');
+    expect(await update('demo', deps(), { catalog: catalog([product('demo', 'v2.0.0', [{ type: 'deb', asset: debAsset }])]) })).toBe(1);
+    expect(err).toContain('was installed as the package old-app but this deb is the package demo-app');
+    expect([asked, ran]).toEqual([[], []]);
+    expect((await readRegistry(paths.registry)).products[0]).toMatchObject({ package: 'old-app', tag: 'v1.0.0' });
+  });
+
+  it('update of a deb without apt tools says the tools are missing, not a change of kind', async () => {
+    await registered();
+    commands = [];
+    const file = catalog([product('demo', 'v2.0.0', [{ type: 'deb', asset: debAsset }, { type: 'script', asset: body('x', 'i.sh') }])]);
+    expect(await update('demo', deps(), { catalog: file })).toBe(1);
+    expect(err).toContain('gvmarket cannot update it here');
+    expect(err).not.toContain('changed its kind');
+    expect(ran).toEqual([]);
+  });
+
   it('update of a deb that the catalog now offers as a script is a change of kind', async () => {
     await registered();
     const file = catalog([product('demo', 'v2.0.0', [{ type: 'script', asset: body('x', 'i.sh') }])]);
@@ -694,6 +712,21 @@ describe('nsis', () => {
     expect(await install('demo', deps(), { catalog: catalog([nsisProduct()]) })).toBe(1);
     expect(installerRuns).toEqual([]);
     expect(asked).toEqual([]);
+  });
+
+  it('checks the file against the catalog sha256 again before the elevated retry', async () => {
+    let verified: boolean | undefined;
+    const base = deps();
+    const changing = {
+      ...base,
+      runInstaller: async (file: string, _args: string[], verify?: () => Promise<boolean>) => {
+        writeFileSync(file, 'swapped');
+        verified = await verify?.();
+        return 0;
+      },
+    };
+    await install('demo', changing, { catalog: catalog([nsisProduct()]) });
+    expect(verified).toBe(false);
   });
 
   it('a failing installer is not registered and shows the instructions', async () => {

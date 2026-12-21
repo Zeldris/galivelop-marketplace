@@ -234,8 +234,15 @@ describe('chooseDownload', () => {
     expect(chooseDownload(product([bare, scriptDownload]))).toEqual({ kind: 'script', download: scriptDownload });
   });
 
-  it('falls back to the script', () => {
-    expect(chooseDownload(product([deb, scriptDownload]))).toEqual({ kind: 'script', download: scriptDownload });
+  it('falls back to a script that has a file', () => {
+    const withFile = { type: 'script', asset: { name: 'i.sh', url: 'https://example.test/i.sh', size: 1 } };
+    expect(chooseDownload(product([deb, withFile]))).toEqual({ kind: 'script', download: withFile });
+  });
+
+  it('without the deb tools, a script with only instructions does not beat the instructions of the deb', () => {
+    const bare = { type: 'script', instructions: scriptDownload.instructions };
+    expect(chooseDownload(product([bare, deb]))).toEqual({ kind: 'debInstructions', download: deb });
+    expect(chooseDownload(product([bare]))).toEqual({ kind: 'script', download: bare });
   });
 
   it('without the deb tools, a deb alone is only its instructions', () => {

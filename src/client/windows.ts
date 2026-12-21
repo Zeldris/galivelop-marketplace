@@ -77,11 +77,13 @@ export function parseUninstallCommand(value: string): { file: string; args: stri
  * failure to start it (the person answers No, the file cannot run) or a missing exit code exits 1, never 0.
  */
 export function elevatedArgs(file: string, args: string[]): string[] {
-  // Single quotes in PowerShell expand nothing: only the quote itself and control characters could get out.
-  if (!/^[A-Za-z]:\\[^'\u0000-\u001f]+$/.test(file)) throw new Error(`'${file}': cannot be started with administrator rights`);
+  // Single quotes in PowerShell expand nothing: only a quote and control characters could get out. PowerShell also
+  // takes U+2018-U+201B as single quotes, so every one of them is doubled, which keeps it as a literal character.
+  if (!/^[A-Za-z]:\\[^\u0000-\u001f\u007f]+$/.test(file)) throw new Error(`'${file}': cannot be started with administrator rights`);
   if (!args.every((arg) => /^\/[A-Za-z]+$/.test(arg))) throw new Error('installer switches: not plain');
+  const quoted = file.replace(/['\u2018-\u201b]/g, (quote) => quote + quote);
   const list = args.length > 0 ? ` -ArgumentList ${args.map((arg) => `'${arg}'`).join(',')}` : '';
-  const start = `$p = Start-Process -FilePath '${file}'${list} -Verb RunAs -Wait -PassThru`;
+  const start = `$p = Start-Process -FilePath '${quoted}'${list} -Verb RunAs -Wait -PassThru`;
   // Without 'Stop', a refused UAC only ends the Start-Process statement: $p is $null and `exit $p.ExitCode` exits 0.
   return [
     '-NoProfile',
@@ -96,12 +98,20 @@ export function elevatedArgs(file: string, args: string[]): string[] {
  * cannot be started directly (Windows answers with an error before it starts): it is started again through PowerShell,
  * so Windows asks the person (decision 39); gvmarket never raises its own rights.
  */
-export async function runInstaller(file: string, args: string[], run: typeof runScript = runScript, env: NodeJS.ProcessEnv = process.env): Promise<number> {
+export async function runInstaller(
+  file: string,
+  args: string[],
+  run: typeof runScript = runScript,
+  env: NodeJS.ProcessEnv = process.env,
+  verify?: () => Promise<boolean>,
+): Promise<number> {
   try {
     return await run(file, args);
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
     if (code !== 'EACCES' && code !== 'UNKNOWN') throw error;
+    // The person may take a while to answer: the file is checked again right before it runs with administrator rights.
+    if (verify && !(await verify())) throw new Error(`'${file}': changed before running it with administrator rights; nothing was run`);
     return run(powershellPath(env), elevatedArgs(file, args));
   }
 }

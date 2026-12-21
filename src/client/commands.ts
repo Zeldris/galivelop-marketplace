@@ -31,7 +31,8 @@ export interface Deps {
   /** Where gvmarket runs (decision 38). */
   platform: Platform;
   /** Runs an NSIS installer or uninstaller; resolves with the exit code. Asks Windows for administrator rights when it needs them (decision 39). */
-  runInstaller: (file: string, args: string[]) => Promise<number>;
+  /** `verify` is asked again right before a retry with administrator rights; false means the file must not run. */
+  runInstaller: (file: string, args: string[], verify?: () => Promise<boolean>) => Promise<number>;
   /** The `UninstallString` that the product left in the Windows registry under its id (decision 37), if any. */
   uninstallString: (id: string) => Promise<string | undefined>;
 }
@@ -159,7 +160,7 @@ async function installProduct(context: Context, product: CatalogProduct, updatin
     return 0;
   }
   const details = { sha256: asset.sha256 ?? '?', size: asset.size };
-  if (choice.kind === 'deb') return installDeb(context, product, file, asset.name, details, entry('deb'));
+  if (choice.kind === 'deb') return installDeb(context, product, file, asset.name, details, entry('deb'), updating);
   if (choice.kind === 'nsis') return installNsis(context, product, file, asset.name, details, entry('nsis'), choice.download.instructions);
   // An update asks before replacing the saved script: a no leaves the old file and the old registry tag together.
   if (updating && !(await context.ask('confirmRun', details))) {
@@ -199,6 +200,7 @@ async function installDeb(
   name: string,
   details: { sha256: string; size: number },
   entry: RegistryEntry,
+  updating: boolean,
 ): Promise<number> {
   const folder = join(context.paths.dataDir, 'debs');
   // apt wants a .deb name; the name comes from the id only, and the path is absolute so it never reads as an option.
@@ -207,12 +209,17 @@ async function installDeb(
     if (!isValidId(product.id)) throw new Error(`'${product.id}': not a valid product id`);
     await mkdir(folder, { recursive: true });
     await rename(downloaded, file);
+    // Hashed before it is read: the package shown, the one confirmed and the one apt gets must be the same file, the catalog's when it gives its sha256.
+    const before = await sha256Of(file);
+    if (details.sha256 !== '?' && before !== details.sha256) return fail(context, 'debChanged', { package: shown(name) });
     const field = await context.deps.capture('dpkg-deb', ['-f', file, 'Package']);
     const packageName = field.stdout.trim();
     if (field.code !== 0 || !PACKAGE_NAME.test(packageName)) return fail(context, 'badPackage', { name, package: shown(packageName) });
+    // An update keeps the package that was registered: a deb of another package would leave the old one installed and untracked.
+    const registered = updating ? findEntry(await readRegistry(context.paths.registry), product.id)?.package : undefined;
+    if (registered !== undefined && registered !== packageName) return fail(context, 'debPackageChanged', { id: product.id, registered, package: packageName });
     context.out('debPackage', { name, package: packageName });
     // The file lives where the user's other processes can write while the question is open: apt gets it only if it is still the one that was read.
-    const before = await sha256Of(file);
     if (!(await context.ask('confirmDeb', { package: packageName, ...details }))) {
       context.out('debNotInstalled');
       return 1;
@@ -258,13 +265,17 @@ async function installNsis(
     await mkdir(folder, { recursive: true });
     await rename(downloaded, file);
     // The file lives where the user's other processes can write while the question is open.
+    // It must be the catalog's file (when the catalog gives its sha256), not only the same file as before the question.
     const before = await sha256Of(file);
+    const expected = details.sha256 === '?' ? before : details.sha256;
+    if (before !== expected) return fail(context, 'nsisChanged', { id: product.id });
     if (!(await context.ask('confirmNsis', { name, ...details }))) {
       context.out('nsisNotInstalled');
       return 1;
     }
-    if ((await sha256Of(file)) !== before) return fail(context, 'nsisChanged', { id: product.id });
-    const code = await context.deps.runInstaller(file, ['/S']);
+    const unchanged = async () => (await sha256Of(file)) === expected;
+    if (!(await unchanged())) return fail(context, 'nsisChanged', { id: product.id });
+    const code = await context.deps.runInstaller(file, ['/S'], unchanged);
     if (code !== 0) {
       context.err('nsisFailed', { code });
       if (instructions) context.deps.stdout(`${instructions[context.language]}\n`);
@@ -371,8 +382,8 @@ export function update(id: string | undefined, deps: Deps, options: Options = {}
         status = fail(context, 'unknownProduct', { id: entry.id });
       } else if (product.tag === entry.tag) {
         context.out('upToDate', { id: entry.id, version: entry.version });
-      } else if (typeChanged(chooseDownload(product, { platform: context.deps.platform, debTools: (await context.elevate()) !== undefined }).kind, entry.type)) {
-        status = fail(context, 'typeChanged', { id: entry.id });
+      } else if (await changed(context, product, entry)) {
+        status = 1;
       } else {
         context.out('updating', { id: entry.id, from: entry.version, to: product.version });
         // A failed update of one product does not stop the others.
@@ -385,6 +396,19 @@ export function update(id: string | undefined, deps: Deps, options: Options = {}
     }
     return status;
   });
+}
+
+/** Reports and returns true when the catalog's choice cannot update `entry`: a deb on a system without its tools is not a change of kind. */
+async function changed(context: Context, product: CatalogProduct, entry: RegistryEntry): Promise<boolean> {
+  const debTools = (await context.elevate()) !== undefined;
+  const { kind } = chooseDownload(product, { platform: context.deps.platform, debTools });
+  if (entry.type === 'deb' && !debTools && kind === 'script') {
+    fail(context, 'debUpdateToolsMissing', { id: entry.id });
+    return true;
+  }
+  if (!typeChanged(kind, entry.type)) return false;
+  fail(context, 'typeChanged', { id: entry.id });
+  return true;
 }
 
 /** An installed kind that the catalog now offers as another installable kind. A deb without tools falls to its

@@ -1,0 +1,79 @@
+# Builds dist-client/gvmarket.exe (MK26) on Windows and attaches it to a release of this repo.
+# The executable carries the Node binary of whoever builds it (scripts/build-client.ts), so it has to be built on
+# windows-latest: it cannot come from the Linux job of check.yml.
+# - pull_request: smoke build only (nothing is published); the exe is kept as a run artifact for 7 days.
+# - release published: builds and attaches gvmarket.exe to that release.
+# - workflow_dispatch: same, for the tag typed in `tag` (an existing release).
+name: Client Windows
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of an existing release to attach gvmarket.exe to
+        required: true
+        type: string
+  pull_request:
+    paths:
+      - ".github/workflows/client-windows.yml"
+      - "scripts/build-client.ts"
+      - "src/client/**"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig*.json"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: client-windows-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+      - run: npm ci
+      - run: npm run client:build
+      - name: The executable runs
+        # Same check as the test of the Linux binary: the usage goes out with exit code 2, like any unknown command.
+        run: |
+          code=0
+          out="$(./dist-client/gvmarket.exe --help 2>&1)" || code=$?
+          echo "$out"
+          [ "$code" -eq 2 ] || { echo "expected exit code 2, got $code"; exit 1; }
+          grep -q 'gvmarket install <id>' <<<"$out"
+        shell: bash
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gvmarket-windows-x64
+          path: dist-client/gvmarket.exe
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    # Only from a release or by hand; the build job needs no write access, this one is the only one that has it.
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: gvmarket-windows-x64
+          path: dist
+      - name: Attach to the release
+        # The tag goes through env, never into the script text. --clobber replaces the asset of an earlier run.
+        run: gh release upload "$TAG" dist/gvmarket.exe --clobber --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
