@@ -47,6 +47,7 @@ Decisiones tomadas en la sesión de diseño; las preguntas y respuestas completa
 | 39 | Permisos en Windows: el cliente nunca se eleva solo. Si el instalador pide administrador y Windows no lo deja arrancar directo, se arranca por PowerShell con `-Verb RunAs` para que Windows pregunte a la persona. | Chat 2026-12-12 |
 | 40 | En Windows los datos van a `%LOCALAPPDATA%\gvmarket` (registro, descargas, instaladores), en vez de `~/.local/share/gvmarket`. | Chat 2026-12-12 |
 | 41 | Los AppImage de `gvmarket` van a `~/Desktop/galivelop-apps/<id>.AppImage` (ruta literal; se crea si falta) en vez de `~/Applications`: sustituye a la carpeta de la decisión 32. `update` mueve allí lo ya instalado. | P-8xgbng |
+| 42 | La app de escritorio del cliente (MK15) se hace en Rust y Freya, como terminal y shared-dealer, y se empaqueta con cargo-packager (AppImage, deb, NSIS). El núcleo (catálogo, descarga, registro, instalación) se reescribe en Rust con las mismas reglas que `src/client/`; el cliente TS `gvmarket` sigue siendo la CLI. | Chat 2026-12-21 |
 
 ## Manifiesto: esquema y comprobación (MK3)
 
