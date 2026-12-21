@@ -347,21 +347,27 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-39
 - Refs: MK15
-- Status: open
+- Status: answered
 - Asked: 2026-12-22
 - Question: App de escritorio (MK15), qué instala: a) AppImage, deb (con pkexec) y NSIS; un producto de tipo script solo enseña sus instrucciones y la orden gvmarket b) todo lo de la CLI, también ejecutar scripts tras confirmar en un diálogo c) solo AppImage y NSIS
 - Recommendation: a: los scripts se ejecutan a ciegas en una ventana sin terminal; la app enseña sus instrucciones y la orden gvmarket, y se puede añadir después
+- Answer: a
+- Answered: 2026-12-22
 
 ## Q-40
 - Refs: MK15
-- Status: open
+- Status: answered
 - Asked: 2026-12-22
 - Question: ¿La app comparte installed.json, lock, rutas y accesos de menú con gvmarket, y los dos núcleos (TS y Rust) se prueban contra los mismos casos en fixtures/client/?
 - Recommendation: sí: lo que instala una lo ve y lo quita la otra, y los casos compartidos impiden que las reglas deriven entre TS y Rust
+- Answer: sí
+- Answered: 2026-12-22
 
 ## Q-41
 - Refs: MK15
-- Status: open
+- Status: answered
 - Asked: 2026-12-22
 - Question: ¿Dónde se publican los paquetes de la app (AppImage, deb, NSIS)? a) en la release de cada versión del marketplace, junto a gvmarket.exe, con un workflow de paquetes b) en releases propias con tags aparte (desktop-v*)
 - Recommendation: a: una sola versión y una sola release por versión del marketplace, como gvmarket.exe
+- Answer: a
+- Answered: 2026-12-22

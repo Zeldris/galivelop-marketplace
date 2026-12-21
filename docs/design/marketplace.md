@@ -167,6 +167,11 @@ e iconos; lo que instala una lo ve y lo quita la otra. Para que no deriven, los 
 **Diferencias con la CLI:** la confirmación es un diálogo de la ventana, no `[y/N]`; un deb se eleva solo con `pkexec`
 (sin terminal no hay `sudo`); idioma por `sys-locale` con las mismas reglas que `LC_*` (es, gl; si no, en).
 
+**Decisiones de la persona (Q-39 a Q-41, 2026-12-22):** la app instala AppImage, deb (con `pkexec`) y NSIS; de un
+producto de tipo `script` solo enseña sus instrucciones y la orden `gvmarket install <id>`. Comparte registro, lock,
+rutas y accesos de menú con `gvmarket`, y los dos núcleos se prueban contra `fixtures/client/`. Sus paquetes van a la
+release de cada versión del marketplace, junto a `gvmarket.exe`.
+
 **Pasos** (cada uno con su commit y el check en verde; revisión de bloque tras los pasos 2, 4 y 6):
 
 1. **Esqueleto:** workspace, ventana vacía con el icono, iconos PNG/ICO generados de `public/brand/gvmk.svg` por un
