@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { appImagePath, clientPaths, desktopPath, iconPath } from './paths.ts';
+import { appImagePath, clientPaths, desktopPath, iconPath, oldAppImagePath } from './paths.ts';
 
 describe('clientPaths', () => {
   it('uses ~/.local/share without XDG_DATA_HOME', () => {
@@ -8,17 +8,18 @@ describe('clientPaths', () => {
       dataDir: '/x/ana/.local/share/gvmarket',
       registry: '/x/ana/.local/share/gvmarket/installed.json',
       iconsDir: '/x/ana/.local/share/gvmarket/icons',
-      applicationsDir: '/x/ana/Applications',
+      applicationsDir: '/x/ana/Desktop/galivelop-apps',
+      oldApplicationsDir: '/x/ana/Applications',
       desktopDir: '/x/ana/.local/share/applications',
     });
   });
 
-  it('follows an absolute XDG_DATA_HOME, but AppImages stay in ~/Applications', () => {
+  it('follows an absolute XDG_DATA_HOME, but AppImages stay in ~/Desktop/galivelop-apps', () => {
     const paths = clientPaths({ XDG_DATA_HOME: '/data' }, '/x/ana');
     expect(paths.registry).toBe('/data/gvmarket/installed.json');
     expect(paths.iconsDir).toBe('/data/gvmarket/icons');
     expect(paths.desktopDir).toBe('/data/applications');
-    expect(paths.applicationsDir).toBe('/x/ana/Applications');
+    expect(paths.applicationsDir).toBe('/x/ana/Desktop/galivelop-apps');
   });
 
   it.each(['', 'relative/data'])('ignores XDG_DATA_HOME %j, as the XDG spec says', (xdg) => {
@@ -34,7 +35,8 @@ describe('product paths', () => {
   const paths = clientPaths({}, '/x/ana');
 
   it('are computed from the id', () => {
-    expect(appImagePath(paths, 'demo')).toBe('/x/ana/Applications/demo.AppImage');
+    expect(appImagePath(paths, 'demo')).toBe('/x/ana/Desktop/galivelop-apps/demo.AppImage');
+    expect(oldAppImagePath(paths, 'demo')).toBe('/x/ana/Applications/demo.AppImage');
     expect(desktopPath(paths, 'demo')).toBe('/x/ana/.local/share/applications/gvmarket-demo.desktop');
     expect(iconPath(paths, 'demo', 'svg')).toBe('/x/ana/.local/share/gvmarket/icons/demo.svg');
   });

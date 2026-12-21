@@ -6,7 +6,7 @@ import type { CatalogDownload, CatalogProduct, Language, Platform } from '../dat
 import type { Fetch } from '../generator/github.ts';
 import { chooseDownload, CONTROL, DEFAULT_CATALOG_URL, isValidId, loadCatalog } from './catalog.ts';
 import { downloadAsset } from './download.ts';
-import { installAppImage, installScript, removeAppImage } from './install.ts';
+import { installAppImage, installScript, migrateAppImage, removeAppImage, AmbiguousCopies } from './install.ts';
 import { message, pickLanguage, type MessageKey } from './messages.ts';
 import { clientPaths, type ClientPaths } from './paths.ts';
 import { parseUninstallCommand } from './windows.ts';
@@ -145,7 +145,7 @@ async function installProduct(context: Context, product: CatalogProduct, updatin
       file,
       iconUrl: product.icon,
       fetch: context.deps.fetch,
-      owned: findEntry(await readRegistry(context.paths.registry), product.id) !== undefined,
+      owned: findEntry(await readRegistry(context.paths.registry), product.id)?.type === 'appimage',
     });
     try {
       // Read again right before writing: another run may have changed the registry while this one downloaded.
@@ -294,6 +294,23 @@ async function updateRegistry(context: Context, change: (registry: Registry) => 
   });
 }
 
+/** Decision 41: brings an AppImage left in ~/Applications to its folder, under the registry lock; false when it failed. */
+async function moveOld(context: Context, id: string): Promise<boolean> {
+  try {
+    const file = context.paths.registry;
+    const moved = await withRegistryLock(file, async () =>
+      findEntry(await readRegistry(file), id)?.type === 'appimage' ? migrateAppImage(context.paths, id) : undefined,
+    );
+    if (moved) context.out('moved', { id, from: moved.from, path: moved.to });
+    return true;
+  } catch (error) {
+    // A failed move of one product does not stop the others.
+    if (error instanceof AmbiguousCopies) context.err('ambiguous', { id, current: error.current, old: error.old });
+    else context.err('error', { reason: (error as Error).message });
+    return false;
+  }
+}
+
 async function guarded(deps: Deps, options: Options, body: (context: Context) => Promise<number>): Promise<number> {
   let context: Context | undefined;
   try {
@@ -344,6 +361,11 @@ export function update(id: string | undefined, deps: Deps, options: Options = {}
     let status = 0;
     for (const entry of entries) {
       if (!entry) continue;
+      // Before the catalog is looked at: products up to date or gone from it move too.
+      if (entry.type === 'appimage' && !(await moveOld(context, entry.id))) {
+        status = 1;
+        continue;
+      }
       const product = catalog.products.find((item) => item.id === entry.id);
       if (!product) {
         status = fail(context, 'unknownProduct', { id: entry.id });
@@ -379,6 +401,7 @@ export function remove(id: string, deps: Deps, options: Options = {}): Promise<n
     if (found?.type === 'deb') return removeDeb(context, found);
     if (found?.type === 'nsis') return removeNsis(context, found);
     let failure: number | undefined;
+    let kept: { current: string; old: string } | undefined;
     // Registry first: if writing it fails nothing was deleted; if deleting fails afterwards only loose files remain, never an entry without its files.
     await updateRegistry(context, (registry) => {
       const entry = findEntry(registry, id);
@@ -388,9 +411,12 @@ export function remove(id: string, deps: Deps, options: Options = {}): Promise<n
       else return withoutEntry(registry, id);
       return undefined;
       // The files go while the lock is still held: a concurrent install of the same id cannot have its new files deleted.
-    }, () => removeAppImage(context.paths, id));
+    }, async () => {
+      kept = await removeAppImage(context.paths, id);
+    });
     if (failure !== undefined) return failure;
     context.out('removed', { id });
+    if (kept) context.err('keptBoth', kept);
     return 0;
   });
 }

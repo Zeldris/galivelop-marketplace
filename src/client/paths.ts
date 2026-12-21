@@ -10,8 +10,10 @@ export interface ClientPaths {
   registry: string;
   /** `<dataDir>/icons` */
   iconsDir: string;
-  /** `~/Applications` */
+  /** `~/Desktop/galivelop-apps`: the AppImages of every Galivelop app, a literal path (`P-8xgbng`, decision 41). */
   applicationsDir: string;
+  /** `~/Applications`: where AppImages went before decision 41; `update` moves them out of it. Never deleted. */
+  oldApplicationsDir: string;
   /** `$XDG_DATA_HOME/applications`, or `~/.local/share/applications`. */
   desktopDir: string;
 }
@@ -31,7 +33,8 @@ export function clientPaths(env: Record<string, string | undefined>, home: strin
     dataDir,
     registry: join(dataDir, 'installed.json'),
     iconsDir: join(dataDir, 'icons'),
-    applicationsDir: join(home, 'Applications'),
+    applicationsDir: join(home, 'Desktop', 'galivelop-apps'),
+    oldApplicationsDir: join(home, 'Applications'),
     desktopDir: join(dataHome, 'applications'),
   };
 }
@@ -41,8 +44,11 @@ function checked(id: string): string {
   return id;
 }
 
-/** `~/Applications/<id>.AppImage` */
+/** `~/Desktop/galivelop-apps/<id>.AppImage` */
 export const appImagePath = (paths: ClientPaths, id: string): string => join(paths.applicationsDir, `${checked(id)}.AppImage`);
+
+/** `~/Applications/<id>.AppImage`, the place of the installs made before decision 41. */
+export const oldAppImagePath = (paths: ClientPaths, id: string): string => join(paths.oldApplicationsDir, `${checked(id)}.AppImage`);
 
 /** `<desktopDir>/gvmarket-<id>.desktop` */
 export const desktopPath = (paths: ClientPaths, id: string): string => join(paths.desktopDir, `gvmarket-${checked(id)}.desktop`);

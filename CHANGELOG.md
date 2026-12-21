@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `gvmarket` installs AppImages in `~/Desktop/galivelop-apps/` instead of `~/Applications`; `gvmarket update` moves the
+  ones already installed and rewrites their menu entry.
+- Square Marketplace monogram (`public/brand/gvmk.svg`).
+
 ## 0.2.0 (2026-12-11), beta
 
 - SEO and link previews: every home and product address is a page of its own, with title, description, Open Graph,
