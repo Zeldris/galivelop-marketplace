@@ -11,7 +11,7 @@
 | **Rama** | `claude/v050-mk25`, desde `version/0.5.0` (= `main` en `55d7cab`) |
 | **Fase / tarea** | 0.4.0 en `main` (PR 21, 2026-12-21, sin subir `package.json` ni etiquetar, como la 0.3.0). Empieza la 0.5.0: MK25, MK26, MK15. MK9 en espera de otros repos. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | `main` en `55d7cab` (0.4.0, PR 21, CI verde) |
-| **Siguiente paso** | MK25 (barrido de `src/client/commands.ts`, la persona elige qué leves entran) y MK26 (CI en `windows-latest`); luego MK15. Pendiente de Windows la prueba de MK14 |
+| **Siguiente paso** | MK25 hecho (puntos 1, 2, 4 y 5; el del `-y` de apt se descarta: el cliente no tiene `--yes` y sin terminal `ask` responde que no; `removeDeb` queda en pendientes). Falta cerrar MK25 (revisión del bloque, CI) y seguir con MK26 (CI en `windows-latest`); luego MK15. Pendiente de Windows la prueba de MK14 y de las comillas de `elevatedArgs` |
 | **Check** | `bash .claude/gw/scripts/check.sh` (workflows, tests, tipos, build), antes `npm ci`: verde |
 
 Peticiones de MK8 (las sigue MK9): terminal `P-ws75p0`, shared-dealer `P-wffbca`, image-generator `P-5p8wmc`,
