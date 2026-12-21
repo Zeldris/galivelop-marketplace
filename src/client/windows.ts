@@ -9,17 +9,51 @@ type Capture = (command: string, args: string[]) => Promise<{ code: number; stdo
 const UNINSTALL = 'Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall';
 
 /**
- * The `UninstallString` of the product, from `reg query` of the key named as the product id (decision 37), in the
- * user's hive and then the machine's (both views). Undefined when there is none or `reg` fails.
+ * The Windows folder, from `SystemRoot` when it is an absolute path with a drive letter, else `C:\Windows`. Windows
+ * tools are started by their full path: by name, the search would look in the current folder first.
  */
-export async function readUninstallString(id: string, capture: Capture): Promise<string | undefined> {
+export function systemRoot(env: NodeJS.ProcessEnv = process.env): string {
+  const root = env.SystemRoot ?? env.SYSTEMROOT;
+  return root && /^[A-Za-z]:\\/.test(root) && !CONTROL.test(root) ? win32.normalize(root) : 'C:\\Windows';
+}
+
+/** The full path of Windows PowerShell under the Windows folder. */
+export const powershellPath = (env: NodeJS.ProcessEnv = process.env): string =>
+  win32.join(systemRoot(env), 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+
+/**
+ * The PowerShell script that writes the `UninstallString` of `key` (a `Registry::` path) in UTF-8 and exits 0, or
+ * exits 1 when the key or the value is missing. `reg query` is not used: it writes to a pipe in the console code
+ * page, so a path such as `C:\Users\José` would not survive.
+ */
+function readValueScript(key: string): string {
+  return [
+    "$ErrorActionPreference = 'Stop'",
+    '[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false',
+    `try { $v = (Get-ItemProperty -LiteralPath '${key}' -Name 'UninstallString').UninstallString } catch { exit 1 }`,
+    "if ($v -isnot [string] -or $v -eq '') { exit 1 }",
+    '[Console]::Out.Write($v)',
+    'exit 0',
+  ].join('; ');
+}
+
+/**
+ * The `UninstallString` of the product, from the key named as the product id (decision 37), in the user's hive and
+ * then the machine's (both views), read through PowerShell. Undefined when there is none or PowerShell fails.
+ */
+export async function readUninstallString(id: string, capture: Capture, env: NodeJS.ProcessEnv = process.env): Promise<string | undefined> {
+  // The id goes inside single quotes of the script: only a valid id (lowercase letters, digits and dashes) gets there.
   if (!isValidId(id)) throw new Error(`'${id}': not a valid product id`);
-  const keys = [`HKCU\\${UNINSTALL}\\${id}`, `HKLM\\${UNINSTALL}\\${id}`, `HKLM\\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\${id}`];
+  const keys = [
+    `Registry::HKEY_CURRENT_USER\\${UNINSTALL}\\${id}`,
+    `Registry::HKEY_LOCAL_MACHINE\\${UNINSTALL}\\${id}`,
+    `Registry::HKEY_LOCAL_MACHINE\\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\${id}`,
+  ];
   for (const key of keys) {
-    const result = await capture('reg', ['query', key, '/v', 'UninstallString']).catch(() => undefined);
+    const result = await capture(powershellPath(env), ['-NoProfile', '-NonInteractive', '-Command', readValueScript(key)]).catch(() => undefined);
     if (result?.code !== 0) continue;
-    const found = /^[ \t]+UninstallString[ \t]+REG_(?:EXPAND_)?SZ[ \t]+(.+?)[ \t]*$/m.exec(result.stdout);
-    if (found?.[1]) return found[1];
+    const value = result.stdout.replace(/^\uFEFF/, '').replace(/[\r\n]+$/, '');
+    if (value.trim()) return value;
   }
   return undefined;
 }
@@ -38,13 +72,23 @@ export function parseUninstallCommand(value: string): { file: string; args: stri
   return { file, args: [...args, '/S'] };
 }
 
-/** The PowerShell arguments that start `file` asking Windows for administrator rights (UAC) and wait for it. */
+/**
+ * The PowerShell arguments that start `file` asking Windows for administrator rights (UAC) and wait for it. Any
+ * failure to start it (the person answers No, the file cannot run) or a missing exit code exits 1, never 0.
+ */
 export function elevatedArgs(file: string, args: string[]): string[] {
   // Single quotes in PowerShell expand nothing: only the quote itself and control characters could get out.
   if (!/^[A-Za-z]:\\[^'\u0000-\u001f]+$/.test(file)) throw new Error(`'${file}': cannot be started with administrator rights`);
   if (!args.every((arg) => /^\/[A-Za-z]+$/.test(arg))) throw new Error('installer switches: not plain');
   const list = args.length > 0 ? ` -ArgumentList ${args.map((arg) => `'${arg}'`).join(',')}` : '';
-  return ['-NoProfile', '-NonInteractive', '-Command', `$p = Start-Process -FilePath '${file}'${list} -Verb RunAs -Wait -PassThru; exit $p.ExitCode`];
+  const start = `$p = Start-Process -FilePath '${file}'${list} -Verb RunAs -Wait -PassThru`;
+  // Without 'Stop', a refused UAC only ends the Start-Process statement: $p is $null and `exit $p.ExitCode` exits 0.
+  return [
+    '-NoProfile',
+    '-NonInteractive',
+    '-Command',
+    `$ErrorActionPreference = 'Stop'; try { ${start} } catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 }; if ($null -eq $p -or $null -eq $p.ExitCode) { exit 1 }; exit $p.ExitCode`,
+  ];
 }
 
 /**
@@ -52,12 +96,12 @@ export function elevatedArgs(file: string, args: string[]): string[] {
  * cannot be started directly (Windows answers with an error before it starts): it is started again through PowerShell,
  * so Windows asks the person (decision 39); gvmarket never raises its own rights.
  */
-export async function runInstaller(file: string, args: string[], run: typeof runScript = runScript): Promise<number> {
+export async function runInstaller(file: string, args: string[], run: typeof runScript = runScript, env: NodeJS.ProcessEnv = process.env): Promise<number> {
   try {
     return await run(file, args);
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
     if (code !== 'EACCES' && code !== 'UNKNOWN') throw error;
-    return run('powershell.exe', elevatedArgs(file, args));
+    return run(powershellPath(env), elevatedArgs(file, args));
   }
 }
