@@ -160,7 +160,7 @@ async function installProduct(context: Context, product: CatalogProduct, updatin
     return 0;
   }
   const details = { sha256: asset.sha256 ?? '?', size: asset.size };
-  if (choice.kind === 'deb') return installDeb(context, product, file, asset.name, details, entry('deb'));
+  if (choice.kind === 'deb') return installDeb(context, product, file, asset.name, details, entry('deb'), updating);
   if (choice.kind === 'nsis') return installNsis(context, product, file, asset.name, details, entry('nsis'), choice.download.instructions);
   // An update asks before replacing the saved script: a no leaves the old file and the old registry tag together.
   if (updating && !(await context.ask('confirmRun', details))) {
@@ -200,6 +200,7 @@ async function installDeb(
   name: string,
   details: { sha256: string; size: number },
   entry: RegistryEntry,
+  updating: boolean,
 ): Promise<number> {
   const folder = join(context.paths.dataDir, 'debs');
   // apt wants a .deb name; the name comes from the id only, and the path is absolute so it never reads as an option.
@@ -211,6 +212,9 @@ async function installDeb(
     const field = await context.deps.capture('dpkg-deb', ['-f', file, 'Package']);
     const packageName = field.stdout.trim();
     if (field.code !== 0 || !PACKAGE_NAME.test(packageName)) return fail(context, 'badPackage', { name, package: shown(packageName) });
+    // An update keeps the package that was registered: a deb of another package would leave the old one installed and untracked.
+    const registered = updating ? findEntry(await readRegistry(context.paths.registry), product.id)?.package : undefined;
+    if (registered !== undefined && registered !== packageName) return fail(context, 'debPackageChanged', { id: product.id, registered, package: packageName });
     context.out('debPackage', { name, package: packageName });
     // The file lives where the user's other processes can write while the question is open: apt gets it only if it is still the one that was read.
     const before = await sha256Of(file);

@@ -646,6 +646,14 @@ describe('deb', () => {
     expect(ran).toEqual([]);
   });
 
+  it('update refuses a deb of another package than the registered one', async () => {
+    await registered('old-app');
+    expect(await update('demo', deps(), { catalog: catalog([product('demo', 'v2.0.0', [{ type: 'deb', asset: debAsset }])]) })).toBe(1);
+    expect(err).toContain('was installed as the package old-app but this deb is the package demo-app');
+    expect([asked, ran]).toEqual([[], []]);
+    expect((await readRegistry(paths.registry)).products[0]).toMatchObject({ package: 'old-app', tag: 'v1.0.0' });
+  });
+
   it('update of a deb that the catalog now offers as a script is a change of kind', async () => {
     await registered();
     const file = catalog([product('demo', 'v2.0.0', [{ type: 'script', asset: body('x', 'i.sh') }])]);
