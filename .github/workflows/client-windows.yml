@@ -44,8 +44,13 @@ jobs:
       - run: npm ci
       - run: npm run client:build
       - name: The executable runs
-        # Same check as the test of the Linux binary: it starts and prints its help.
-        run: ./dist-client/gvmarket.exe --help
+        # Same check as the test of the Linux binary: the usage goes out with exit code 2, like any unknown command.
+        run: |
+          code=0
+          out="$(./dist-client/gvmarket.exe --help 2>&1)" || code=$?
+          echo "$out"
+          [ "$code" -eq 2 ] || { echo "expected exit code 2, got $code"; exit 1; }
+          grep -q 'gvmarket install <id>' <<<"$out"
         shell: bash
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
