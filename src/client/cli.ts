@@ -16,7 +16,7 @@ const deps: Deps = {
   hasCommand: (name) => hasCommand(name),
   capture,
   platform: process.platform === 'win32' ? 'windows-x64' : 'linux-x64',
-  runInstaller: (file, args) => runInstaller(file, args),
+  runInstaller: (file, args, verify) => runInstaller(file, args, runScript, process.env, verify),
   uninstallString: (id) => readUninstallString(id, capture),
 };
 

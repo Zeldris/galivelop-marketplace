@@ -96,12 +96,20 @@ export function elevatedArgs(file: string, args: string[]): string[] {
  * cannot be started directly (Windows answers with an error before it starts): it is started again through PowerShell,
  * so Windows asks the person (decision 39); gvmarket never raises its own rights.
  */
-export async function runInstaller(file: string, args: string[], run: typeof runScript = runScript, env: NodeJS.ProcessEnv = process.env): Promise<number> {
+export async function runInstaller(
+  file: string,
+  args: string[],
+  run: typeof runScript = runScript,
+  env: NodeJS.ProcessEnv = process.env,
+  verify?: () => Promise<boolean>,
+): Promise<number> {
   try {
     return await run(file, args);
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
     if (code !== 'EACCES' && code !== 'UNKNOWN') throw error;
+    // The person may take a while to answer: the file is checked again right before it runs with administrator rights.
+    if (verify && !(await verify())) throw new Error(`'${file}': changed before running it with administrator rights; nothing was run`);
     return run(powershellPath(env), elevatedArgs(file, args));
   }
 }

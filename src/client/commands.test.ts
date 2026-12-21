@@ -696,6 +696,21 @@ describe('nsis', () => {
     expect(asked).toEqual([]);
   });
 
+  it('checks the file against the catalog sha256 again before the elevated retry', async () => {
+    let verified: boolean | undefined;
+    const base = deps();
+    const changing = {
+      ...base,
+      runInstaller: async (file: string, _args: string[], verify?: () => Promise<boolean>) => {
+        writeFileSync(file, 'swapped');
+        verified = await verify?.();
+        return 0;
+      },
+    };
+    await install('demo', changing, { catalog: catalog([nsisProduct()]) });
+    expect(verified).toBe(false);
+  });
+
   it('a failing installer is not registered and shows the instructions', async () => {
     installerCode = 5;
     expect(await install('demo', deps(), { catalog: catalog([nsisProduct()]) })).toBe(1);

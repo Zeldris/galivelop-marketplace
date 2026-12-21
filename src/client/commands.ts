@@ -31,7 +31,8 @@ export interface Deps {
   /** Where gvmarket runs (decision 38). */
   platform: Platform;
   /** Runs an NSIS installer or uninstaller; resolves with the exit code. Asks Windows for administrator rights when it needs them (decision 39). */
-  runInstaller: (file: string, args: string[]) => Promise<number>;
+  /** `verify` is asked again right before a retry with administrator rights; false means the file must not run. */
+  runInstaller: (file: string, args: string[], verify?: () => Promise<boolean>) => Promise<number>;
   /** The `UninstallString` that the product left in the Windows registry under its id (decision 37), if any. */
   uninstallString: (id: string) => Promise<string | undefined>;
 }
@@ -258,13 +259,17 @@ async function installNsis(
     await mkdir(folder, { recursive: true });
     await rename(downloaded, file);
     // The file lives where the user's other processes can write while the question is open.
+    // It must be the catalog's file (when the catalog gives its sha256), not only the same file as before the question.
     const before = await sha256Of(file);
+    const expected = details.sha256 === '?' ? before : details.sha256;
+    if (before !== expected) return fail(context, 'nsisChanged', { id: product.id });
     if (!(await context.ask('confirmNsis', { name, ...details }))) {
       context.out('nsisNotInstalled');
       return 1;
     }
-    if ((await sha256Of(file)) !== before) return fail(context, 'nsisChanged', { id: product.id });
-    const code = await context.deps.runInstaller(file, ['/S']);
+    const unchanged = async () => (await sha256Of(file)) === expected;
+    if (!(await unchanged())) return fail(context, 'nsisChanged', { id: product.id });
+    const code = await context.deps.runInstaller(file, ['/S'], unchanged);
     if (code !== 0) {
       context.err('nsisFailed', { code });
       if (instructions) context.deps.stdout(`${instructions[context.language]}\n`);

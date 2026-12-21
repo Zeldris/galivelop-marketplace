@@ -119,6 +119,15 @@ describe('runInstaller', () => {
     expect(code).toBe(7);
     expect(calls).toEqual(['C:\\a.exe', 'E:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe']);
   });
+  it('does not run it elevated when the file changed', async () => {
+    const calls: string[] = [];
+    const run = async (command: string) => {
+      calls.push(command);
+      throw failing('UNKNOWN');
+    };
+    await expect(runInstaller('C:\\a.exe', ['/S'], run, {}, async () => false)).rejects.toThrow('changed before running it with administrator rights');
+    expect(calls).toEqual(['C:\\a.exe']);
+  });
   it('any other failure to start it is an error', async () => {
     await expect(runInstaller('C:\\a.exe', [], async () => { throw failing('ENOENT'); })).rejects.toThrow('ENOENT');
   });
