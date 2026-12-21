@@ -11,13 +11,15 @@
 | **Rama** | `claude/v040-mk14`, desde `version/0.4.0` (`93e6453`, con MK13 y MK23 fusionados) |
 | **Fase / tarea** | MK14 (tipo `nsis` y cliente en Windows): `src/client/windows.ts` (clave de desinstalación, `/S`, arranque con permisos por PowerShell), `platform` en `Deps`, `paths.ts` con `%LOCALAPPDATA%`, `build-client.ts` portable. MK9 en curso. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | `main` en `7c161d2` (0.3.0 fusionada, PR 15, CI verde) |
-| **Siguiente paso** | MK14 hecho en código y tests (decisiones 37-40): revisión de código (`/code-review --max-findings all`), PR a `version/0.4.0`. Pendiente de una máquina Windows: construir `gvmarket.exe` y probar NSIS (ver `docs/records/pending.md`). Luego, antes de `main`, las tres fases de `AGENTS.md`. MK9 sigue en curso (manifiestos de los demás productos) |
+| **Siguiente paso** | MK14 hecho en código y tests (decisiones 37-40), check en verde el 2026-12-21: revisión de código lanzada (revisor en segundo plano), falta arreglar lo grave o medio, apuntar lo leve y abrir el PR a `version/0.4.0`. Pendiente de una máquina Windows: construir `gvmarket.exe` y probar NSIS (ver `docs/records/pending.md`). Luego, antes de `main`, las tres fases de `AGENTS.md`. MK9 sigue en curso (manifiestos de los demás productos) |
 | **Check** | `bash .claude/gw/scripts/check.sh` (workflows, tests, tipos, build), antes `npm ci`: verde |
 
 Peticiones de MK8 (las sigue MK9): terminal `P-ws75p0`, shared-dealer `P-wffbca`, image-generator `P-5p8wmc`,
 workflow `P-7mh4cz`, voice-generator `P-r3rscf`, instalador-wmf-tarkor `P-zm2rhx`, Portal `P-37qzyb` (espera la 0.1.0).
 Estado el 2026-12-11 (MK9, 17:00 UTC): terminal entregada (v1.1.2) y `P-ws75p0` cerrada. shared-dealer e image-generator
 vistas, sin aceptar; workflow, voice-generator y instalador-wmf-tarkor sin acuse; Portal en espera de la web con producto.
+2026-12-21: entregadas y comprobadas shared-dealer, image-generator, voice-generator y Portal; cerradas, con las dos del disco
+(`P-1wrxaf`, `P-3h4zc1`). Nueva `P-8xgbng` (AppImage en `~/Desktop/galivelop-apps/`), pendiente de Q-38.
 
 ## Para la próxima publicación
 
