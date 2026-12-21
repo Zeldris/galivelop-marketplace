@@ -1,6 +1,6 @@
 # Retro: publicación de la 0.4.0 (MK13, MK14, MK23, MK24)
 
-**Estado:** pendiente de decisión de la persona.
+**Estado:** aprobada y aplicada (P1, P2, P3), 2026-12-21: P1 y P2 son MK25 y MK26 en la `0.5.0`; P3 hecha con `npm run brand:sync`.
 
 ## Gasto (gw-opt-tokens, 2026-12-21)
 
@@ -24,7 +24,7 @@ bitácora y el ledger: sin hallazgos.
   - `installNsis`: el hash previo no se compara con `asset.sha256` ni se repite antes del reintento elevado;
   - un desinstalador NSIS que sale antes de acabar se da por quitado.
   Riesgo: ninguno; cada punto lleva su test. Es del proyecto.
-- **P2. Trabajo de CI en `windows-latest`** (workflow aparte, `check.yml` es del flujo) que construya `gvmarket.exe` y
+- **P2 (MK26). Trabajo de CI en `windows-latest`** (workflow aparte, `check.yml` es del flujo) que construya `gvmarket.exe` y
   lo publique en la release. Sin él la parte de Windows de la 0.4.0 no llega a nadie. Riesgo: ninguno; dependería de
   que `postject` funcione sin la firma de `node.exe`, cosa que solo se ve corriéndolo. Es del proyecto; mejor dentro
   de MK15 o antes.
