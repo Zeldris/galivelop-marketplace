@@ -380,8 +380,8 @@ export function update(id: string | undefined, deps: Deps, options: Options = {}
         status = fail(context, 'unknownProduct', { id: entry.id });
       } else if (product.tag === entry.tag) {
         context.out('upToDate', { id: entry.id, version: entry.version });
-      } else if (typeChanged(chooseDownload(product, { platform: context.deps.platform, debTools: (await context.elevate()) !== undefined }).kind, entry.type)) {
-        status = fail(context, 'typeChanged', { id: entry.id });
+      } else if (await changed(context, product, entry)) {
+        status = 1;
       } else {
         context.out('updating', { id: entry.id, from: entry.version, to: product.version });
         // A failed update of one product does not stop the others.
@@ -394,6 +394,19 @@ export function update(id: string | undefined, deps: Deps, options: Options = {}
     }
     return status;
   });
+}
+
+/** Reports and returns true when the catalog's choice cannot update `entry`: a deb on a system without its tools is not a change of kind. */
+async function changed(context: Context, product: CatalogProduct, entry: RegistryEntry): Promise<boolean> {
+  const debTools = (await context.elevate()) !== undefined;
+  const { kind } = chooseDownload(product, { platform: context.deps.platform, debTools });
+  if (entry.type === 'deb' && !debTools && kind === 'script') {
+    fail(context, 'debUpdateToolsMissing', { id: entry.id });
+    return true;
+  }
+  if (!typeChanged(kind, entry.type)) return false;
+  fail(context, 'typeChanged', { id: entry.id });
+  return true;
 }
 
 /** An installed kind that the catalog now offers as another installable kind. A deb without tools falls to its

@@ -213,9 +213,12 @@ export function chooseDownload(product: CatalogProduct, options: ChooseOptions =
   const deb = downloads.find((item) => item.type === 'deb' && item.asset);
   if (deb?.asset && options.debTools) return { kind: 'deb', download: { ...deb, asset: deb.asset } };
   // A foreign catalog may list several scripts: the first one that has an asset, else the first.
-  const script = downloads.find((item) => item.type === 'script' && item.asset) ?? downloads.find((item) => item.type === 'script');
+  const script = downloads.find((item) => item.type === 'script' && item.asset);
   if (script) return { kind: 'script', download: script };
+  // Only instructions on both sides: the deb's instructions are the ones for this system (decision 34), before a script's.
   if (deb) return { kind: 'debInstructions', download: deb };
+  const bareScript = downloads.find((item) => item.type === 'script');
+  if (bareScript) return { kind: 'script', download: bareScript };
   const plugin = downloads.find((item) => item.type === 'plugin');
   if (plugin) return { kind: 'plugin', download: plugin };
   return { kind: 'unsupported', downloads };

@@ -654,6 +654,16 @@ describe('deb', () => {
     expect((await readRegistry(paths.registry)).products[0]).toMatchObject({ package: 'old-app', tag: 'v1.0.0' });
   });
 
+  it('update of a deb without apt tools says the tools are missing, not a change of kind', async () => {
+    await registered();
+    commands = [];
+    const file = catalog([product('demo', 'v2.0.0', [{ type: 'deb', asset: debAsset }, { type: 'script', asset: body('x', 'i.sh') }])]);
+    expect(await update('demo', deps(), { catalog: file })).toBe(1);
+    expect(err).toContain('gvmarket cannot update it here');
+    expect(err).not.toContain('changed its kind');
+    expect(ran).toEqual([]);
+  });
+
   it('update of a deb that the catalog now offers as a script is a change of kind', async () => {
     await registered();
     const file = catalog([product('demo', 'v2.0.0', [{ type: 'script', asset: body('x', 'i.sh') }])]);
