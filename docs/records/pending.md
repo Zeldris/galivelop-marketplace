@@ -35,3 +35,4 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - (MK14) Falta un trabajo de CI en `windows-latest` que construya `gvmarket.exe` (un workflow aparte: `check.yml` es del flujo) y que la release lo publique.
 - (revisión MK24) `src/client/install.ts`: los motivos de error del cliente (entre ellos «not moving …» del acceso de menú ajeno) salen solo en inglés.
 - (revisión MK24) `src/client/install.ts` (`sameContent`): lee los dos AppImage enteros en memoria; comparar por bloques. Un enlace simbólico de la carpeta nueva a `~/Applications` deja allí una copia vieja tras actualizar.
+- MK25 (revisión de bloque): `changed()` en `src/client/commands.ts` dice `debUpdateToolsMissing` aunque el catálogo ya no ofrezca el deb y solo dé un script (es un cambio de tipo real); llamar a `chooseDownload` con `debTools: true` para distinguirlo. `src/client/windows.ts:81`: la regex deja pasar U+0085, U+2028 y U+2029; probar en Windows.

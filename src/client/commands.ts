@@ -209,6 +209,9 @@ async function installDeb(
     if (!isValidId(product.id)) throw new Error(`'${product.id}': not a valid product id`);
     await mkdir(folder, { recursive: true });
     await rename(downloaded, file);
+    // Hashed before it is read: the package shown, the one confirmed and the one apt gets must be the same file, the catalog's when it gives its sha256.
+    const before = await sha256Of(file);
+    if (details.sha256 !== '?' && before !== details.sha256) return fail(context, 'debChanged', { package: shown(name) });
     const field = await context.deps.capture('dpkg-deb', ['-f', file, 'Package']);
     const packageName = field.stdout.trim();
     if (field.code !== 0 || !PACKAGE_NAME.test(packageName)) return fail(context, 'badPackage', { name, package: shown(packageName) });
@@ -217,7 +220,6 @@ async function installDeb(
     if (registered !== undefined && registered !== packageName) return fail(context, 'debPackageChanged', { id: product.id, registered, package: packageName });
     context.out('debPackage', { name, package: packageName });
     // The file lives where the user's other processes can write while the question is open: apt gets it only if it is still the one that was read.
-    const before = await sha256Of(file);
     if (!(await context.ask('confirmDeb', { package: packageName, ...details }))) {
       context.out('debNotInstalled');
       return 1;
