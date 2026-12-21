@@ -48,7 +48,7 @@ Estado de cada fila: `pendiente`, `en curso` o `hecho (fecha)`; lo marca `python
 
 | Id | Tarea | Estado |
 |---|---|---|
-| MK15 | App de escritorio del cliente con la marca del Portal, empaquetada como los demás productos (AppImage, deb, NSIS). | pendiente |
+| MK15 | App de escritorio del cliente con la marca del Portal, empaquetada como los demás productos (AppImage, deb, NSIS). Su AppImage va a `~/Desktop/galivelop-apps/` y lleva el monograma `public/brand/gvmk.svg` como icono de archivo, menú y ventana (`P-8xgbng`). | pendiente |
 
 ## `0.9.0` Beta: estabilización
 

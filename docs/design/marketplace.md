@@ -46,6 +46,7 @@ Decisiones tomadas en la sesión de diseño; las preguntas y respuestas completa
 | 38 | Instalar un `nsis`: se descarga, se comprueba la sha256 y, tras confirmación, se ejecuta el instalador tal cual con `/S`, sin shell y solo si el archivo sigue siendo el descargado. Si falla, se enseñan las instrucciones del producto. En `windows-x64` el cliente solo elige `nsis` (un `script` no se ejecuta: necesita `bash`) o las instrucciones de un `plugin`. | Chat 2026-12-12 |
 | 39 | Permisos en Windows: el cliente nunca se eleva solo. Si el instalador pide administrador y Windows no lo deja arrancar directo, se arranca por PowerShell con `-Verb RunAs` para que Windows pregunte a la persona. | Chat 2026-12-12 |
 | 40 | En Windows los datos van a `%LOCALAPPDATA%\gvmarket` (registro, descargas, instaladores), en vez de `~/.local/share/gvmarket`. | Chat 2026-12-12 |
+| 41 | Los AppImage de `gvmarket` van a `~/Desktop/galivelop-apps/<id>.AppImage` (ruta literal; se crea si falta) en vez de `~/Applications`: sustituye a la carpeta de la decisión 32. `update` mueve allí lo ya instalado. | P-8xgbng |
 
 ## Manifiesto: esquema y comprobación (MK3)
 
@@ -113,7 +114,7 @@ páginas de producto; con uno mal formado, el build falla. `npm run check` pasa 
 
 ## Cliente `gvmarket` (MK12)
 
-Contrato de las decisiones 29-32; el código va en `src/client/` y comparte `src/data/types.ts`.
+Contrato de las decisiones 29-32 y 41; el código va en `src/client/` y comparte `src/data/types.ts`.
 
 - **Órdenes:** `gvmarket list`, `install <id>`, `update [<id>]`, `remove <id>`. `--catalog <archivo o URL https>`
   cambia el catálogo; por defecto, el publicado en Pages. Mensajes en es, gl y en según `LC_ALL`, `LC_MESSAGES` o
@@ -126,9 +127,14 @@ Contrato de las decisiones 29-32; el código va en `src/client/` y comparte `src
 - **Confirmación:** solo en una terminal; sin ella la respuesta es no. No hay opción que la salte.
 - **Tipo que se usa** de las descargas `linux-x64`: `appimage`; si no hay, `script`. Con otro tipo solo se enseñan las
   instrucciones y la URL de la release.
-- **AppImage:** `~/Applications/<id>.AppImage`, ejecutable; acceso `gvmarket-<id>.desktop` en
+- **AppImage:** `~/Desktop/galivelop-apps/<id>.AppImage` (decisión 41), ejecutable; acceso `gvmarket-<id>.desktop` en
   `~/.local/share/applications` e icono en `~/.local/share/gvmarket/icons/` (sin icono, se instala igual). Un archivo
   de ese nombre que `gvmarket` no instaló no se sobrescribe. Una descarga fallida deja la versión anterior.
+- **Instalado en `~/Applications`:** `update` (todo o un id) mueve a la carpeta nueva lo que el registro tiene como
+  `appimage`, también si está al día o ya no está en el catálogo, reescribe el `Exec` del acceso (conserva nombre e
+  icono) y lo dice. El archivo antiguo se borra al final: un fallo deja la instalación anterior funcionando, y una
+  segunda pasada no hace nada. Un archivo ajeno en el destino no se toca (error y quedan los dos). `install` sobre una
+  instalación antigua deja una sola copia y `remove` borra también la antigua. La carpeta `~/Applications` no se borra.
 - **Script:** con asset, se descarga y se comprueba, se enseña dónde está y se ejecuta (por su shebang; sin él, con
   `bash`) solo si se confirma; sin asset, se enseñan las instrucciones. Se registra si termina con 0.
 - **Registro:** `~/.local/share/gvmarket/installed.json` (`XDG_DATA_HOME` manda si está). `remove` borra solo las

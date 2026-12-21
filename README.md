@@ -25,8 +25,9 @@ gvmarket remove <id>
 ```
 
 `--catalog <file or https URL>` replaces the published catalog. Every download is https only and its sha256 is checked
-against the catalog; it asks for confirmation in a terminal and never without one. AppImages go to `~/Applications` with
-a menu entry; what it installed is recorded in `~/.local/share/gvmarket` (`%LOCALAPPDATA%\gvmarket` on Windows, where it runs NSIS installers silently). Messages follow `LANG` (es, gl, en). The
+against the catalog; it asks for confirmation in a terminal and never without one. AppImages go to
+`~/Desktop/galivelop-apps` with a menu entry (those an earlier version left in `~/Applications` are moved there by
+`gvmarket update`); what it installed is recorded in `~/.local/share/gvmarket` (`%LOCALAPPDATA%\gvmarket` on Windows, where it runs NSIS installers silently). Messages follow `LANG` (es, gl, en). The
 contract is in [docs/design/marketplace.md](docs/design/marketplace.md), in Spanish.
 
 ## Licence

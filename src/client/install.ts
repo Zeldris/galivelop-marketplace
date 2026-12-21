@@ -1,9 +1,9 @@
 // Puts a downloaded file where gvmarket keeps it. Every destination is computed from the id; a failure leaves the previous version alone.
 import { randomBytes } from 'node:crypto';
-import { chmod, copyFile, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { chmod, copyFile, link, lstat, mkdir, readdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import type { Fetch } from '../generator/github.ts';
-import { appImagePath, desktopPath, iconPath, type ClientPaths } from './paths.ts';
+import { appImagePath, desktopPath, iconPath, oldAppImagePath, type ClientPaths } from './paths.ts';
 import { httpsGet } from './https.ts';
 
 export const MARKER = 'X-Gvmarket-Id';
@@ -17,7 +17,7 @@ export interface InstallAppImageOptions {
   file: string;
   iconUrl?: string;
   fetch?: Fetch;
-  /** The registry lists this id: an AppImage already at the destination is gvmarket's and may be replaced. */
+  /** The registry lists this id as an AppImage: what gvmarket left (see `lookAt`) may be replaced, and removed from ~/Applications. */
   owned?: boolean;
 }
 
@@ -25,7 +25,7 @@ export interface Installed {
   appImage: string;
   desktop: string;
   iconInstalled: boolean;
-  /** Drops the backup of the previous version; call it once the registry is written. */
+  /** Drops the backup of the previous version and the copy left in ~/Applications; call it once the registry is written. */
   commit: () => Promise<void>;
   /** Puts the previous version back (or removes the new files on a first install); call it if what follows fails. */
   undo: () => Promise<void>;
@@ -74,15 +74,128 @@ export function desktopEntry(id: string, name: string, appImage: string, icon?: 
   ].join('\n');
 }
 
-async function ownDesktop(file: string, id: string): Promise<boolean | undefined> {
-  let content: string;
+async function readIfThere(file: string): Promise<string | undefined> {
   try {
-    content = await readFile(file, 'utf8');
+    return await readFile(file, 'utf8');
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
     throw error;
   }
-  return content.split('\n').includes(`${MARKER}=${id}`);
+}
+
+const isOwnDesktop = (content: string, id: string): boolean => content.split('\n').includes(`${MARKER}=${id}`);
+
+const entryOf = (file: string) =>
+  lstat(file).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === 'ENOENT') return undefined;
+    throw error;
+  });
+
+const execPoints = (line: string, file: string): boolean => line.startsWith('Exec=') && line.includes(execArgument(file));
+
+const sameContent = async (a: string, b: string): Promise<boolean> => (await readFile(a)).equals(await readFile(b));
+
+/**
+ * What is in the two places an AppImage of `id` can be, and which of those files gvmarket may touch when the registry
+ * lists the id. The menu entry says where gvmarket's copy is: a file in the other place is not it, unless it is
+ * identical (a move cut halfway).
+ */
+async function lookAt(paths: ClientPaths, id: string) {
+  const current = appImagePath(paths, id);
+  const old = oldAppImagePath(paths, id);
+  const desktop = desktopPath(paths, id);
+  const content = await readIfThere(desktop);
+  const own = content !== undefined && isOwnDesktop(content, id);
+  const points = (file: string): boolean => own && content.split('\n').some((line) => execPoints(line, file));
+  const [currentEntry, oldEntry] = await Promise.all([entryOf(current), entryOf(old)]);
+  // One file reached by both paths (a folder that links to the other): deleting the old one would delete the only copy.
+  const aliased = currentEntry !== undefined && oldEntry !== undefined && (await realpath(current).catch(() => 1)) === (await realpath(old).catch(() => 2));
+  // gvmarket only ever leaves regular files.
+  const oldFile = !aliased && oldEntry?.isFile() === true;
+  const same = oldFile && currentEntry?.isFile() === true && (await sameContent(current, old));
+  const pointsNew = points(current);
+  const pointsOld = points(old);
+  return {
+    current,
+    old,
+    desktop,
+    content,
+    foreignDesktop: content !== undefined && !own,
+    aliased,
+    pointsOld,
+    currentExists: currentEntry !== undefined,
+    currentOwn: currentEntry !== undefined && (aliased || pointsNew || same || (!oldFile && !pointsOld)),
+    oldOwn: oldFile && (!pointsNew || same),
+  };
+}
+
+const notInstalledByUs = (file: string): Error => new Error(`${file}: exists and was not installed by gvmarket; not overwriting it`);
+
+async function writeAtomic(file: string, content: string): Promise<void> {
+  await mkdir(dirname(file), { recursive: true });
+  const temporary = join(dirname(file), `.gvmarket-${randomBytes(8).toString('hex')}.part`);
+  try {
+    await writeFile(temporary, content, { mode: 0o644 });
+    await rename(temporary, file);
+  } catch (error) {
+    await rm(temporary, { force: true });
+    throw error;
+  }
+}
+
+/** A second name (or, across file systems, a copy) of `from` at `to`, leaving `from` as it is. */
+async function duplicate(from: string, to: string): Promise<void> {
+  await mkdir(dirname(to), { recursive: true });
+  try {
+    await link(from, to);
+    return;
+  } catch (error) {
+    // EXDEV, or a file system without hard links: copy. `to` appearing meanwhile is not ours to replace.
+    if ((error as NodeJS.ErrnoException).code === 'EEXIST') throw notInstalledByUs(to);
+  }
+  const sibling = join(dirname(to), `.gvmarket-${randomBytes(8).toString('hex')}.part`);
+  try {
+    await copyFile(from, sibling);
+    await chmod(sibling, 0o755);
+    await rename(sibling, to);
+  } catch (error) {
+    await rm(sibling, { force: true });
+    throw error;
+  }
+}
+
+/**
+ * Moves the AppImage of `id` from ~/Applications to its folder and points the menu entry at it; only for an id the
+ * registry lists as an AppImage, under its lock. The old file goes last, so a failure leaves the old install working.
+ * Returns the two paths when something changed.
+ */
+export async function migrateAppImage(paths: ClientPaths, id: string): Promise<{ from: string; to: string } | undefined> {
+  const found = await lookAt(paths, id);
+  const { current, old, desktop, content } = found;
+  if (!found.oldOwn && !(found.aliased && found.pointsOld)) return undefined;
+  if (found.foreignDesktop) throw new Error(`${desktop}: exists and was not made by gvmarket; not moving ${old}`);
+  if (found.currentExists && !found.currentOwn) throw notInstalledByUs(current);
+  const created = !found.currentExists;
+  if (created) await duplicate(old, current);
+  try {
+    if (content !== undefined) {
+      const lines = content.split('\n');
+      if (!lines.some((line) => execPoints(line, current))) {
+        const known = lines.some((line) => execPoints(line, old));
+        const first = lines.findIndex((line) => line.startsWith('Exec='));
+        const next = lines.map((line, index) => {
+          if (known) return execPoints(line, old) ? line.split(execArgument(old)).join(execArgument(current)) : line;
+          return index === first ? `Exec=${execArgument(current)}` : line;
+        });
+        await writeAtomic(desktop, next.join('\n'));
+      }
+    }
+  } catch (error) {
+    if (created) await rm(current, { force: true });
+    throw error;
+  }
+  if (found.oldOwn) await rm(old, { force: true });
+  return { from: old, to: current };
 }
 
 async function installIcon(paths: ClientPaths, id: string, url: string, fetch?: Fetch): Promise<string | undefined> {
@@ -117,36 +230,29 @@ async function installIcon(paths: ClientPaths, id: string, url: string, fetch?: 
   }
 }
 
-const exists = (file: string): Promise<boolean> =>
-  stat(file).then(
-    () => true,
-    (error: NodeJS.ErrnoException) => {
-      if (error.code === 'ENOENT') return false;
-      throw error;
-    },
-  );
-
 export async function installAppImage(options: InstallAppImageOptions): Promise<Installed> {
   const { paths, id, name, file } = options;
-  const appImage = appImagePath(paths, id);
-  const desktop = desktopPath(paths, id);
-  const ownedDesktop = await ownDesktop(desktop, id);
+  let found: Awaited<ReturnType<typeof lookAt>>;
   try {
-    if (ownedDesktop === false) throw new Error(`${desktop}: exists and was not made by gvmarket; not overwriting it`);
-    if ((await exists(appImage)) && !options.owned && ownedDesktop !== true) {
-      throw new Error(`${appImage}: exists and was not installed by gvmarket; not overwriting it`);
-    }
+    found = await lookAt(paths, id);
+    if (found.foreignDesktop) throw new Error(`${found.desktop}: exists and was not made by gvmarket; not overwriting it`);
+    // Without the registry, only the menu entry can say that the file is ours.
+    const ours = found.currentOwn && (options.owned || (found.content !== undefined && found.content.includes(execArgument(found.current))));
+    if (found.currentExists && !ours) throw notInstalledByUs(found.current);
   } catch (error) {
     await rm(file, { force: true });
     throw error;
   }
+  const { current: appImage, desktop } = found;
   // The previous version is set aside, not deleted, until the caller commits.
   const backup = join(paths.applicationsDir, `.gvmarket-${randomBytes(8).toString('hex')}.bak`);
   let hadPrevious = false;
   const undo = async (): Promise<void> => {
     await rm(appImage, { force: true });
     if (hadPrevious) await rename(backup, appImage);
-    if (ownedDesktop === undefined) await rm(desktop, { force: true });
+    // The menu entry goes back to what it was: it may have pointed at the copy in ~/Applications.
+    if (found.content === undefined) await rm(desktop, { force: true });
+    else await writeAtomic(desktop, found.content);
   };
   try {
     await mkdir(paths.applicationsDir, { recursive: true });
@@ -159,20 +265,15 @@ export async function installAppImage(options: InstallAppImageOptions): Promise<
     );
     await place(file, appImage, 0o755);
     const icon = options.iconUrl ? await installIcon(paths, id, options.iconUrl, options.fetch) : undefined;
-    await mkdir(paths.desktopDir, { recursive: true });
-    const temporary = join(paths.desktopDir, `.gvmarket-${randomBytes(8).toString('hex')}.part`);
-    try {
-      await writeFile(temporary, desktopEntry(id, name, appImage, icon), { mode: 0o644 });
-      await rename(temporary, desktop);
-    } catch (error) {
-      await rm(temporary, { force: true });
-      throw error;
-    }
+    await writeAtomic(desktop, desktopEntry(id, name, appImage, icon));
     return {
       appImage,
       desktop,
       iconInstalled: icon !== undefined,
-      commit: () => rm(backup, { force: true }),
+      commit: async () => {
+        await rm(backup, { force: true });
+        if (options.owned && found.oldOwn) await rm(found.old, { force: true });
+      },
       undo,
     };
   } catch (error) {
@@ -206,11 +307,15 @@ export async function installScript(options: InstallScriptOptions): Promise<stri
   }
 }
 
-/** Deletes only what the id determines; the .desktop only when it carries the marker. Missing files are fine. */
+/**
+ * Deletes only what the id determines, in both places, and never a file that is not gvmarket's (see `lookAt`); the
+ * .desktop only when it carries the marker. Missing files are fine. For an id the registry lists as an AppImage.
+ */
 export async function removeAppImage(paths: ClientPaths, id: string): Promise<void> {
-  await rm(appImagePath(paths, id), { force: true });
-  const desktop = desktopPath(paths, id);
-  if ((await ownDesktop(desktop, id)) === true) await rm(desktop, { force: true });
+  const found = await lookAt(paths, id);
+  if (found.currentOwn) await rm(found.current, { force: true });
+  if (found.oldOwn) await rm(found.old, { force: true });
+  if (found.content !== undefined && !found.foreignDesktop) await rm(found.desktop, { force: true });
   let names: string[] = [];
   try {
     names = await readdir(paths.iconsDir);
