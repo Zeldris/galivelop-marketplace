@@ -11,7 +11,7 @@
 | **Rama** | `claude/v050-mk25`, desde `version/0.5.0` (= `main` en `55d7cab`) |
 | **Fase / tarea** | 0.4.0 en `main` (PR 21, 2026-12-21, sin subir `package.json` ni etiquetar, como la 0.3.0). Empieza la 0.5.0: MK25, MK26, MK15. MK9 en espera de otros repos. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | `main` en `55d7cab` (0.4.0, PR 21, CI verde) |
-| **Siguiente paso** | MK25 cerrado (revisión de bloque: el medio arreglado, `installDeb` hashea antes de `dpkg-deb -f` y compara con el catálogo; el leve de `changed()`/`debUpdateToolsMissing` a pendientes). MK26: `.github/workflows/client-windows.yml` escrito (PR = humo, release/dispatch = sube `gvmarket.exe`); falta subirlo y ver el CI de la rama; la prueba real en `windows-latest` y `postject` sin firma solo se ven corriéndolo. Luego MK15. Pendiente de Windows la prueba de MK14 y de las comillas de `elevatedArgs` |
+| **Siguiente paso** | MK25 cerrado (revisión de bloque: el medio arreglado, `installDeb` hashea antes de `dpkg-deb -f` y compara con el catálogo; el leve de `changed()`/`debUpdateToolsMissing` a pendientes). MK26: `.github/workflows/client-windows.yml` escrito (PR = humo, release/dispatch = sube `gvmarket.exe`); PR 22 abierto a `version/0.5.0`; el job `build` pasa en `windows-latest` (postject funciona sin la firma de `node.exe`, el exe arranca y da el uso con código 2); el job `publish` aún no se ha probado (solo corre con una release o a mano). Luego MK15. Pendiente de Windows la prueba de MK14 y de las comillas de `elevatedArgs` |
 | **Check** | `bash .claude/gw/scripts/check.sh` (workflows, tests, tipos, build), antes `npm ci`: verde |
 
 Peticiones de MK8 (las sigue MK9): terminal `P-ws75p0`, shared-dealer `P-wffbca`, image-generator `P-5p8wmc`,
