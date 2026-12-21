@@ -95,8 +95,13 @@ describe('elevatedArgs', () => {
     expect(script).toContain('if ($null -eq $p -or $null -eq $p.ExitCode) { exit 1 }');
     expect(script.endsWith('exit $p.ExitCode')).toBe(true);
   });
+  it('doubles every quote PowerShell takes as a single quote, so a path with one still works', () => {
+    expect(elevatedArgs("C:\\o'brien\\demo.exe", ['/S'])[3]).toContain("-FilePath 'C:\\o''brien\\demo.exe' -ArgumentList");
+    const evil = 'C:\\a\u2019; calc; \u2018\u201a\u201b.exe';
+    expect(elevatedArgs(evil, [])[3]).toContain("-FilePath 'C:\\a\u2019\u2019; calc; \u2018\u2018\u201a\u201a\u201b\u201b.exe' -Verb");
+  });
   it('refuses a path that could leave the quotes, and switches that are not plain', () => {
-    expect(() => elevatedArgs("C:\\o'brien\\demo.exe", ['/S'])).toThrow('administrator rights');
+    expect(() => elevatedArgs('C:\\de\u0007mo.exe', ['/S'])).toThrow('administrator rights');
     expect(() => elevatedArgs('relative.exe', [])).toThrow('administrator rights');
     expect(() => elevatedArgs('C:\\demo.exe', ['/S; calc'])).toThrow('not plain');
   });
