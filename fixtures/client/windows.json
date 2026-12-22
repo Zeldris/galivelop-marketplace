@@ -843,5 +843,519 @@
         "error": "installer switches: not plain"
       }
     }
+  ],
+  "readUninstallString": [
+    {
+      "name": "la primera clave basta",
+      "input": [
+        {
+          "code": 0,
+          "stdout": "\"C:\\a\\u.exe\" /x"
+        }
+      ],
+      "expected": {
+        "ok": {
+          "lookup": {
+            "kind": "found",
+            "value": "\"C:\\a\\u.exe\" /x"
+          },
+          "calls": 1
+        }
+      }
+    },
+    {
+      "name": "está en la segunda",
+      "input": [
+        {
+          "code": 3,
+          "stdout": "no key"
+        },
+        {
+          "code": 0,
+          "stdout": "\"C:\\a\\u.exe\" /x"
+        }
+      ],
+      "expected": {
+        "ok": {
+          "lookup": {
+            "kind": "found",
+            "value": "\"C:\\a\\u.exe\" /x"
+          },
+          "calls": 2
+        }
+      }
+    },
+    {
+      "name": "está en la tercera",
+      "input": [
+        {
+          "code": 3,
+          "stdout": "no key"
+        },
+        {
+          "code": 3,
+          "stdout": "no key"
+        },
+        {
+          "code": 0,
+          "stdout": "\"C:\\a\\u.exe\" /x"
+        }
+      ],
+      "expected": {
+        "ok": {
+          "lookup": {
+            "kind": "found",
+            "value": "\"C:\\a\\u.exe\" /x"
+          },
+          "calls": 3
+        }
+      }
+    },
+    {
+      "name": "una que no se puede leer no tapa a la siguiente",
+      "input": [
+        null,
+        {
+          "code": 1,
+          "stdout": ""
+        },
+        {
+          "code": 0,
+          "stdout": "\"C:\\a\\u.exe\" /x"
+        }
+      ],
+      "expected": {
+        "ok": {
+          "lookup": {
+            "kind": "found",
+            "value": "\"C:\\a\\u.exe\" /x"
+          },
+          "calls": 3
+        }
+      }
+    },
+    {
+      "name": "letras fuera de ASCII, BOM y fin de línea",
+      "input": [
+        {
+          "code": 0,
+          "stdout": "\ufeff\"C:\\Users\\José\\Uninstall.exe\" /currentuser\r\n"
+        }
+      ],
+      "expected": {
+        "ok": {
+          "lookup": {
+            "kind": "found",
+            "value": "\"C:\\Users\\José\\Uninstall.exe\" /currentuser"
+          },
+          "calls": 1
+        }
+      }
+    },
+    {
+      "name": "una orden que no se podrá correr también es una clave",
+      "input": [
+        {
+          "code": 3,
+          "stdout": "no key"
+        },
+        {
+          "code": 0,
+          "stdout": "cmd /c del"
+        }
+      ],
+      "expected": {
+        "ok": {
+          "lookup": {
+            "kind": "found",
+            "value": "cmd /c del"
+          },
+          "calls": 2
+        }
+      }
+    },
+    {
+      "name": "no hay clave en ninguna",
+      "input": [
+        {
+          "code": 3,
+          "stdout": "no key"
+        },
+        {
+          "code": 3,
+          "stdout": "no key"
+        },
+        {
+          "code": 3,
+          "stdout": "no key"
+        }
+      ],
+      "expected": {
+        "ok": {
+          "lookup": {
+            "kind": "missing"
+          },
+          "calls": 3
+        }
+      }
+    },
+    {
+      "name": "no hay clave, con fin de línea",
+      "input": [
+        {
+          "code": 3,
+          "stdout": "no key\r\n"
+        },
+        {
+          "code": 3,
+          "stdout": "no key\r\n"
+        },
+        {
+          "code": 3,
+          "stdout": "no key\r\n"
+        }
+      ],
+      "expected": {
+        "ok": {
+          "lookup": {
+            "kind": "missing"
+          },
+          "calls": 3
+        }
+      }
+    },
+    {
+      "name": "la primera no se pudo leer",
+      "input": [
+        {
+          "code": 1,
+          "stdout": ""
+        },
+        {
+          "code": 3,
+          "stdout": "no key"
+        },
+        {
+          "code": 3,
+          "stdout": "no key"
+        }
+      ],
+      "expected": {
+        "ok": {
+          "lookup": {
+            "kind": "unknown"
+          },
+          "calls": 3
+        }
+      }
+    },
+    {
+      "name": "la segunda no se pudo leer",
+      "input": [
+        {
+          "code": 3,
+          "stdout": "no key"
+        },
+        {
+          "code": 1,
+          "stdout": ""
+        },
+        {
+          "code": 3,
+          "stdout": "no key"
+        }
+      ],
+      "expected": {
+        "ok": {
+          "lookup": {
+            "kind": "unknown"
+          },
+          "calls": 3
+        }
+      }
+    },
+    {
+      "name": "la tercera no se pudo leer",
+      "input": [
+        {
+          "code": 3,
+          "stdout": "no key"
+        },
+        {
+          "code": 3,
+          "stdout": "no key"
+        },
+        {
+          "code": 1,
+          "stdout": ""
+        }
+      ],
+      "expected": {
+        "ok": {
+          "lookup": {
+            "kind": "unknown"
+          },
+          "calls": 3
+        }
+      }
+    },
+    {
+      "name": "PowerShell no arranca",
+      "input": [
+        null,
+        null,
+        null
+      ],
+      "expected": {
+        "ok": {
+          "lookup": {
+            "kind": "unknown"
+          },
+          "calls": 3
+        }
+      }
+    },
+    {
+      "name": "PowerShell no arranca una vez",
+      "input": [
+        {
+          "code": 3,
+          "stdout": "no key"
+        },
+        {
+          "code": 3,
+          "stdout": "no key"
+        },
+        null
+      ],
+      "expected": {
+        "ok": {
+          "lookup": {
+            "kind": "unknown"
+          },
+          "calls": 3
+        }
+      }
+    },
+    {
+      "name": "ninguna se pudo leer",
+      "input": [
+        {
+          "code": 1,
+          "stdout": ""
+        },
+        {
+          "code": 1,
+          "stdout": ""
+        },
+        {
+          "code": 1,
+          "stdout": ""
+        }
+      ],
+      "expected": {
+        "ok": {
+          "lookup": {
+            "kind": "unknown"
+          },
+          "calls": 3
+        }
+      }
+    },
+    {
+      "name": "el texto con otro código",
+      "input": [
+        {
+          "code": 1,
+          "stdout": "no key"
+        },
+        {
+          "code": 1,
+          "stdout": "no key"
+        },
+        {
+          "code": 1,
+          "stdout": "no key"
+        }
+      ],
+      "expected": {
+        "ok": {
+          "lookup": {
+            "kind": "unknown"
+          },
+          "calls": 3
+        }
+      }
+    },
+    {
+      "name": "el código sin el texto",
+      "input": [
+        {
+          "code": 3,
+          "stdout": ""
+        },
+        {
+          "code": 3,
+          "stdout": ""
+        },
+        {
+          "code": 3,
+          "stdout": ""
+        }
+      ],
+      "expected": {
+        "ok": {
+          "lookup": {
+            "kind": "unknown"
+          },
+          "calls": 3
+        }
+      }
+    },
+    {
+      "name": "el código con otra salida",
+      "input": [
+        {
+          "code": 3,
+          "stdout": "no key here"
+        },
+        {
+          "code": 3,
+          "stdout": "no key here"
+        },
+        {
+          "code": 3,
+          "stdout": "no key here"
+        }
+      ],
+      "expected": {
+        "ok": {
+          "lookup": {
+            "kind": "unknown"
+          },
+          "calls": 3
+        }
+      }
+    },
+    {
+      "name": "un código distinto de cero no vale aunque haya una orden",
+      "input": [
+        {
+          "code": 1,
+          "stdout": "\"C:\\a\\u.exe\" /x"
+        },
+        {
+          "code": 1,
+          "stdout": "\"C:\\a\\u.exe\" /x"
+        },
+        {
+          "code": 1,
+          "stdout": "\"C:\\a\\u.exe\" /x"
+        }
+      ],
+      "expected": {
+        "ok": {
+          "lookup": {
+            "kind": "unknown"
+          },
+          "calls": 3
+        }
+      }
+    },
+    {
+      "name": "un código raro",
+      "input": [
+        {
+          "code": -1073741819,
+          "stdout": ""
+        },
+        {
+          "code": -1073741819,
+          "stdout": ""
+        },
+        {
+          "code": -1073741819,
+          "stdout": ""
+        }
+      ],
+      "expected": {
+        "ok": {
+          "lookup": {
+            "kind": "unknown"
+          },
+          "calls": 3
+        }
+      }
+    },
+    {
+      "name": "sale con 0 y sin nada",
+      "input": [
+        {
+          "code": 0,
+          "stdout": ""
+        },
+        {
+          "code": 0,
+          "stdout": ""
+        },
+        {
+          "code": 0,
+          "stdout": ""
+        }
+      ],
+      "expected": {
+        "ok": {
+          "lookup": {
+            "kind": "unknown"
+          },
+          "calls": 3
+        }
+      }
+    },
+    {
+      "name": "sale con 0 y en blanco",
+      "input": [
+        {
+          "code": 3,
+          "stdout": "no key"
+        },
+        {
+          "code": 3,
+          "stdout": "no key"
+        },
+        {
+          "code": 0,
+          "stdout": "\ufeff \t\r\n"
+        }
+      ],
+      "expected": {
+        "ok": {
+          "lookup": {
+            "kind": "unknown"
+          },
+          "calls": 3
+        }
+      }
+    }
+  ],
+  "readUninstallScripts": [
+    {
+      "name": "un guion por clave",
+      "input": "demo",
+      "expected": {
+        "ok": [
+          "$ErrorActionPreference = 'Stop'; [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false; try { $c = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\\Microsoft\\Windows\\CurrentVersion'); if ($null -eq $c) { throw 'unreadable' }; $missing = $c.GetSubKeyNames() -notcontains 'Uninstall'; if (-not $missing) { $u = $c.OpenSubKey('Uninstall'); if ($null -eq $u) { throw 'unreadable' }; $missing = $u.GetSubKeyNames() -notcontains 'demo' } } catch { exit 1 }; if ($missing) { [Console]::Out.Write('no key'); exit 3 }; try { $v = (Get-ItemProperty -LiteralPath 'Registry::HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\demo' -Name 'UninstallString').UninstallString } catch { exit 1 }; if ($v -isnot [string] -or $v -eq '') { exit 1 }; [Console]::Out.Write($v); exit 0",
+          "$ErrorActionPreference = 'Stop'; [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false; try { $c = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('Software\\Microsoft\\Windows\\CurrentVersion'); if ($null -eq $c) { throw 'unreadable' }; $missing = $c.GetSubKeyNames() -notcontains 'Uninstall'; if (-not $missing) { $u = $c.OpenSubKey('Uninstall'); if ($null -eq $u) { throw 'unreadable' }; $missing = $u.GetSubKeyNames() -notcontains 'demo' } } catch { exit 1 }; if ($missing) { [Console]::Out.Write('no key'); exit 3 }; try { $v = (Get-ItemProperty -LiteralPath 'Registry::HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\demo' -Name 'UninstallString').UninstallString } catch { exit 1 }; if ($v -isnot [string] -or $v -eq '') { exit 1 }; [Console]::Out.Write($v); exit 0",
+          "$ErrorActionPreference = 'Stop'; [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false; try { $c = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion'); if ($null -eq $c) { throw 'unreadable' }; $missing = $c.GetSubKeyNames() -notcontains 'Uninstall'; if (-not $missing) { $u = $c.OpenSubKey('Uninstall'); if ($null -eq $u) { throw 'unreadable' }; $missing = $u.GetSubKeyNames() -notcontains 'demo' } } catch { exit 1 }; if ($missing) { [Console]::Out.Write('no key'); exit 3 }; try { $v = (Get-ItemProperty -LiteralPath 'Registry::HKEY_LOCAL_MACHINE\\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\demo' -Name 'UninstallString').UninstallString } catch { exit 1 }; if ($v -isnot [string] -or $v -eq '') { exit 1 }; [Console]::Out.Write($v); exit 0"
+        ]
+      }
+    },
+    {
+      "name": "un id no válido",
+      "input": "x'; calc; '",
+      "expected": {
+        "error": "'x'; calc; '': not a valid product id"
+      }
+    }
   ]
 }

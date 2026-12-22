@@ -97,6 +97,10 @@ pub enum Pregunta {
     QuitarNsis {
         id: String,
     },
+    /// Windows no tiene su clave de desinstalación: con un sí se borra solo la entrada, sin ejecutar nada.
+    OlvidarNsis {
+        id: String,
+    },
 }
 
 /// Un mensaje sin traducir.

@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import type { CatalogDownload, CatalogProduct, Language, Platform } from '../data/types.ts';
 import type { Fetch } from '../generator/github.ts';
 import { chooseDownload, CONTROL, DEFAULT_CATALOG_URL, isValidId, loadCatalog } from './catalog.ts';
@@ -9,7 +10,7 @@ import { downloadAsset } from './download.ts';
 import { installAppImage, installScript, migrateAppImage, removeAppImage, AmbiguousCopies } from './install.ts';
 import { message, pickLanguage, type MessageKey } from './messages.ts';
 import { clientPaths, type ClientPaths } from './paths.ts';
-import { parseUninstallCommand } from './windows.ts';
+import { parseUninstallCommand, type UninstallLookup } from './windows.ts';
 import { findEntry, PACKAGE_NAME, readRegistry, withEntry, withoutEntry, withRegistryLock, writeRegistry, type Registry, type RegistryEntry } from './registry.ts';
 
 export interface Deps {
@@ -33,8 +34,8 @@ export interface Deps {
   /** Runs an NSIS installer or uninstaller; resolves with the exit code. Asks Windows for administrator rights when it needs them (decision 39). */
   /** `verify` is asked again right before a retry with administrator rights; false means the file must not run. */
   runInstaller: (file: string, args: string[], verify?: () => Promise<boolean>) => Promise<number>;
-  /** The `UninstallString` that the product left in the Windows registry under its id (decision 37), if any. */
-  uninstallString: (id: string) => Promise<string | undefined>;
+  /** Looks for the `UninstallString` that the product left in the Windows registry under its id (decision 37). */
+  uninstallString: (id: string) => Promise<UninstallLookup>;
 }
 
 export interface Options {
@@ -474,7 +475,9 @@ async function removeDeb(context: Context, entry: RegistryEntry): Promise<number
  */
 async function removeNsis(context: Context, entry: RegistryEntry): Promise<number> {
   const { id } = entry;
-  const uninstall = parseUninstallCommand((await context.deps.uninstallString(id)) ?? '');
+  const lookup = await context.deps.uninstallString(id);
+  if (lookup.kind === 'missing') return forgetNsis(context, entry);
+  const uninstall = lookup.kind === 'found' ? parseUninstallCommand(lookup.value) : undefined;
   if (!uninstall) return fail(context, 'cannotRemoveNsis', { id });
   if (!(await context.ask('confirmRemoveNsis', { id }))) {
     context.out('cancelled');
@@ -483,6 +486,25 @@ async function removeNsis(context: Context, entry: RegistryEntry): Promise<numbe
   const code = await context.deps.runInstaller(uninstall.file, uninstall.args);
   if (code !== 0) return fail(context, 'removeFailed', { code });
   await updateRegistry(context, (registry) => (findEntry(registry, id)?.type === 'nsis' ? withoutEntry(registry, id) : undefined));
+  context.out('removed', { id });
+  return 0;
+}
+
+/** Windows has no uninstall key of the product (decision 37): after a yes only the entry goes, if it is still the same one. */
+async function forgetNsis(context: Context, entry: RegistryEntry): Promise<number> {
+  const { id } = entry;
+  if (!(await context.ask('confirmForgetNsis', { id }))) {
+    context.out('cancelled');
+    return 1;
+  }
+  let changed = false;
+  await updateRegistry(context, (registry) => {
+    const current = findEntry(registry, id);
+    // Whole: the same product installed again meanwhile has another date.
+    changed = current !== undefined && !isDeepStrictEqual(current, entry);
+    return current && !changed ? withoutEntry(registry, id) : undefined;
+  });
+  if (changed) return fail(context, 'registryChanged', { id });
   context.out('removed', { id });
   return 0;
 }

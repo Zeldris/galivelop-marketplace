@@ -51,7 +51,7 @@ const deps = (): Deps => ({
   capture: async () => ({ code: 1, stdout: '' }),
   platform: 'linux-x64',
   runInstaller: async () => 0,
-  uninstallString: async () => undefined,
+  uninstallString: async () => ({ kind: 'unknown' }),
 });
 
 function catalog(tag = 'v1', ids = ['demo']): string {

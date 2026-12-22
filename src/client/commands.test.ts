@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { CatalogAsset, CatalogDownload, CatalogProduct, Platform } from '../data/types.ts';
 import { install, list, parseArgs, remove, run, update, type Deps } from './commands.ts';
 import { appImagePath, clientPaths, type ClientPaths } from './paths.ts';
-import { readRegistry, writeRegistry } from './registry.ts';
+import { readRegistry, writeRegistry, type RegistryEntry } from './registry.ts';
+import type { UninstallLookup } from './windows.ts';
 
 let root: string;
 let paths: ClientPaths;
@@ -64,12 +65,12 @@ let captured: [string, string[]][] = [];
 let platform: Platform = 'linux-x64';
 let installerRuns: [string, string[]][] = [];
 let installerCode = 0;
-let uninstall: string | undefined;
+let uninstall: UninstallLookup = { kind: 'unknown' };
 beforeEach(() => {
   platform = 'linux-x64';
   installerRuns = [];
   installerCode = 0;
-  uninstall = undefined;
+  uninstall = { kind: 'unknown' };
   commands = [];
   packageField = { code: 0, stdout: 'demo-app\n' };
   captured = [];
@@ -759,15 +760,15 @@ describe('nsis', () => {
 
   it('remove runs the uninstaller of the Windows registry silently, after a yes, and forgets the entry', async () => {
     await registered();
-    uninstall = '"C:\\Users\\a\\AppData\\Local\\Programs\\demo\\Uninstall demo.exe" /currentuser';
+    uninstall = { kind: 'found', value: '"C:\\Users\\a\\AppData\\Local\\Programs\\demo\\Uninstall demo.exe" /currentuser' };
     expect(await remove('demo', deps())).toBe(0);
     expect(installerRuns).toEqual([['C:\\Users\\a\\AppData\\Local\\Programs\\demo\\Uninstall demo.exe', ['/currentuser', '/S']]]);
     expect((await readRegistry(win().registry)).products).toEqual([]);
   });
 
-  it('remove without a yes, without an uninstaller or with a failing one keeps the entry', async () => {
+  it('remove without a yes or with a failing uninstaller keeps the entry', async () => {
     await registered();
-    uninstall = 'C:\\demo\\unins.exe';
+    uninstall = { kind: 'found', value: 'C:\\demo\\unins.exe' };
     answer = false;
     expect(await remove('demo', deps())).toBe(1);
     expect(installerRuns).toEqual([]);
@@ -775,19 +776,69 @@ describe('nsis', () => {
     installerCode = 3;
     expect(await remove('demo', deps())).toBe(1);
     expect(err).toContain('ended with code 3');
-    uninstall = undefined;
-    installerRuns = [];
+    expect((await readRegistry(win().registry)).products).toHaveLength(1);
+  });
+
+  it.each<[string, UninstallLookup]>([
+    ['a key whose command is not an absolute .exe', { kind: 'found', value: 'cmd /c del /q C:\\x' }],
+    ['a registry of Windows that could not be read', { kind: 'unknown' }],
+  ])('remove with %s asks nothing and keeps the entry', async (_name, lookup) => {
+    await registered();
+    uninstall = lookup;
     expect(await remove('demo', deps())).toBe(1);
-    expect(err).toContain("no key 'demo' in the Windows registry");
+    expect(err).toContain("'demo' has no uninstaller that gvmarket can run");
+    expect(asked).toEqual([]);
     expect(installerRuns).toEqual([]);
     expect((await readRegistry(win().registry)).products).toHaveLength(1);
   });
 
-  it('remove refuses an uninstall string that is not an absolute .exe', async () => {
+  it('remove without a key in Windows offers to forget the entry, and a yes removes only that one', async () => {
     await registered();
-    uninstall = 'cmd /c del /q C:\\x';
-    expect(await remove('demo', deps())).toBe(1);
+    const other: RegistryEntry = { id: 'other', type: 'nsis', version: '1', tag: 'v1', installedAt: 'x' };
+    await writeRegistry(win().registry, { ...(await readRegistry(win().registry)), products: [...(await readRegistry(win().registry)).products, other] });
+    uninstall = { kind: 'missing' };
+    expect(await remove('demo', deps())).toBe(0);
+    expect(asked).toEqual([expect.stringContaining("no uninstall key 'demo'")]);
     expect(installerRuns).toEqual([]);
+    expect(out).toContain("Removed 'demo'");
+    expect((await readRegistry(win().registry)).products).toEqual([other]);
+  });
+
+  it('remove without a key keeps the entry on a no, and without a terminal, where nothing is asked', async () => {
+    await registered();
+    uninstall = { kind: 'missing' };
+    answer = false;
+    expect(await remove('demo', deps())).toBe(1);
+    expect(asked).toHaveLength(1);
+    expect(out).toContain('Cancelled.');
+    answer = true;
+    tty = false;
+    expect(await remove('demo', deps())).toBe(1);
+    expect(asked).toHaveLength(1);
+    expect(err).toContain('No terminal');
+    expect((await readRegistry(win().registry)).products).toHaveLength(1);
+  });
+
+  it('remove without a key does not forget an entry that changed while asking', async () => {
+    await registered();
+    uninstall = { kind: 'missing' };
+    const registry = await readRegistry(win().registry);
+    const [entry] = registry.products as [RegistryEntry];
+    // The second is the same product installed again.
+    for (const now of [{ ...entry, type: 'appimage' as const }, { ...entry, installedAt: 'later' }]) {
+      await writeRegistry(win().registry, registry);
+      const confirm = async () => (await writeRegistry(win().registry, { ...registry, products: [now] }), true);
+      err = '';
+      out = '';
+      expect(await remove('demo', { ...deps(), confirm })).toBe(1);
+      expect(err).toContain("'demo' changed meanwhile");
+      expect(out).toBe('');
+      expect((await readRegistry(win().registry)).products).toEqual([now]);
+    }
+    // Another process already removed it: there is nothing left to do.
+    await writeRegistry(win().registry, registry);
+    const confirm = async () => (await writeRegistry(win().registry, { ...registry, products: [] }), true);
+    expect(await remove('demo', { ...deps(), confirm })).toBe(0);
   });
 
   it('update installs the new tag and the same kind of install', async () => {

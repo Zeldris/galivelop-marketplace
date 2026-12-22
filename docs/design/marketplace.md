@@ -42,7 +42,7 @@ Decisiones tomadas en la sesión de diseño; las preguntas y respuestas completa
 | 34 | Sin `apt` o `dpkg` (la Steam Deck usa `pacman`), el cliente enseña solo las instrucciones y no falla. | Chat 2026-12-11 |
 | 35 | Tipo `plugin`: sigue siendo solo instrucciones y URL de la release hasta que haya un producto real con ese tipo. | Chat 2026-12-11 |
 | 36 | Prioridad de tipos en `linux-x64`: `appimage`, `deb`, `script`; con `deb` y sin `apt`, se cae a `script`. MK13 pasa a la `0.4.0`, con MK23, para que la `0.3.0` no espere a la prueba en la Steam Deck. | Chat 2026-12-11 |
-| 37 | Quitar un `nsis`: el cliente lee el `UninstallString` de la clave que lleva el id del producto bajo `Software\Microsoft\Windows\CurrentVersion\Uninstall` (`HKCU`, luego `HKLM`, luego `HKLM\WOW6432Node`), lo ejecuta con `/S` tras confirmación y quita la entrada del registro solo si sale con 0. Solo se acepta un `.exe` con ruta absoluta local; con otra forma, se enseña cómo quitarlo a mano; sin clave en ninguna de las tres, se ofrece olvidar la entrada, preguntando antes, en la app y en `gvmarket` (Q-42, 2026-12-22; por hacer). Los autores nombran esa clave como el id (`docs/authors-guide.md`). | Chat 2026-12-12 |
+| 37 | Quitar un `nsis`: el cliente lee el `UninstallString` de la clave que lleva el id del producto bajo `Software\Microsoft\Windows\CurrentVersion\Uninstall` (`HKCU`, luego `HKLM`, luego `HKLM\WOW6432Node`), lo ejecuta con `/S` tras confirmación y quita la entrada del registro solo si sale con 0. Solo se acepta un `.exe` con ruta absoluta local; con otra forma, se enseña cómo quitarlo a mano; si las tres se pudieron consultar y no está en ninguna, se ofrece olvidar la entrada, preguntando antes, en la app y en `gvmarket` (Q-42, 2026-12-22). Si alguna no se pudo leer, no se ofrece. Los autores nombran esa clave como el id (`docs/authors-guide.md`). | Chat 2026-12-12 |
 | 38 | Instalar un `nsis`: se descarga, se comprueba la sha256 y, tras confirmación, se ejecuta el instalador tal cual con `/S`, sin shell y solo si el archivo sigue siendo el descargado. Si falla, se enseñan las instrucciones del producto. En `windows-x64` el cliente solo elige `nsis` (un `script` no se ejecuta: necesita `bash`) o las instrucciones de un `plugin`. | Chat 2026-12-12 |
 | 39 | Permisos en Windows: el cliente nunca se eleva solo. Si el instalador pide administrador y Windows no lo deja arrancar directo, se arranca por PowerShell con `-Verb RunAs` para que Windows pregunte a la persona. | Chat 2026-12-12 |
 | 40 | En Windows los datos van a `%LOCALAPPDATA%\gvmarket` (registro, descargas, instaladores), en vez de `~/.local/share/gvmarket`. | Chat 2026-12-12 |
@@ -188,6 +188,10 @@ release de cada versión del marketplace, junto a `gvmarket.exe`.
 - **Deb quitado fuera de la app:** antes de simular, `quitar` pregunta a `dpkg-query`; si dice con certeza que el paquete
   no está (código 1 sin salida, o `not-installed`), solo borra la entrada, sin preguntar ni elevar, y vale también sin
   `pkexec`. En la duda (`config-files`, otro código, no arranca, sin `apt-get`), sigue el camino de siempre.
+- **NSIS quitado fuera de la app:** `quitar` solo da la clave por ausente si PowerShell lista las tres carpetas de
+  desinstalación y no la ve (código 3 y el texto `no key`, en las tres). Entonces pregunta (`OlvidarNsis`) y, con un sí,
+  borra solo la entrada, si sigue siendo la misma. Con una clave que no se pudo leer o cuya orden no se puede correr,
+  `CannotRemoveNsis`, sin ofrecer olvidar. `gvmarket` hace lo mismo; sin terminal, la respuesta es no.
 - **Tipo cambiado:** instalar o actualizar sobre algo registrado con otro tipo se rechaza (`TypeChanged`): hay que quitarlo
   antes, o quedaría en el sistema sin rastro. Solo sobre un `script`, que no se puede quitar, `install` pregunta.
 - Un producto `script` no se descarga ni se ejecuta: el resultado lleva sus instrucciones y la orden

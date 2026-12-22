@@ -360,15 +360,20 @@ mensajes! {
         gl: "Executar o desinstalador de '{id}' en silencio? Windows pode pedir permisos de administrador.",
         en: "Run the uninstaller of '{id}' silently? Windows may ask for administrator rights.",
     }
+    ConfirmForgetNsis = "confirmForgetNsis" {
+        es: "Windows no tiene ninguna clave de desinstalación '{id}': parece que ya se desinstaló. ¿Olvidar que está instalado? No se ejecuta nada; si sigue ahí, quítalo desde los ajustes de Windows.",
+        gl: "Windows non ten ningunha clave de desinstalación '{id}': parece que xa se desinstalou. Esquecer que está instalado? Non se executa nada; se segue aí, quítao desde os axustes de Windows.",
+        en: "Windows has no uninstall key '{id}': it looks already uninstalled. Forget that it is installed? Nothing is run; if it is still there, remove it from Windows settings.",
+    }
     CannotRemoveNsis = "cannotRemoveNsis" {
-        es: "'{id}' no tiene un desinstalador que gvmarket pueda ejecutar (no hay clave '{id}' en el registro de Windows); quítalo desde los ajustes de Windows.",
-        gl: "'{id}' non ten un desinstalador que gvmarket poida executar (non hai clave '{id}' no rexistro de Windows); quítao desde os axustes de Windows.",
-        en: "'{id}' has no uninstaller that gvmarket can run (no key '{id}' in the Windows registry); remove it from Windows settings.",
+        es: "'{id}' no tiene un desinstalador que gvmarket pueda ejecutar (la clave '{id}' del registro de Windows no se pudo leer o su orden no vale); quítalo desde los ajustes de Windows.",
+        gl: "'{id}' non ten un desinstalador que gvmarket poida executar (a clave '{id}' do rexistro de Windows non se puido ler ou a súa orde non vale); quítao desde os axustes de Windows.",
+        en: "'{id}' has no uninstaller that gvmarket can run (the key '{id}' of the Windows registry could not be read or its command is not valid); remove it from Windows settings.",
     }
     RegistryChanged = "registryChanged" {
-        es: "El registro de '{id}' cambió mientras tanto; no se instaló nada.",
-        gl: "O rexistro de '{id}' cambiou mentres tanto; non se instalou nada.",
-        en: "The registry entry of '{id}' changed meanwhile; nothing was installed.",
+        es: "El registro de '{id}' cambió mientras tanto; no se instaló ni se quitó nada.",
+        gl: "O rexistro de '{id}' cambiou mentres tanto; non se instalou nin se quitou nada.",
+        en: "The registry entry of '{id}' changed meanwhile; nothing was installed or removed.",
     }
     RemovedNotUnregistered = "removedNotUnregistered" {
         es: "'{id}' se desinstaló, pero no se pudo quitar su entrada del registro: {reason}",

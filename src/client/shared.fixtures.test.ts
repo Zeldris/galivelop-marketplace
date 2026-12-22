@@ -9,7 +9,7 @@ import { desktopEntry, execArgument, MARKER } from './install.ts';
 import { message, MESSAGES, pickLanguage, type MessageKey } from './messages.ts';
 import { appImagePath, clientPaths, desktopPath, iconPath, oldAppImagePath } from './paths.ts';
 import { findEntry, PACKAGE_NAME, parseRegistry, withEntry, withoutEntry, writeRegistry, type Registry, type RegistryEntry } from './registry.ts';
-import { elevatedArgs, parseUninstallCommand, powershellPath, systemRoot } from './windows.ts';
+import { elevatedArgs, parseUninstallCommand, powershellPath, readUninstallString, systemRoot } from './windows.ts';
 
 // A paths case runs with the `node:path` of its platform (what TS does on that system), whatever the host is.
 const flavor = vi.hoisted(() => ({ current: undefined as 'posix' | 'win32' | undefined }));
@@ -85,6 +85,21 @@ const suites: Record<string, Record<string, Runner>> = {
     systemRoot: (env) => systemRoot(env),
     powershellPath: (env) => powershellPath(env),
     elevatedArgs: ({ file, args }) => elevatedArgs(file, args),
+    // The input is what PowerShell answers to each script; null, that it does not start.
+    readUninstallString: async (replies: ({ code: number; stdout: string } | null)[]) => {
+      let calls = 0;
+      const lookup = await readUninstallString('demo', async () => {
+        const reply = replies[calls++];
+        if (!reply) throw new Error('no powershell');
+        return reply;
+      });
+      return { lookup, calls };
+    },
+    readUninstallScripts: async (id) => {
+      const scripts: unknown[] = [];
+      await readUninstallString(id, async (_command, args) => (scripts.push(args[3]), { code: 1, stdout: '' }));
+      return scripts;
+    },
   },
 };
 

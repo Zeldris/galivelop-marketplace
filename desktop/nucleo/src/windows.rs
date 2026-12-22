@@ -41,14 +41,43 @@ pub fn ruta_powershell(entorno: &HashMap<String, String>) -> String {
     )
 }
 
-/// `readValueScript`: escribe el `UninstallString` en UTF-8, o sale con 1. No se usa `reg query`: escribe en la página
-/// de códigos de la consola, y una ruta como `C:\Users\José` no llegaría entera.
-fn guion_leer_valor(clave: &str) -> String {
+/// Dónde puede estar la clave (su colmena en .NET, su nombre y `Software`): la de la persona y luego las dos vistas de la
+/// máquina.
+const RAMAS: [(&str, &str, &str); 3] = [
+    ("CurrentUser", "HKEY_CURRENT_USER", "Software"),
+    ("LocalMachine", "HKEY_LOCAL_MACHINE", "Software"),
+    (
+        "LocalMachine",
+        "HKEY_LOCAL_MACHINE",
+        "Software\\WOW6432Node",
+    ),
+];
+
+/// Lo que contesta el guion si la clave no existe. PowerShell también sale con 1 por motivos suyos: por eso un código y
+/// un texto.
+const SIN_CLAVE: (i32, &str) = (3, "no key");
+
+/// `readValueScript`: escribe el `UninstallString` en UTF-8 y sale con 0; si es seguro que la clave no existe, contesta
+/// `SIN_CLAVE`; con lo demás (sin valor, sin permiso, cualquier error) sale con 1. Seguro es listar su carpeta y no
+/// verla: abrir una clave que falta y otros fallos se ven igual. No se usa `reg query`: escribe en la página de códigos
+/// de la consola, y una ruta como `C:\Users\José` no llegaría entera.
+fn guion_leer_valor((colmena, nombre, software): (&str, &str, &str), id: &str) -> String {
+    let carpeta = format!("{software}\\Microsoft\\Windows\\CurrentVersion");
+    let (codigo, texto) = SIN_CLAVE;
     [
         "$ErrorActionPreference = 'Stop'",
         "[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false",
         &format!(
-            "try {{ $v = (Get-ItemProperty -LiteralPath '{clave}' -Name 'UninstallString').UninstallString }} catch {{ exit 1 }}"
+            "try {{ $c = [Microsoft.Win32.Registry]::{colmena}.OpenSubKey('{carpeta}'); \
+             if ($null -eq $c) {{ throw 'unreadable' }}; \
+             $missing = $c.GetSubKeyNames() -notcontains 'Uninstall'; \
+             if (-not $missing) {{ $u = $c.OpenSubKey('Uninstall'); \
+             if ($null -eq $u) {{ throw 'unreadable' }}; \
+             $missing = $u.GetSubKeyNames() -notcontains '{id}' }} }} catch {{ exit 1 }}"
+        ),
+        &format!("if ($missing) {{ [Console]::Out.Write('{texto}'); exit {codigo} }}"),
+        &format!(
+            "try {{ $v = (Get-ItemProperty -LiteralPath 'Registry::{nombre}\\{carpeta}\\Uninstall\\{id}' -Name 'UninstallString').UninstallString }} catch {{ exit 1 }}"
         ),
         "if ($v -isnot [string] -or $v -eq '') { exit 1 }",
         "[Console]::Out.Write($v)",
@@ -66,39 +95,51 @@ fn args_powershell(guion: String) -> Vec<String> {
     ]
 }
 
-/// `readUninstallString`: de la clave que se llama como el producto (decisión 37), primero la del usuario y luego las
-/// dos vistas de la máquina. `None` si no hay o si PowerShell falla.
+/// `UninstallLookup`
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Busqueda {
+    /// El `UninstallString`, tal cual.
+    Hallada(String),
+    /// Se leyeron los tres sitios y la clave no está en ninguno.
+    SinClave,
+    /// Algún sitio no se pudo leer, o su clave no tiene valor.
+    Desconocida,
+}
+
+/// `readUninstallString`: de la clave que se llama como el producto (decisión 37), primero la de la persona y luego las
+/// dos vistas de la máquina.
 pub fn cadena_desinstalacion(
     id: &str,
     ejecutor: &dyn Ejecutor,
     entorno: &HashMap<String, String>,
-) -> Result<Option<String>, String> {
+) -> Result<Busqueda, String> {
     // El id va entre comillas simples del guion: solo llega ahí uno válido (minúsculas, cifras y guiones).
     if !es_id_valido(id) {
         return Err(format!("'{id}': not a valid product id"));
     }
     let powershell = ruta_powershell(entorno);
-    for rama in [
-        "HKEY_CURRENT_USER\\Software",
-        "HKEY_LOCAL_MACHINE\\Software",
-        "HKEY_LOCAL_MACHINE\\Software\\WOW6432Node",
-    ] {
-        let clave =
-            format!("Registry::{rama}\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{id}");
-        let Ok((0, salida)) =
-            ejecutor.capturar(&powershell, &args_powershell(guion_leer_valor(&clave)))
-        else {
+    let mut faltan = 0;
+    for rama in RAMAS {
+        let args = args_powershell(guion_leer_valor(rama, id));
+        let Ok((codigo, salida)) = ejecutor.capturar(&powershell, &args) else {
             continue;
         };
         let valor = salida
             .strip_prefix('\u{feff}')
             .unwrap_or(&salida)
             .trim_end_matches(['\r', '\n']);
-        if !valor.chars().all(es_blanco_js) {
-            return Ok(Some(valor.to_owned()));
+        if codigo == 0 && !valor.chars().all(es_blanco_js) {
+            return Ok(Busqueda::Hallada(valor.to_owned()));
+        }
+        if (codigo, valor) == SIN_CLAVE {
+            faltan += 1;
         }
     }
-    Ok(None)
+    Ok(if faltan == RAMAS.len() {
+        Busqueda::SinClave
+    } else {
+        Busqueda::Desconocida
+    })
 }
 
 /// Un desinstalador que se puede correr sin shell.
@@ -229,6 +270,7 @@ pub fn correr_instalador(
 #[cfg(test)]
 mod tests {
     use std::cell::Cell;
+    use std::sync::atomic::{AtomicUsize, Ordering};
 
     use serde_json::{Value, json};
 
@@ -269,6 +311,8 @@ mod tests {
                 "systemRoot",
                 "powershellPath",
                 "elevatedArgs",
+                "readUninstallString",
+                "readUninstallScripts",
             ],
         );
         correr(CASOS, "parseUninstallCommand", |v| {
@@ -291,84 +335,47 @@ mod tests {
                 serde_json::from_value(v["args"].clone()).expect("fixtures: args");
             args_elevados(texto(&v["file"]), &args).map(Value::from)
         });
+        // La entrada es lo que PowerShell contesta a cada guion; null, que no arranca.
+        correr(CASOS, "readUninstallString", |v| {
+            let (respuestas, van) = (v.clone(), AtomicUsize::new(0));
+            let doble = EjecutorDoble::con(&[], move |_, _| {
+                match &respuestas[van.fetch_add(1, Ordering::SeqCst)] {
+                    Value::Null => Err(fallo(false, "no powershell")),
+                    dada => {
+                        let codigo = dada["code"].as_i64().expect("fixtures: code");
+                        Ok((codigo as i32, texto(&dada["stdout"]).to_owned()))
+                    }
+                }
+            });
+            let hallado = match cadena_desinstalacion("demo", &doble, &windows())? {
+                Busqueda::Hallada(valor) => json!({ "kind": "found", "value": valor }),
+                Busqueda::SinClave => json!({ "kind": "missing" }),
+                Busqueda::Desconocida => json!({ "kind": "unknown" }),
+            };
+            Ok(json!({ "lookup": hallado, "calls": llamadas(&doble).len() }))
+        });
+        correr(CASOS, "readUninstallScripts", |id| {
+            let doble = EjecutorDoble::con(&[], |_, _| Ok((1, String::new())));
+            cadena_desinstalacion(texto(id), &doble, &windows())?;
+            let guiones: Vec<_> = llamadas(&doble).iter().map(|l| l[4].clone()).collect();
+            Ok(guiones.into())
+        });
     }
 
     #[test]
-    fn lee_la_primera_clave_que_contesta() {
-        let doble = EjecutorDoble::con(&[], |_, args| {
-            if args[3].contains("WOW6432Node") {
-                Ok((0, "\"C:\\a\\u.exe\" /x".into()))
-            } else {
-                Ok((1, String::new()))
-            }
-        });
+    fn consulta_con_powershell_por_su_ruta_y_sin_perfil() {
+        let doble = EjecutorDoble::con(&[], |_, _| Ok((1, String::new())));
         assert_eq!(
             cadena_desinstalacion("demo", &doble, &windows()),
-            Ok(Some("\"C:\\a\\u.exe\" /x".into()))
+            Ok(Busqueda::Desconocida)
         );
         let llamadas = llamadas(&doble);
-        let rutas = [
-            "HKEY_CURRENT_USER\\Software",
-            "HKEY_LOCAL_MACHINE\\Software",
-            "HKEY_LOCAL_MACHINE\\Software\\WOW6432Node",
-        ];
-        assert_eq!(llamadas.len(), rutas.len());
-        for (llamada, ruta) in llamadas.iter().zip(rutas) {
+        assert_eq!(llamadas.len(), 3);
+        for llamada in llamadas {
             assert_eq!(
                 llamada[..4],
                 [POWERSHELL, "-NoProfile", "-NonInteractive", "-Command"]
             );
-            // Entero: es el mismo guion que escribe el TS.
-            assert_eq!(
-                llamada[4],
-                format!(
-                    "$ErrorActionPreference = 'Stop'; \
-                     [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false; \
-                     try {{ $v = (Get-ItemProperty -LiteralPath 'Registry::{ruta}\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\demo' \
-                     -Name 'UninstallString').UninstallString }} catch {{ exit 1 }}; \
-                     if ($v -isnot [string] -or $v -eq '') {{ exit 1 }}; [Console]::Out.Write($v); exit 0"
-                )
-            );
-        }
-    }
-
-    #[test]
-    fn la_clave_del_usuario_va_primero_y_basta() {
-        let doble = EjecutorDoble::con(&[], |_, _| {
-            Ok((
-                0,
-                "\u{feff}\"C:\\Users\\José\\Uninstall.exe\" /currentuser\r\n".into(),
-            ))
-        });
-        assert_eq!(
-            cadena_desinstalacion("demo", &doble, &windows()),
-            Ok(Some(
-                "\"C:\\Users\\José\\Uninstall.exe\" /currentuser".into()
-            ))
-        );
-        assert_eq!(llamadas(&doble).len(), 1);
-    }
-
-    #[test]
-    fn sin_cadena_de_desinstalacion() {
-        let respuestas = [
-            Ok((1, String::new())),
-            // Un código distinto de cero no vale aunque haya salida.
-            Ok((1, "C:\\u.exe".into())),
-            Ok((0, String::new())),
-            Ok((0, "\r\n".into())),
-            Ok((0, "\u{feff} \t\r\n".into())),
-            Err(fallo(false, "no powershell")),
-        ];
-        for respuesta in respuestas {
-            let dada = respuesta.clone();
-            let doble = EjecutorDoble::con(&[], move |_, _| dada.clone());
-            assert_eq!(
-                cadena_desinstalacion("demo", &doble, &windows()),
-                Ok(None),
-                "{respuesta:?}"
-            );
-            assert_eq!(llamadas(&doble).len(), 3);
         }
     }
 
