@@ -3,12 +3,13 @@
 //! `fixtures/client/catalog.json` los corren los dos, para que no deriven. Diferencia conocida: algún host IDN mal formado o raro (`xn--ab-`, U+FFA0) lo acepta uno
 //! y lo rechaza el otro, porque `url` y `new URL` llevan versiones distintas de las reglas de IDNA.
 
-use std::borrow::Cow;
 use std::collections::{BTreeMap, HashSet};
 
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value};
 use url::Url;
+
+use crate::json::leer_json;
 
 /// La dirección del catálogo publicado.
 pub const DEFAULT_CATALOG_URL: &str =
@@ -341,70 +342,7 @@ pub fn parsear_catalogo(valor: &Value) -> Result<Catalogo, String> {
 
 /// Como `parsear_catalogo` desde el texto; si no es JSON, `not valid JSON` (quien lee añade de dónde venía).
 pub fn parsear_catalogo_texto(texto: &str) -> Result<Catalogo, String> {
-    let valor: Value =
-        serde_json::from_str(&como_js(texto)).map_err(|_| "not valid JSON".to_string())?;
-    parsear_catalogo(&valor)
-}
-
-/// Reescribe las dos cosas que `JSON.parse` admite y `serde_json` no: un sustituto UTF-16 suelto (pasa a U+FFFD) y
-/// un número que desborda (`Infinity` en JS; aquí ±1e308, que se rechaza igual como tamaño). Lo demás no cambia.
-/// Queda una diferencia: `serde_json` rechaza 128 niveles de anidamiento o más.
-fn como_js(texto: &str) -> Cow<'_, str> {
-    let b = texto.as_bytes();
-    let hex = |i: usize| -> Option<u16> {
-        let trozo = b.get(i..i + 6)?;
-        if !trozo.starts_with(b"\\u") || !trozo[2..].iter().all(u8::is_ascii_hexdigit) {
-            return None;
-        }
-        u16::from_str_radix(std::str::from_utf8(&trozo[2..]).ok()?, 16).ok()
-    };
-    let mut cambios: Vec<(usize, usize, &str)> = Vec::new();
-    let (mut i, mut en_cadena) = (0, false);
-    while i < b.len() {
-        if en_cadena {
-            match b[i] {
-                b'"' => en_cadena = false,
-                b'\\' => match hex(i) {
-                    Some(0xd800..=0xdbff) if matches!(hex(i + 6), Some(0xdc00..=0xdfff)) => i += 11,
-                    Some(0xd800..=0xdfff) => {
-                        cambios.push((i, i + 6, "\\ufffd"));
-                        i += 5;
-                    }
-                    _ => i += 1,
-                },
-                _ => {}
-            }
-        } else if b[i] == b'"' {
-            en_cadena = true;
-        } else if b[i] == b'-' || b[i].is_ascii_digit() {
-            let fin = b[i..]
-                .iter()
-                .position(|c| !matches!(c, b'0'..=b'9' | b'-' | b'+' | b'.' | b'e' | b'E'))
-                .map_or(b.len(), |n| i + n);
-            let numero = &texto[i..fin];
-            if numero.parse::<f64>().is_ok_and(f64::is_infinite)
-                && serde_json::from_str::<serde::de::IgnoredAny>(numero).is_ok()
-            {
-                let maximo = if b[i] == b'-' { "-1e308" } else { "1e308" };
-                cambios.push((i, fin, maximo));
-            }
-            i = fin;
-            continue;
-        }
-        i += 1;
-    }
-    if cambios.is_empty() {
-        return Cow::Borrowed(texto);
-    }
-    let mut salida = String::with_capacity(texto.len());
-    let mut desde = 0;
-    for (inicio, fin, nuevo) in cambios {
-        salida.push_str(&texto[desde..inicio]);
-        salida.push_str(nuevo);
-        desde = fin;
-    }
-    salida.push_str(&texto[desde..]);
-    Cow::Owned(salida)
+    parsear_catalogo(&leer_json(texto)?)
 }
 
 /// La descarga que usa el cliente: en linux-x64 (decisión 36), AppImage, deb si el sistema puede instalarlo, script,
