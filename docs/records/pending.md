@@ -59,3 +59,13 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - MK15 (paso 4): un desinstalador NSIS que acaba con código 0 borra la entrada aunque siga trabajando por detrás o falle luego; igual en `gvmarket`.
 - MK15 (paso 4), para el paso 5: clave traducida para el 127 de pkexec (hoy, `Error` en inglés) y `NsisChanged` si el `.exe` cambia justo antes de elevar.
 - MK15 (paso 4): `migrar_appimage` copia con el lock tomado si `~/Applications` está en otro disco (igual en el TS), y una instalación rechazada dentro del lock puede dejar vacía la carpeta de aplicaciones.
+- MK15 (revisión de bloque del paso 4): si el catálogo vuelve a una versión anterior de un deb, o el paquete está retenido, `apt-get -y` lo rechaza ya al simular y solo se ve «código 100» (el ejecutor descarta el stderr). Mensaje propio, o avisar en la pregunta y pasar `--allow-downgrades`, que cambia el contrato.
+- MK15 (revisión de bloque del paso 4): con `sudo` y sin `pkexec`, `debUpdateToolsMissing` y `cannotRemoveDeb` dicen en la app que no hay «pkexec ni sudo»: es falso y no dice que `gvmarket` en una terminal sí puede.
+- MK15 (revisión de bloque del paso 4), en `gvmarket`: `pkexec` y `sudo` reciben `apt` por su nombre y lo buscan en el PATH de la persona, así que uno falso en `~/.local/bin` correría como root (la app ya usa la ruta fija); y `remove` de un deb quitado fuera falla con el código 100.
+- MK15 (revisión de bloque del paso 4): `quitar` borra la entrada de una AppImage antes de mirar sus archivos (`ordenes.rs`, igual en el TS): si no se pueden leer, falla y la entrada ya no está. Mirarlos antes, en los dos lados.
+- MK15 (revisión de bloque del paso 4): si el proceso muere entre apartar una AppImage y colocar la nueva, nadie recoge el `.gvmarket-*.bak` (igual en el TS).
+- MK15 (revisión de bloque del paso 4), sin probar en Windows: con la app abierta desde PowerShell 7, el hijo hereda `PSModulePath` y Windows PowerShell 5.1 podría cargar módulos incompatibles.
+- MK15 (revisión de bloque del paso 4), para el paso 5: `cancelar` no se mira mientras carga el catálogo (hasta 30 s); si la carga falla, sale un error y no `Cancelada`.
+- MK15 (revisión de bloque del paso 4), sin probar en Debian o Ubuntu: quitar en la app un deb ya purgado con `sudo apt purge`, y con un `apt-get` falso delante en el PATH mirar qué ruta enseña el diálogo de pkexec.
+- MK15 (Q-42), sin probar en Windows: quitar un NSIS ya desinstalado (app y `gvmarket`) y el guion de PowerShell que lista las
+  claves; mirar también un instalador elevado con otra cuenta, que escribe en el `HKCU` de esa cuenta y aquí parece ausente.

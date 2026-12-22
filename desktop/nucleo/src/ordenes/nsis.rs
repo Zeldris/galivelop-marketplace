@@ -5,7 +5,8 @@ use std::fs;
 use std::path::Path;
 
 use super::{
-    Contexto, Corte, Fallo, Instalado, Pedido, Pregunta, con_registro, escribir, registrar,
+    Contexto, Corte, Fallo, Instalado, Pedido, Pregunta, con_registro, escribir, olvidar_entrada,
+    registrar,
 };
 use crate::archivo_registro::{con_lock_registro, leer_registro};
 use crate::catalogo::es_id_valido;
@@ -14,7 +15,7 @@ use crate::disco::{crear_carpeta, fallo_disco};
 use crate::mensajes::Clave;
 use crate::registro::{Entrada, TipoRegistro, buscar_entrada, sin_entrada};
 use crate::rutas::Rutas;
-use crate::windows::{analizar_desinstalacion, cadena_desinstalacion, correr_instalador};
+use crate::windows::{Busqueda, analizar_desinstalacion, cadena_desinstalacion, correr_instalador};
 
 /// Corre el instalador de `pedido.archivo` en silencio (`/S`) y lo registra. Lo llama `ordenes` con la descarga ya
 /// comprobada y sin el lock.
@@ -82,12 +83,16 @@ pub(super) fn instalar(ctx: &Contexto, rutas: &Rutas, pedido: &Pedido) -> Result
 }
 
 /// Corre el desinstalador que `entrada` dejó en el registro de Windows y la borra del nuestro. Se llama sin el lock.
-/// Un desinstalador NSIS puede seguir en una copia suya y salir antes de acabar: desde aquí no se nota.
+/// Un desinstalador NSIS puede seguir en una copia suya y salir antes de acabar: desde aquí no se nota. Si Windows no
+/// tiene su clave, ofrece olvidar la entrada.
 pub(super) fn quitar(ctx: &Contexto, rutas: &Rutas, entrada: &Entrada) -> Result<(), Corte> {
     let id = entrada.id.as_str();
-    let orden = cadena_desinstalacion(id, ctx.ejecutor, ctx.entorno)?
-        .and_then(|valor| analizar_desinstalacion(&valor))
-        .ok_or_else(|| Fallo::nuevo(Clave::CannotRemoveNsis, &[("id", id)]))?;
+    let orden = match cadena_desinstalacion(id, ctx.ejecutor, ctx.entorno)? {
+        Busqueda::SinClave => return olvidar(ctx, rutas, entrada),
+        Busqueda::Hallada(valor) => analizar_desinstalacion(&valor),
+        Busqueda::Desconocida => None,
+    }
+    .ok_or_else(|| Fallo::nuevo(Clave::CannotRemoveNsis, &[("id", id)]))?;
     // También mira si se canceló: es lo último antes de correrlo.
     ctx.preguntar(Pregunta::QuitarNsis { id: id.into() })?;
     let codigo = correr_instalador(&orden.archivo, &orden.args, ctx.ejecutor, ctx.entorno, None)?;
@@ -112,6 +117,13 @@ pub(super) fn quitar(ctx: &Contexto, rutas: &Rutas, entrada: &Entrada) -> Result
     })
 }
 
+/// Tras un sí, borra solo `entrada`, si sigue siendo la misma.
+fn olvidar(ctx: &Contexto, rutas: &Rutas, entrada: &Entrada) -> Result<(), Corte> {
+    let id = entrada.id.as_str();
+    ctx.preguntar(Pregunta::OlvidarNsis { id: id.into() })?;
+    olvidar_entrada(ctx, rutas, entrada)
+}
+
 // Los casos, uno por test:
 // - instalar: se mueve a `.exe`, se pregunta con los datos del catálogo, corre con `/S`, sin el lock y se registra;
 //   actualizar cambia la entrada; un no, y cancelar en la pregunta o esperando el lock, no corren nada; el archivo
@@ -119,9 +131,11 @@ pub(super) fn quitar(ctx: &Contexto, rutas: &Rutas, entrada: &Entrada) -> Result
 //   no se corre; el registro cambiado entretanto para antes de correr; un código distinto de cero y un arranque fallido
 //   no registran y dan las instrucciones; un id malo no mueve nada; cancelar con el instalador en marcha registra igual;
 //   si no se puede registrar, se dice; el `.exe` nunca queda.
-// - quitar: corre la orden del registro de Windows sin el lock y borra la entrada; sin cadena, con una que no se puede
-//   analizar, con un no, cancelando o si el desinstalador falla, la entrada sigue; lo que otro proceso apuntó o quitó
+// - quitar: corre la orden del registro de Windows sin el lock y borra la entrada; si no se pudo leer, con una que no se
+//   puede analizar, con un no, cancelando o si el desinstalador falla, la entrada sigue; lo que otro proceso apuntó o quitó
 //   entretanto se respeta; si no se puede escribir, se dice que ya está desinstalado.
+// - olvidar, sin clave en Windows: con un sí borra solo esa entrada, sin correr nada; con un no, cancelando en la consulta,
+//   en la pregunta o esperando el lock, o si la entrada cambió entretanto, no toca nada.
 #[cfg(all(test, unix))]
 mod tests {
     use std::path::PathBuf;
@@ -622,6 +636,7 @@ mod tests {
 
     #[test]
     fn sin_un_desinstalador_que_se_pueda_correr_no_pregunta_y_la_entrada_sigue() {
+        // Con `None`, PowerShell sale con 1: no se pudo leer.
         for cadena in [None, Some("cmd /c del /q C:\\x"), Some("unins.exe")] {
             let banco = instalado(cadena, bien);
             assert_eq!(
@@ -633,6 +648,121 @@ mod tests {
             assert!(desinstaladores(&banco).is_empty());
             sigue(&banco);
         }
+    }
+
+    /// `demo` y `otro` instalados, y Windows sin ninguna clave suya.
+    fn sin_clave() -> Banco {
+        let mut banco = instalado(None, bien);
+        banco.registrar("otro", TipoRegistro::Nsis, "v5", None);
+        banco.ejecutor = corre(|programa, _| {
+            assert!(programa.ends_with("powershell.exe"), "corre {programa}");
+            Ok((3, "no key".into()))
+        });
+        banco
+    }
+
+    /// Llama a `quitar` con la entrada que hay, como `ordenes`.
+    fn retirar_la_que_hay(banco: &Banco) -> Result<(), Corte> {
+        let registro = banco.registro();
+        let entrada = buscar_entrada(&registro, "demo").unwrap();
+        quitar(&banco.contexto(), &banco.rutas, entrada)
+    }
+
+    fn ids(banco: &Banco) -> Vec<String> {
+        let registro = banco.registro();
+        registro.productos.iter().map(|e| e.id.clone()).collect()
+    }
+
+    #[test]
+    fn sin_clave_en_windows_pregunta_y_olvida_solo_esa_entrada() {
+        let banco = sin_clave();
+        assert_eq!(retirar_la_que_hay(&banco), Ok(()));
+        assert_eq!(
+            *banco.interfaz.preguntas.borrow(),
+            [Pregunta::OlvidarNsis { id: "demo".into() }]
+        );
+        assert_eq!(ids(&banco), ["otro"]);
+    }
+
+    #[test]
+    fn sin_clave_un_no_no_olvida_nada() {
+        let mut banco = sin_clave();
+        banco.interfaz = InterfazDoble::con(|_| false);
+        assert_eq!(retirar_la_que_hay(&banco), Err(Corte::Rechazada));
+        assert_eq!(banco.interfaz.preguntas.borrow().len(), 1);
+        assert_eq!(ids(&banco), ["demo", "otro"]);
+    }
+
+    #[test]
+    fn sin_clave_cancelar_no_olvida_nada() {
+        // En la consulta, ya no se pregunta.
+        let mut banco = sin_clave();
+        let cancelar = Arc::clone(&banco.cancelar);
+        banco.ejecutor = corre(move |_, _| {
+            cancelar.store(true, Ordering::SeqCst);
+            Ok((3, "no key".into()))
+        });
+        assert_eq!(retirar_la_que_hay(&banco), Err(Corte::Cancelada));
+        assert!(banco.interfaz.preguntas.borrow().is_empty());
+        assert_eq!(ids(&banco), ["demo", "otro"]);
+
+        // En la pregunta, o mientras otro proceso tiene el lock.
+        for con_lock in [false, true] {
+            let mut banco = sin_clave();
+            let lock = format!("{}.lock", banco.rutas.registro);
+            let cancelar = Arc::clone(&banco.cancelar);
+            banco.interfaz = InterfazDoble::con(move |_| {
+                if !con_lock {
+                    cancelar.store(true, Ordering::SeqCst);
+                    return true;
+                }
+                fs::write(&lock, "otro").unwrap();
+                let (lock, cancelar) = (lock.clone(), Arc::clone(&cancelar));
+                thread::spawn(move || {
+                    thread::sleep(Duration::from_millis(200));
+                    cancelar.store(true, Ordering::SeqCst);
+                    fs::remove_file(lock).unwrap();
+                });
+                true
+            });
+            assert_eq!(retirar_la_que_hay(&banco), Err(Corte::Cancelada));
+            assert_eq!(ids(&banco), ["demo", "otro"], "{con_lock}");
+        }
+    }
+
+    #[test]
+    fn sin_clave_no_olvida_la_entrada_que_cambio_durante_la_pregunta() {
+        // El último es el mismo producto, reinstalado.
+        for (tipo, tag) in [
+            (TipoRegistro::AppImage, "v9"),
+            (TipoRegistro::Nsis, "v9"),
+            (TipoRegistro::Nsis, "v1.0.0"),
+        ] {
+            let mut banco = sin_clave();
+            let rutas = banco.rutas.clone();
+            banco.interfaz = InterfazDoble::con(move |_| {
+                doble::apuntar(&rutas, entrada(tipo, tag));
+                true
+            });
+            assert_eq!(
+                fallo(retirar_la_que_hay(&banco)),
+                Fallo::nuevo(Clave::RegistryChanged, &[("id", "demo")])
+            );
+            let registro = banco.registro();
+            let hay = buscar_entrada(&registro, "demo").unwrap();
+            assert_eq!(
+                (hay.tipo, hay.tag.as_str(), hay.instalado_el.as_str()),
+                (tipo, tag, "x")
+            );
+        }
+        // Si ya la quitó otro, no queda nada que hacer.
+        let mut banco = sin_clave();
+        let rutas = banco.rutas.clone();
+        banco.interfaz = InterfazDoble::con(move |_| {
+            fs::remove_file(&rutas.registro).unwrap();
+            true
+        });
+        assert_eq!(retirar_la_que_hay(&banco), Ok(()));
     }
 
     #[test]

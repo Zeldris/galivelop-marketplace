@@ -5,14 +5,21 @@
 use std::path::Path;
 
 use super::{Contexto, Corte, Fallo, Instalado, Pedido, Pregunta};
-use super::{con_registro, escribir, registrar};
+use super::{con_registro, escribir, olvidar_entrada, registrar};
 use crate::archivo_registro::{con_lock_registro, leer_registro};
-use crate::catalogo::{es_id_valido, tiene_control};
+use crate::catalogo::{Plataforma, es_id_valido, tiene_control};
 use crate::descarga::{Temporal, sha256_archivo};
 use crate::disco::colocar;
 use crate::mensajes::Clave;
 use crate::registro::{Entrada, TipoRegistro, buscar_entrada, es_nombre_paquete, sin_entrada};
 use crate::rutas::Rutas;
+
+// Con su ruta, la de Debian: `pkexec` busca un nombre suelto en el `PATH` de la persona, y lo que hallara ahí correría
+// como root.
+pub(super) const APT_GET: &str = "/usr/bin/apt-get";
+pub(super) const DPKG_DEB: &str = "/usr/bin/dpkg-deb";
+pub(super) const PKEXEC: &str = "/usr/bin/pkexec";
+const DPKG_QUERY: &str = "/usr/bin/dpkg-query";
 
 /// Instala el deb de `pedido.archivo` y lo registra. Lo llama `ordenes` con la descarga ya comprobada y sin el lock.
 pub(super) fn instalar(ctx: &Contexto, rutas: &Rutas, pedido: &Pedido) -> Result<Instalado, Corte> {
@@ -43,7 +50,7 @@ pub(super) fn instalar(ctx: &Contexto, rutas: &Rutas, pedido: &Pedido) -> Result
     let args = ["-f", &ruta, "Package"].map(String::from);
     let (codigo, salida) = ctx
         .ejecutor
-        .capturar("dpkg-deb", &args)
+        .capturar(DPKG_DEB, &args)
         .map_err(|fallo| fallo.motivo)?;
     let paquete = salida.trim();
     if codigo != 0 || !es_nombre_paquete(paquete) {
@@ -106,14 +113,17 @@ pub(super) fn instalar(ctx: &Contexto, rutas: &Rutas, pedido: &Pedido) -> Result
     })
 }
 
-/// Quita el paquete de `entrada` y la borra del registro. Se llama sin el lock. Si el paquete ya no está en el
-/// sistema, decide apt: con un 0 se borra la entrada y con otro código se queda.
+/// Quita el paquete de `entrada` y la borra del registro. Se llama sin el lock. Si dpkg dice que el paquete ya no está,
+/// solo borra la entrada: no hay nada que preguntar ni que elevar, así que tampoco hace falta `pkexec`.
 pub(super) fn quitar(ctx: &Contexto, rutas: &Rutas, entrada: &Entrada) -> Result<(), Corte> {
     let id = entrada.id.as_str();
     let paquete = entrada.paquete.as_deref().unwrap_or_default();
     // Ya lo comprobó el registro al leerse; aquí, justo antes de llegar a una línea de órdenes.
     if !es_nombre_paquete(paquete) {
         return Err(paquete_malo(id, paquete));
+    }
+    if ya_no_esta(ctx, paquete) {
+        return olvidar_entrada(ctx, rutas, entrada);
     }
     if !ctx.puede_deb() {
         return Err(Fallo::nuevo(Clave::CannotRemoveDeb, &[("id", id)]).into());
@@ -145,12 +155,36 @@ pub(super) fn quitar(ctx: &Contexto, rutas: &Rutas, entrada: &Entrada) -> Result
     ctx.seguir()?;
     apt.correr(ctx)?;
 
+    borrar_entrada(rutas, id, |e| {
+        e.tipo == TipoRegistro::Deb && e.paquete.as_deref() == Some(paquete)
+    })
+}
+
+/// Si dpkg dice con certeza que `paquete` no está: no lo conoce (código 1, sin salida) o su estado es `not-installed`.
+/// Ante cualquier otra respuesta puede estar puesto, y olvidarlo lo dejaría sin rastro. Sin `apt-get` no se pregunta:
+/// un dpkg suelto en otra distribución no conoce ningún paquete.
+fn ya_no_esta(ctx: &Contexto, paquete: &str) -> bool {
+    if ctx.plataforma != Plataforma::LinuxX64 || !ctx.ejecutor.existe(APT_GET) {
+        return false;
+    }
+    let args = ["-W", "-f", "${db:Status-Status}", paquete].map(String::from);
+    match ctx.ejecutor.capturar(DPKG_QUERY, &args) {
+        Ok((1, salida)) => salida.is_empty(),
+        Ok((0, salida)) => salida == "not-installed",
+        _ => false,
+    }
+}
+
+/// Borra la entrada de `id`, si sigue siendo `la_misma`.
+fn borrar_entrada(
+    rutas: &Rutas,
+    id: &str,
+    la_misma: impl Fn(&Entrada) -> bool,
+) -> Result<(), Corte> {
     let registro = Path::new(&rutas.registro);
     con_lock_registro(registro, || {
         let actual = leer_registro(registro)?;
-        let es_la_misma = buscar_entrada(&actual, id)
-            .is_some_and(|e| e.tipo == TipoRegistro::Deb && e.paquete.as_deref() == Some(paquete));
-        if es_la_misma {
+        if buscar_entrada(&actual, id).is_some_and(&la_misma) {
             escribir(rutas, &sin_entrada(&actual, id))?;
         }
         Ok(())
@@ -187,7 +221,7 @@ impl Apt<'_> {
     fn simular(&self, ctx: &Contexto) -> Result<Cambios, Corte> {
         let (codigo, salida) = ctx
             .ejecutor
-            .capturar("apt-get", &self.args(&["-s"]))
+            .capturar(APT_GET, &self.args(&["-s"]))
             .map_err(|fallo| fallo.motivo)?;
         if codigo != 0 {
             return Err(self.fallo(codigo));
@@ -199,7 +233,7 @@ impl Apt<'_> {
     fn correr(&self, ctx: &Contexto) -> Result<(), Corte> {
         let codigo = ctx
             .ejecutor
-            .ejecutar("pkexec", &self.args(&["apt-get"]))
+            .ejecutar(PKEXEC, &self.args(&[APT_GET]))
             .map_err(|fallo| fallo.motivo)?;
         match codigo {
             0 => Ok(()),
@@ -297,7 +331,7 @@ mod tests {
     use crate::ordenes::{self, Actualizacion, Instalacion, Retirada};
 
     const URL: &str = "https://x.test/a";
-    const APT: [&str; 3] = ["apt-get", "dpkg-deb", "pkexec"];
+    const APT: [&str; 3] = [APT_GET, DPKG_DEB, PKEXEC];
     type Salida = Result<(i32, String), FalloArranque>;
 
     const INST: &str = "NOTE: This is only a simulation!\n\
@@ -310,9 +344,10 @@ mod tests {
     /// Un sistema donde todo va bien.
     fn sistema(programa: &str, args: &[String]) -> Salida {
         let salida = match (programa, args.get(1).map(String::as_str)) {
-            ("dpkg-deb", _) => "demo-app\n",
-            ("apt-get", Some("install")) => INST,
-            ("apt-get", Some("remove")) => REMV,
+            (DPKG_DEB, _) => "demo-app\n",
+            (DPKG_QUERY, _) => "installed",
+            (APT_GET, Some("install")) => INST,
+            (APT_GET, Some("remove")) => REMV,
             _ => "",
         };
         Ok((0, salida.into()))
@@ -349,7 +384,7 @@ mod tests {
     /// Hace `algo` mientras corre pkexec.
     fn en_pkexec(banco: &mut Banco, algo: impl Fn() + Send + Sync + 'static) {
         sustituir(banco, move |programa, _| {
-            if programa == "pkexec" {
+            if programa == PKEXEC {
                 algo();
             }
             None
@@ -365,7 +400,7 @@ mod tests {
     fn secuencia(banco: &mut Banco, respuestas: Vec<(i32, &'static str)>) {
         let van = AtomicUsize::new(0);
         sustituir(banco, move |programa, _| {
-            (programa == "apt-get").then(|| {
+            (programa == APT_GET).then(|| {
                 let i = van.fetch_add(1, Ordering::SeqCst);
                 let (codigo, salida) = respuestas[i.min(respuestas.len() - 1)];
                 Ok((codigo, salida.into()))
@@ -409,11 +444,11 @@ mod tests {
 
     fn simuladas(banco: &Banco) -> usize {
         let llamadas = llamadas(banco);
-        llamadas.iter().filter(|l| l.starts_with("apt-get")).count()
+        llamadas.iter().filter(|l| l.starts_with(APT_GET)).count()
     }
 
     fn con_pkexec(banco: &Banco) -> bool {
-        llamadas(banco).iter().any(|l| l.starts_with("pkexec"))
+        llamadas(banco).iter().any(|l| l.starts_with(PKEXEC))
     }
 
     fn preguntas(banco: &Banco) -> usize {
@@ -488,14 +523,14 @@ mod tests {
         let ruta = deb(&banco);
         assert!(ruta.is_absolute());
         let ruta = ruta.display();
-        let simulada = format!("apt-get -s install -y {ruta}");
+        let simulada = format!("/usr/bin/apt-get -s install -y {ruta}");
         assert_eq!(
             llamadas(&banco),
             [
-                format!("dpkg-deb -f {ruta} Package"),
+                format!("/usr/bin/dpkg-deb -f {ruta} Package"),
                 simulada.clone(),
                 simulada,
-                format!("pkexec apt-get install -y {ruta}"),
+                format!("/usr/bin/pkexec /usr/bin/apt-get install -y {ruta}"),
             ]
         );
         let sha256 = Some(sha256_de(b"bits"));
@@ -549,7 +584,7 @@ mod tests {
         for (codigo, nombre) in casos {
             let mut banco = banco();
             sustituir(&mut banco, move |programa, _| {
-                (programa == "dpkg-deb").then(|| Ok((codigo, format!("{nombre}\n"))))
+                (programa == DPKG_DEB).then(|| Ok((codigo, format!("{nombre}\n"))))
             });
             let valores = [
                 ("name", "demo_2.0_amd64.deb"),
@@ -591,7 +626,7 @@ mod tests {
             let (archivo, van) = (deb(&banco), AtomicUsize::new(0));
             let lock = format!("{}.lock", banco.rutas.registro);
             sustituir(&mut banco, move |programa, _| {
-                if programa == "apt-get" && van.fetch_add(1, Ordering::SeqCst) == 1 {
+                if programa == APT_GET && van.fetch_add(1, Ordering::SeqCst) == 1 {
                     if con_lock {
                         fs::write(&lock, "otro").unwrap();
                         let (lock, archivo) = (lock.clone(), archivo.clone());
@@ -839,7 +874,7 @@ mod tests {
         };
         let sale = |banco: &mut Banco, codigo: Result<i32, &'static str>| {
             sustituir(banco, move |programa, _| {
-                (programa == "pkexec").then(|| match codigo {
+                (programa == PKEXEC).then(|| match codigo {
                     Ok(codigo) => Ok((codigo, String::new())),
                     Err(motivo) => Err(FalloArranque {
                         pide_elevacion: false,
@@ -869,7 +904,7 @@ mod tests {
             let (cancelar, van) = (Arc::clone(&banco.cancelar), AtomicUsize::new(0));
             sustituir(banco, move |programa, _| {
                 let toca =
-                    programa == en && (en == "pkexec" || van.fetch_add(1, Ordering::SeqCst) == 1);
+                    programa == en && (en == PKEXEC || van.fetch_add(1, Ordering::SeqCst) == 1);
                 if toca {
                     cancelar.store(true, Ordering::SeqCst);
                 }
@@ -877,20 +912,20 @@ mod tests {
             });
         };
         let mut antes = banco();
-        cancela(&mut antes, "apt-get");
+        cancela(&mut antes, APT_GET);
         assert_eq!(poner(&antes), Ok(Instalacion::Cancelada));
         assert!(!con_pkexec(&antes));
         let mut antes = ya_puesto("demo-app");
-        cancela(&mut antes, "apt-get");
+        cancela(&mut antes, APT_GET);
         assert_eq!(sacar(&antes), Ok(Retirada::Cancelada));
         assert!(!con_pkexec(&antes));
 
         let mut durante = banco();
-        cancela(&mut durante, "pkexec");
+        cancela(&mut durante, PKEXEC);
         assert_eq!(poner(&durante), hecha());
         assert_eq!(registrado(&durante), como_deb("v2.0.0", "demo-app"));
         let mut durante = ya_puesto("demo-app");
-        cancela(&mut durante, "pkexec");
+        cancela(&mut durante, PKEXEC);
         assert_eq!(sacar(&durante), SACADA);
         assert!(registrado(&durante).is_empty());
     }
@@ -925,9 +960,10 @@ mod tests {
         assert_eq!(
             llamadas(&banco),
             [
-                "apt-get -s remove -y demo-app",
-                "apt-get -s remove -y demo-app",
-                "pkexec apt-get remove -y demo-app",
+                CONSULTA,
+                "/usr/bin/apt-get -s remove -y demo-app",
+                "/usr/bin/apt-get -s remove -y demo-app",
+                "/usr/bin/pkexec /usr/bin/apt-get remove -y demo-app",
             ]
         );
         assert_eq!(
@@ -951,10 +987,11 @@ mod tests {
         assert_eq!(registrado(&banco), como_deb("v1.0.0", "demo-app"));
 
         let mut banco = ya_puesto("demo-app");
-        banco.ejecutor = EjecutorDoble::con(&["apt-get", "dpkg-deb"], sistema);
+        banco.ejecutor = EjecutorDoble::con(&[APT_GET, DPKG_DEB], sistema);
         let valores = [("id", "demo")];
         assert_eq!(sacar(&banco), Err(falla(Clave::CannotRemoveDeb, &valores)));
-        assert_eq!((preguntas(&banco), llamadas(&banco).len()), (0, 0));
+        assert_eq!(preguntas(&banco), 0);
+        assert_eq!(llamadas(&banco), [CONSULTA]);
         assert_eq!(registrado(&banco), como_deb("v1.0.0", "demo-app"));
     }
 
@@ -970,6 +1007,131 @@ mod tests {
             );
         }
         assert!(llamadas(&banco).is_empty());
+    }
+
+    const CONSULTA: &str = "/usr/bin/dpkg-query -W -f ${db:Status-Status} demo-app";
+
+    /// Un sistema que contesta `consulta` a dpkg-query, y donde apt ya no conoce el paquete.
+    fn con_consulta(banco: &mut Banco, en_path: &[&'static str], consulta: Salida) {
+        banco.ejecutor = EjecutorDoble::con(en_path, move |programa, args| match programa {
+            DPKG_QUERY => consulta.clone(),
+            APT_GET => Ok((100, String::new())),
+            _ => sistema(programa, args),
+        });
+    }
+
+    #[test]
+    fn un_paquete_que_dpkg_no_tiene_se_olvida_sin_apt_ni_pkexec() {
+        let certezas = [(1, ""), (0, "not-installed")];
+        // Tampoco hace falta `pkexec`: no hay nada que elevar.
+        for en_path in [&APT[..], &[APT_GET, DPKG_DEB]] {
+            for (codigo, estado) in certezas {
+                let mut banco = ya_puesto("demo-app");
+                con_consulta(&mut banco, en_path, Ok((codigo, estado.into())));
+                assert_eq!(sacar(&banco), SACADA, "{codigo} {estado:?} {en_path:?}");
+                assert_eq!(llamadas(&banco), [CONSULTA]);
+                assert_eq!(preguntas(&banco), 0);
+                assert!(registrado(&banco).is_empty());
+            }
+        }
+    }
+
+    #[test]
+    fn en_la_duda_no_se_olvida_el_paquete() {
+        let dudas = [
+            Ok((0, "config-files")),
+            Ok((0, "installed")),
+            Ok((0, "half-installed")),
+            Ok((0, "unpacked")),
+            Ok((0, "")),
+            Ok((0, "not-installedinstalled")),
+            Ok((1, "installed")),
+            Ok((2, "")),
+            Ok((2, "not-installed")),
+            Ok((137, "")),
+            Err("no arranca"),
+        ];
+        for duda in dudas {
+            let mut banco = ya_puesto("demo-app");
+            let consulta = duda
+                .map(|(codigo, estado)| (codigo, estado.to_owned()))
+                .map_err(|motivo| FalloArranque {
+                    pide_elevacion: false,
+                    motivo: motivo.into(),
+                });
+            con_consulta(&mut banco, &APT, consulta);
+            let valores = [("code", "100")];
+            assert_eq!(
+                sacar(&banco),
+                Err(falla(Clave::RemoveFailed, &valores)),
+                "{duda:?}"
+            );
+            assert_eq!((simuladas(&banco), preguntas(&banco)), (1, 0));
+            assert_eq!(registrado(&banco), como_deb("v1.0.0", "demo-app"));
+        }
+    }
+
+    #[test]
+    fn sin_apt_get_no_se_cree_a_un_dpkg_suelto() {
+        let mut banco = ya_puesto("demo-app");
+        con_consulta(&mut banco, &[DPKG_DEB, PKEXEC], Ok((1, String::new())));
+        let valores = [("id", "demo")];
+        assert_eq!(sacar(&banco), Err(falla(Clave::CannotRemoveDeb, &valores)));
+        assert!(llamadas(&banco).is_empty());
+        assert_eq!(registrado(&banco), como_deb("v1.0.0", "demo-app"));
+    }
+
+    #[test]
+    fn fuera_de_linux_no_se_pregunta_a_dpkg() {
+        let mut banco = ya_puesto("demo-app");
+        con_consulta(&mut banco, &APT, Ok((1, String::new())));
+        banco.plataforma = Plataforma::WindowsX64;
+        let entrada = banco.registro().productos.remove(0);
+        // Sin pasar por `ordenes`, que calcula las rutas de Windows, y aquí no existen.
+        assert_eq!(
+            quitar(&banco.contexto(), &banco.rutas, &entrada),
+            Err(falla(Clave::CannotRemoveDeb, &[("id", "demo")]).into())
+        );
+        assert!(llamadas(&banco).is_empty());
+        assert_eq!(registrado(&banco), como_deb("v1.0.0", "demo-app"));
+    }
+
+    #[test]
+    fn olvidar_no_borra_la_entrada_que_cambio_entretanto() {
+        // El último es el mismo paquete, reinstalado.
+        for (tipo, paquete) in [
+            (TipoRegistro::Deb, Some("otro-app")),
+            (TipoRegistro::AppImage, None),
+            (TipoRegistro::Deb, Some("demo-app")),
+        ] {
+            let mut banco = ya_puesto("demo-app");
+            let rutas = banco.rutas.clone();
+            sustituir(&mut banco, move |programa, _| {
+                (programa == DPKG_QUERY).then(|| {
+                    apuntar(&rutas, entrada(tipo, paquete));
+                    Ok((1, String::new()))
+                })
+            });
+            let cambio = Fallo::nuevo(Clave::RegistryChanged, &[("id", "demo")]);
+            assert_eq!(sacar(&banco), Err(cambio));
+            assert_eq!(llamadas(&banco), [CONSULTA]);
+            let queda = (tipo, "v9".to_owned(), paquete.map(String::from));
+            assert_eq!(registrado(&banco), [queda]);
+        }
+    }
+
+    #[test]
+    fn cancelar_durante_la_consulta_no_olvida_nada() {
+        let mut banco = ya_puesto("demo-app");
+        let cancelar = Arc::clone(&banco.cancelar);
+        sustituir(&mut banco, move |programa, _| {
+            (programa == DPKG_QUERY).then(|| {
+                cancelar.store(true, Ordering::SeqCst);
+                Ok((1, String::new()))
+            })
+        });
+        assert_eq!(sacar(&banco), Ok(Retirada::Cancelada));
+        assert_eq!(registrado(&banco), como_deb("v1.0.0", "demo-app"));
     }
 
     #[test]

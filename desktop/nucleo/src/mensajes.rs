@@ -241,9 +241,9 @@ mensajes! {
         en: "'{id}' was installed by a script; gvmarket cannot remove it. Use its own instructions.",
     }
     TypeChanged = "typeChanged" {
-        es: "'{id}' cambió de tipo de instalación (AppImage, deb, NSIS o script) en el catálogo; gvmarket no actualiza entre tipos. Quítalo a mano e instálalo de nuevo.",
-        gl: "'{id}' cambiou de tipo de instalación (AppImage, deb, NSIS ou script) no catálogo; gvmarket non actualiza entre tipos. Quítao a man e instálao de novo.",
-        en: "'{id}' changed its kind of install (AppImage, deb, NSIS or script) in the catalog; gvmarket does not update across kinds. Remove it by hand and install it again.",
+        es: "'{id}' cambió de tipo de instalación (AppImage, deb, NSIS o script) en el catálogo; gvmarket no actualiza entre tipos. Quítalo antes, con la app del marketplace o con 'gvmarket remove {id}' (si lo instaló un script, con sus propias instrucciones), e instálalo de nuevo.",
+        gl: "'{id}' cambiou de tipo de instalación (AppImage, deb, NSIS ou script) no catálogo; gvmarket non actualiza entre tipos. Quítao antes, coa app do marketplace ou con 'gvmarket remove {id}' (se o instalou un script, coas súas propias instrucións), e instálao de novo.",
+        en: "'{id}' changed its kind of install (AppImage, deb, NSIS or script) in the catalog; gvmarket does not update across kinds. Remove it first, with the marketplace app or with 'gvmarket remove {id}' (if a script installed it, with its own instructions), and install it again.",
     }
     DebPackage = "debPackage" {
         es: "El archivo {name} instala el paquete Debian {package}.",
@@ -266,9 +266,9 @@ mensajes! {
         en: "apt ended with code {code}; not registered as installed.",
     }
     DebPackageChanged = "debPackageChanged" {
-        es: "'{id}' se instaló como el paquete {registered} pero este deb es el paquete {package}; no se instaló nada. Quítalo e instálalo de nuevo.",
-        gl: "'{id}' instalouse como o paquete {registered} pero este deb é o paquete {package}; non se instalou nada. Quítao e instálao de novo.",
-        en: "'{id}' was installed as the package {registered} but this deb is the package {package}; nothing was installed. Remove it and install it again.",
+        es: "'{id}' se instaló como el paquete {registered} pero este deb es el paquete {package}; no se instaló nada. Quítalo antes, con la app del marketplace o con 'gvmarket remove {id}', e instálalo de nuevo.",
+        gl: "'{id}' instalouse como o paquete {registered} pero este deb é o paquete {package}; non se instalou nada. Quítao antes, coa app do marketplace ou con 'gvmarket remove {id}', e instálao de novo.",
+        en: "'{id}' was installed as the package {registered} but this deb is the package {package}; nothing was installed. Remove it first, with the marketplace app or with 'gvmarket remove {id}', and install it again.",
     }
     DebUpdateToolsMissing = "debUpdateToolsMissing" {
         es: "'{id}' está instalado como deb y este sistema no tiene apt y dpkg-deb (o no tiene pkexec ni sudo); gvmarket no puede actualizarlo aquí. Actualízalo a mano.",
@@ -360,15 +360,20 @@ mensajes! {
         gl: "Executar o desinstalador de '{id}' en silencio? Windows pode pedir permisos de administrador.",
         en: "Run the uninstaller of '{id}' silently? Windows may ask for administrator rights.",
     }
+    ConfirmForgetNsis = "confirmForgetNsis" {
+        es: "Windows no tiene ninguna clave de desinstalación '{id}': parece que ya se desinstaló. ¿Olvidar que está instalado? No se ejecuta nada; si sigue ahí, quítalo desde los ajustes de Windows.",
+        gl: "Windows non ten ningunha clave de desinstalación '{id}': parece que xa se desinstalou. Esquecer que está instalado? Non se executa nada; se segue aí, quítao desde os axustes de Windows.",
+        en: "Windows has no uninstall key '{id}': it looks already uninstalled. Forget that it is installed? Nothing is run; if it is still there, remove it from Windows settings.",
+    }
     CannotRemoveNsis = "cannotRemoveNsis" {
-        es: "'{id}' no tiene un desinstalador que gvmarket pueda ejecutar (no hay clave '{id}' en el registro de Windows); quítalo desde los ajustes de Windows.",
-        gl: "'{id}' non ten un desinstalador que gvmarket poida executar (non hai clave '{id}' no rexistro de Windows); quítao desde os axustes de Windows.",
-        en: "'{id}' has no uninstaller that gvmarket can run (no key '{id}' in the Windows registry); remove it from Windows settings.",
+        es: "'{id}' no tiene un desinstalador que gvmarket pueda ejecutar (la clave '{id}' del registro de Windows no se pudo leer o su orden no vale); quítalo desde los ajustes de Windows.",
+        gl: "'{id}' non ten un desinstalador que gvmarket poida executar (a clave '{id}' do rexistro de Windows non se puido ler ou a súa orde non vale); quítao desde os axustes de Windows.",
+        en: "'{id}' has no uninstaller that gvmarket can run (the key '{id}' of the Windows registry could not be read or its command is not valid); remove it from Windows settings.",
     }
     RegistryChanged = "registryChanged" {
-        es: "El registro de '{id}' cambió mientras tanto; no se instaló nada.",
-        gl: "O rexistro de '{id}' cambiou mentres tanto; non se instalou nada.",
-        en: "The registry entry of '{id}' changed meanwhile; nothing was installed.",
+        es: "El registro de '{id}' cambió mientras tanto; no se instaló ni se quitó nada.",
+        gl: "O rexistro de '{id}' cambiou mentres tanto; non se instalou nin se quitou nada.",
+        en: "The registry entry of '{id}' changed meanwhile; nothing was installed or removed.",
     }
     RemovedNotUnregistered = "removedNotUnregistered" {
         es: "'{id}' se desinstaló, pero no se pudo quitar su entrada del registro: {reason}",

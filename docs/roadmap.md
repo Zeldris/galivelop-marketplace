@@ -51,6 +51,7 @@ Estado de cada fila: `pendiente`, `en curso` o `hecho (fecha)`; lo marca `python
 | MK25 | Barrido de leves de `src/client/commands.ts` (`installDeb`, `removeDeb`, `apt` sin `-y`, `typeChanged`, `installNsis`, desinstalador NSIS que sale antes): los marcados «MK13» y «revisión MK13/MK14» en `docs/records/pending.md` (la persona elige cuáles entran). | pendiente |
 | MK26 | Trabajo de CI en `windows-latest` (workflow aparte) que construya `gvmarket.exe` y lo publique en la release. | pendiente |
 | MK15 | App de escritorio del cliente con la marca del Portal, empaquetada como los demás productos (AppImage, deb, NSIS). Su AppImage va a `~/Desktop/galivelop-apps/` y lleva el monograma `public/brand/gvmk.svg` como icono de archivo, menú y ventana (`P-8xgbng`). | pendiente |
+| MK27 | Skill de vídeo `gw-media-video` 0.3.1 de `galivelop-social-manage` (Petición `P-yggv8g`, aceptada por la persona el 2026-12-22): carpeta entera y sin cambios desde el commit `6d6d8e1`, con `CREDITS.md` y `LICENSE-brag.txt`, y apartado `## Motivo` (piezas en un estante) en `docs/marca.md`. Sin hacer ningún vídeo. En su propia rama, tras el paso 4 de MK15. | pendiente |
 
 ## `0.9.0` Beta: estabilización
 

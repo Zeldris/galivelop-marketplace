@@ -30,8 +30,11 @@ impl Ejecutor for EjecutorSistema {
             .map_err(|error| fallo(programa, &error))
     }
 
-    fn existe(&self, nombre: &str) -> bool {
-        buscar(nombre, &entorno_hijo(std::env::vars_os())).is_some()
+    fn existe(&self, programa: &str) -> bool {
+        if Path::new(programa).is_absolute() {
+            return es_ejecutable(Path::new(programa));
+        }
+        buscar(programa, &entorno_hijo(std::env::vars_os())).is_some()
     }
 }
 
@@ -79,7 +82,11 @@ fn no_arranca(programa: &str, motivo: &str) -> FalloArranque {
 }
 
 fn codigo(estado: ExitStatus) -> i32 {
-    estado.code().unwrap_or(1)
+    #[cfg(unix)]
+    let senal = std::os::unix::process::ExitStatusExt::signal(&estado);
+    #[cfg(not(unix))]
+    let senal = None;
+    estado.code().unwrap_or(128 + senal.unwrap_or(0))
 }
 
 fn fallo(programa: &str, error: &io::Error) -> FalloArranque {
@@ -104,8 +111,8 @@ fn entorno_hijo(entorno: impl Iterator<Item = (OsString, OsString)>) -> Vec<(OsS
 /// `XDG_DATA_DIRS`, `QT_PLUGIN_PATH`…) las carpetas que están dentro de ella. Del `PATH` se quitan además las vacías y
 /// las relativas: el hijo también busca ahí sus programas.
 ///
-/// Tampoco pasa `APT_CONFIG`, que solo lee apt: `apt-get -s` la heredaría y el `apt-get` de `pkexec` no, y lo simulado
-/// no sería lo que se hace.
+/// Tampoco pasan `APT_CONFIG`, `DPKG_ROOT` ni `DPKG_ADMINDIR`, que solo leen apt y dpkg: `apt-get -s` y `dpkg-query` las
+/// heredarían y el `apt-get` de `pkexec` no, y lo simulado o consultado no sería lo que se hace.
 #[cfg(unix)]
 fn entorno_hijo(entorno: impl Iterator<Item = (OsString, OsString)>) -> Vec<(OsString, OsString)> {
     use std::os::unix::ffi::{OsStrExt, OsStringExt};
@@ -118,9 +125,17 @@ fn entorno_hijo(entorno: impl Iterator<Item = (OsString, OsString)>) -> Vec<(OsS
         .filter(|carpeta| carpeta.is_absolute() && carpeta.parent().is_some());
     entorno.retain(|(variable, _)| {
         !variable.as_bytes().starts_with(b"LD_")
-            && !["APPIMAGE", "APPDIR", "ARGV0", "OWD", "APT_CONFIG"]
-                .iter()
-                .any(|v| variable == v)
+            && ![
+                "APPIMAGE",
+                "APPDIR",
+                "ARGV0",
+                "OWD",
+                "APT_CONFIG",
+                "DPKG_ROOT",
+                "DPKG_ADMINDIR",
+            ]
+            .iter()
+            .any(|v| variable == v)
     });
     entorno.retain_mut(|(variable, valor)| {
         let es_path = es_path(variable);
@@ -243,7 +258,7 @@ mod tests_unix {
 
     #[test]
     fn da_el_codigo_de_salida() {
-        for (guion, codigo) in [("exit 3", 3), ("exit 0", 0), ("kill -9 $$", 1)] {
+        for (guion, codigo) in [("exit 3", 3), ("exit 0", 0), ("kill -9 $$", 137)] {
             assert_eq!(EjecutorSistema.ejecutar("sh", &sh(guion)), Ok(codigo));
             assert_eq!(
                 EjecutorSistema.capturar("sh", &sh(guion)),
@@ -421,6 +436,8 @@ mod tests_unix {
         let entorno = pares(&[
             ("PATH", "/usr/bin:/bin"),
             ("APT_CONFIG", "/home/x/apt.conf"),
+            ("DPKG_ROOT", "/home/x"),
+            ("DPKG_ADMINDIR", "/home/x/dpkg"),
             ("APT_CONFIGURADO", "1"),
         ]);
         let salida = orden("env", &[], entorno.into_iter())
@@ -469,6 +486,12 @@ mod tests_unix {
             ("/bin/sh", false),
         ] {
             assert_eq!(existe_en(nombre, &path), existe, "{nombre:?}");
+        }
+        // Una ruta absoluta vale por sí misma, sin mirar el `PATH`.
+        for (nombre, existe) in [("bueno", true), ("sin-permiso", false), ("carpeta", false)] {
+            let ruta = carpeta.0.join(nombre);
+            let ruta = ruta.to_str().unwrap();
+            assert_eq!(EjecutorSistema.existe(ruta), existe, "{ruta}");
         }
 
         // La misma carpeta, dicha en relativo, no cuenta.

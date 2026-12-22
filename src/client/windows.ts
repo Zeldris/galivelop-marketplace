@@ -6,8 +6,6 @@ import { runScript } from './terminal.ts';
 
 type Capture = (command: string, args: string[]) => Promise<{ code: number; stdout: string }>;
 
-const UNINSTALL = 'Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall';
-
 /**
  * The Windows folder, from `SystemRoot` when it is an absolute path with a drive letter, else `C:\Windows`. Windows
  * tools are started by their full path: by name, the search would look in the current folder first.
@@ -21,41 +19,55 @@ export function systemRoot(env: NodeJS.ProcessEnv = process.env): string {
 export const powershellPath = (env: NodeJS.ProcessEnv = process.env): string =>
   win32.join(systemRoot(env), 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
 
+/** Where an uninstall key may be: the user's hive and then the machine's, both views. */
+const BRANCHES = [
+  { hive: 'CurrentUser', name: 'HKEY_CURRENT_USER', software: 'Software' },
+  { hive: 'LocalMachine', name: 'HKEY_LOCAL_MACHINE', software: 'Software' },
+  { hive: 'LocalMachine', name: 'HKEY_LOCAL_MACHINE', software: 'Software\\WOW6432Node' },
+] as const;
+
+/** What the script answers when the key does not exist. PowerShell also exits 1 for reasons of its own, so it takes a code and a text. */
+const NO_KEY = { code: 3, stdout: 'no key' };
+
 /**
- * The PowerShell script that writes the `UninstallString` of `key` (a `Registry::` path) in UTF-8 and exits 0, or
- * exits 1 when the key or the value is missing. `reg query` is not used: it writes to a pipe in the console code
- * page, so a path such as `C:\Users\José` would not survive.
+ * The PowerShell script that writes the `UninstallString` of the key `id` in UTF-8 and exits 0; when it is certain
+ * that the key does not exist, it answers `NO_KEY`; anything else (no value, no permission, any error) exits 1.
+ * Certain is listing its parent and not seeing it: opening a missing key and other failures look the same.
+ * `reg query` is not used: it writes to a pipe in the console code page, so a path such as `C:\Users\José` would not
+ * survive.
  */
-function readValueScript(key: string): string {
+function readValueScript({ hive, name, software }: (typeof BRANCHES)[number], id: string): string {
+  const parent = `${software}\\Microsoft\\Windows\\CurrentVersion`;
   return [
     "$ErrorActionPreference = 'Stop'",
     '[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false',
-    `try { $v = (Get-ItemProperty -LiteralPath '${key}' -Name 'UninstallString').UninstallString } catch { exit 1 }`,
+    `try { $c = [Microsoft.Win32.Registry]::${hive}.OpenSubKey('${parent}'); if ($null -eq $c) { throw 'unreadable' }; $missing = $c.GetSubKeyNames() -notcontains 'Uninstall'; if (-not $missing) { $u = $c.OpenSubKey('Uninstall'); if ($null -eq $u) { throw 'unreadable' }; $missing = $u.GetSubKeyNames() -notcontains '${id}' } } catch { exit 1 }`,
+    `if ($missing) { [Console]::Out.Write('${NO_KEY.stdout}'); exit ${NO_KEY.code} }`,
+    `try { $v = (Get-ItemProperty -LiteralPath 'Registry::${name}\\${parent}\\Uninstall\\${id}' -Name 'UninstallString').UninstallString } catch { exit 1 }`,
     "if ($v -isnot [string] -or $v -eq '') { exit 1 }",
     '[Console]::Out.Write($v)',
     'exit 0',
   ].join('; ');
 }
 
+/** `missing`: every place was read and the key is in none. `unknown`: some place could not be read, or its key has no value. */
+export type UninstallLookup = { kind: 'found'; value: string } | { kind: 'missing' } | { kind: 'unknown' };
+
 /**
  * The `UninstallString` of the product, from the key named as the product id (decision 37), in the user's hive and
- * then the machine's (both views), read through PowerShell. Undefined when there is none or PowerShell fails.
+ * then the machine's (both views), read through PowerShell.
  */
-export async function readUninstallString(id: string, capture: Capture, env: NodeJS.ProcessEnv = process.env): Promise<string | undefined> {
+export async function readUninstallString(id: string, capture: Capture, env: NodeJS.ProcessEnv = process.env): Promise<UninstallLookup> {
   // The id goes inside single quotes of the script: only a valid id (lowercase letters, digits and dashes) gets there.
   if (!isValidId(id)) throw new Error(`'${id}': not a valid product id`);
-  const keys = [
-    `Registry::HKEY_CURRENT_USER\\${UNINSTALL}\\${id}`,
-    `Registry::HKEY_LOCAL_MACHINE\\${UNINSTALL}\\${id}`,
-    `Registry::HKEY_LOCAL_MACHINE\\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\${id}`,
-  ];
-  for (const key of keys) {
-    const result = await capture(powershellPath(env), ['-NoProfile', '-NonInteractive', '-Command', readValueScript(key)]).catch(() => undefined);
-    if (result?.code !== 0) continue;
-    const value = result.stdout.replace(/^\uFEFF/, '').replace(/[\r\n]+$/, '');
-    if (value.trim()) return value;
+  let missing = 0;
+  for (const branch of BRANCHES) {
+    const result = await capture(powershellPath(env), ['-NoProfile', '-NonInteractive', '-Command', readValueScript(branch, id)]).catch(() => undefined);
+    const value = result?.stdout.replace(/^\uFEFF/, '').replace(/[\r\n]+$/, '') ?? '';
+    if (result?.code === 0 && value.trim()) return { kind: 'found', value };
+    if (result?.code === NO_KEY.code && value === NO_KEY.stdout) missing++;
   }
-  return undefined;
+  return { kind: missing === BRANCHES.length ? 'missing' : 'unknown' };
 }
 
 /**
