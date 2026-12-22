@@ -116,8 +116,9 @@ struct Plazos {
     intentos: u32,
 }
 
-/// El lock que creó esta llamada; al soltarlo (también si el trabajo falla o entra en pánico) solo se borra si sigue
-/// siendo suyo: tras una toma por caducado (un trabajo de más de un minuto) el archivo es de otro proceso.
+/// El lock que creó esta llamada; al soltarlo (también si el trabajo falla) solo se borra si sigue siendo suyo: tras una
+/// toma por caducado (un trabajo de más de un minuto) el archivo es de otro proceso. Un pánico lo suelta solo si
+/// desenrolla la pila: en release (`panic = "abort"`) el proceso muere con el lock puesto, y caduca al minuto.
 struct Lock {
     ruta: PathBuf,
     token: String,
@@ -503,12 +504,13 @@ mod tests {
     }
 
     #[test]
-    fn suelta_el_lock_si_el_trabajo_falla_o_entra_en_panico() {
+    fn suelta_el_lock_si_el_trabajo_falla_o_un_panico_desenrolla() {
         let carpeta = Carpeta::nueva();
         let archivo = carpeta.registro();
         let fallo: Result<(), String> = con_lock_registro(&archivo, || Err("boom".into()));
         assert_eq!(fallo, Err("boom".into()));
         assert!(carpeta.nombres().is_empty());
+        // Solo aquí: los tests desenrollan la pila; en release un pánico aborta y el lock espera a caducar.
         let panico =
             std::panic::catch_unwind(|| con_lock_registro::<()>(&archivo, || panic!("boom")));
         assert!(panico.is_err());
@@ -595,18 +597,21 @@ mod tests {
     fn varios_hilos_a_la_vez_no_pierden_entradas() {
         let carpeta = Carpeta::nueva();
         let archivo = carpeta.registro();
+        // Un minuto de reintentos, no 5 s: un disco lento no es un fallo del lock.
+        let plazos = Plazos {
+            espera: Duration::from_millis(5),
+            intentos: 12_000,
+        };
         thread::scope(|hilos| {
             for hilo in 0..6 {
                 let archivo = &archivo;
                 hilos.spawn(move || {
                     for vuelta in 0..4 {
-                        con_lock_registro(archivo, || {
-                            let actual = leer_registro(archivo)?;
-                            thread::sleep(Duration::from_millis(2));
-                            let id = format!("p{hilo}-{vuelta}");
-                            escribir_registro(archivo, &con_entrada(&actual, entrada(&id)))
-                        })
-                        .unwrap();
+                        let _lock = tomar_lock(archivo, plazos).unwrap();
+                        let actual = leer_registro(archivo).unwrap();
+                        thread::sleep(Duration::from_millis(2));
+                        let id = format!("p{hilo}-{vuelta}");
+                        escribir_registro(archivo, &con_entrada(&actual, entrada(&id))).unwrap();
                     }
                 });
             }
