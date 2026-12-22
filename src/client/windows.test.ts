@@ -1,42 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { elevatedArgs, parseUninstallCommand, powershellPath, readUninstallString, runInstaller, systemRoot } from './windows.ts';
+import { readUninstallString, runInstaller } from './windows.ts';
 
-describe('parseUninstallCommand', () => {
-  it('takes a quoted absolute exe with its plain switches and makes it silent', () => {
-    expect(parseUninstallCommand('"C:\\Program Files\\Demo\\Uninstall Demo.exe" /allusers')).toEqual({
-      file: 'C:\\Program Files\\Demo\\Uninstall Demo.exe',
-      args: ['/allusers', '/S'],
-    });
-  });
-  it('takes an unquoted one and never repeats /S', () => {
-    expect(parseUninstallCommand('C:\\demo\\unins.exe /S')).toEqual({ file: 'C:\\demo\\unins.exe', args: ['/S'] });
-  });
-  it.each([
-    'unins.exe',
-    '\\\\server\\share\\unins.exe',
-    'C:\\demo\\unins.bat',
-    'cmd /c del C:\\x',
-    '"C:\\demo\\unins.exe" --flag',
-    'C:\\demo\\unins.exe /A=1',
-    '"C:\\de\u202emo\\unins.exe"',
-    '',
-  ])('refuses %j', (value) => {
-    expect(parseUninstallCommand(value)).toBeUndefined();
-  });
-});
-
-describe('systemRoot and powershellPath', () => {
-  it('start Windows PowerShell by its full path under SystemRoot', () => {
-    expect(powershellPath({ SystemRoot: 'D:\\Win' })).toBe('D:\\Win\\System32\\WindowsPowerShell\\v1.0\\powershell.exe');
-  });
-  it.each([{}, { SystemRoot: 'Windows' }, { SystemRoot: '\\Windows' }, { SystemRoot: '\\\\server\\share' }, { SystemRoot: '' }])(
-    'fall back to C:\\Windows with %j',
-    (env) => {
-      expect(systemRoot(env)).toBe('C:\\Windows');
-      expect(powershellPath(env)).toBe('C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe');
-    },
-  );
-});
+// parseUninstallCommand, systemRoot, powershellPath and elevatedArgs: fixtures/client/windows.json, in shared.fixtures.test.ts.
 
 describe('readUninstallString', () => {
   const env = { SystemRoot: 'C:\\WINDOWS' };
@@ -75,35 +40,6 @@ describe('readUninstallString', () => {
     await expect(readUninstallString("x'; calc; '", capture)).rejects.toThrow('not a valid product id');
     await expect(readUninstallString('..\\x', capture)).rejects.toThrow('not a valid product id');
     expect(ran).toBe(false);
-  });
-});
-
-describe('elevatedArgs', () => {
-  it('builds a PowerShell call that asks Windows for administrator rights', () => {
-    const args = elevatedArgs('C:\\Users\\a b\\demo.exe', ['/S']);
-    expect(args.slice(0, 3)).toEqual(['-NoProfile', '-NonInteractive', '-Command']);
-    expect(args[3]).toBe(
-      "$ErrorActionPreference = 'Stop'; try { $p = Start-Process -FilePath 'C:\\Users\\a b\\demo.exe' -ArgumentList '/S' -Verb RunAs -Wait -PassThru } " +
-        'catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 }; if ($null -eq $p -or $null -eq $p.ExitCode) { exit 1 }; exit $p.ExitCode',
-    );
-  });
-  it('never exits 0 when the person answers No or the file cannot start', () => {
-    const script = elevatedArgs('C:\\demo.exe', [])[3] as string;
-    // A refused UAC is a non-terminating error unless 'Stop' turns it into one that the catch ends with 1.
-    expect(script.startsWith("$ErrorActionPreference = 'Stop'; try { $p = Start-Process")).toBe(true);
-    expect(script).toMatch(/catch \{[^}]*exit 1 \}/);
-    expect(script).toContain('if ($null -eq $p -or $null -eq $p.ExitCode) { exit 1 }');
-    expect(script.endsWith('exit $p.ExitCode')).toBe(true);
-  });
-  it('doubles every quote PowerShell takes as a single quote, so a path with one still works', () => {
-    expect(elevatedArgs("C:\\o'brien\\demo.exe", ['/S'])[3]).toContain("-FilePath 'C:\\o''brien\\demo.exe' -ArgumentList");
-    const evil = 'C:\\a\u2019; calc; \u2018\u201a\u201b.exe';
-    expect(elevatedArgs(evil, [])[3]).toContain("-FilePath 'C:\\a\u2019\u2019; calc; \u2018\u2018\u201a\u201a\u201b\u201b.exe' -Verb");
-  });
-  it('refuses a path that could leave the quotes, and switches that are not plain', () => {
-    expect(() => elevatedArgs('C:\\de\u0007mo.exe', ['/S'])).toThrow('administrator rights');
-    expect(() => elevatedArgs('relative.exe', [])).toThrow('administrator rights');
-    expect(() => elevatedArgs('C:\\demo.exe', ['/S; calc'])).toThrow('not plain');
   });
 });
 

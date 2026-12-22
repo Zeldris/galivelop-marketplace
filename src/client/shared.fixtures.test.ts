@@ -9,6 +9,7 @@ import { desktopEntry, execArgument, MARKER } from './install.ts';
 import { message, MESSAGES, pickLanguage, type MessageKey } from './messages.ts';
 import { appImagePath, clientPaths, desktopPath, iconPath, oldAppImagePath } from './paths.ts';
 import { findEntry, PACKAGE_NAME, parseRegistry, withEntry, withoutEntry, writeRegistry, type Registry, type RegistryEntry } from './registry.ts';
+import { elevatedArgs, parseUninstallCommand, powershellPath, systemRoot } from './windows.ts';
 
 // A paths case runs with the `node:path` of its platform (what TS does on that system), whatever the host is.
 const flavor = vi.hoisted(() => ({ current: undefined as 'posix' | 'win32' | undefined }));
@@ -78,6 +79,12 @@ const suites: Record<string, Record<string, Runner>> = {
     execArgument: (path) => execArgument(path),
     desktopEntry: ({ id, name, appImage, icon }) => desktopEntry(id, name, appImage, icon),
     typeChanged: ({ kind, installed }) => typeChanged(kind, installed),
+  },
+  'windows.json': {
+    parseUninstallCommand: (value) => parseUninstallCommand(value) ?? null,
+    systemRoot: (env) => systemRoot(env),
+    powershellPath: (env) => powershellPath(env),
+    elevatedArgs: ({ file, args }) => elevatedArgs(file, args),
   },
 };
 
