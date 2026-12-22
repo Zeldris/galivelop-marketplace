@@ -5,7 +5,8 @@ use std::fs;
 use std::path::Path;
 
 use super::{
-    Contexto, Corte, Fallo, Instalado, Pedido, Pregunta, con_registro, escribir, registrar,
+    Contexto, Corte, Fallo, Instalado, Pedido, Pregunta, con_registro, escribir, olvidar_entrada,
+    registrar,
 };
 use crate::archivo_registro::{con_lock_registro, leer_registro};
 use crate::catalogo::es_id_valido;
@@ -120,16 +121,7 @@ pub(super) fn quitar(ctx: &Contexto, rutas: &Rutas, entrada: &Entrada) -> Result
 fn olvidar(ctx: &Contexto, rutas: &Rutas, entrada: &Entrada) -> Result<(), Corte> {
     let id = entrada.id.as_str();
     ctx.preguntar(Pregunta::OlvidarNsis { id: id.into() })?;
-    con_registro(rutas, |registro| {
-        // Se pudo cancelar mientras se esperaba el lock.
-        ctx.seguir()?;
-        match buscar_entrada(registro, id) {
-            None => Ok(()),
-            // Entera: el mismo producto, reinstalado entretanto por otro proceso, tiene otra fecha.
-            Some(hay) if hay == entrada => Ok(escribir(rutas, &sin_entrada(registro, id))?),
-            Some(_) => Err(Fallo::nuevo(Clave::RegistryChanged, &[("id", id)]).into()),
-        }
-    })
+    olvidar_entrada(ctx, rutas, entrada)
 }
 
 // Los casos, uno por test:

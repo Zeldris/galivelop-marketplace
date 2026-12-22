@@ -187,7 +187,7 @@ release de cada versión del marketplace, junto a `gvmarket.exe`.
   y `dpkg-query` se arrancan por su ruta en `/usr/bin`, para que uno puesto en el `PATH` de la persona no corra como root.
 - **Deb quitado fuera de la app:** antes de simular, `quitar` pregunta a `dpkg-query`; si dice con certeza que el paquete
   no está (código 1 sin salida, o `not-installed`), solo borra la entrada, sin preguntar ni elevar, y vale también sin
-  `pkexec`. En la duda (`config-files`, otro código, no arranca, sin `apt-get`), sigue el camino de siempre.
+  `pkexec`; si otro proceso la cambió entretanto, `RegistryChanged`. En la duda (`config-files`, otro código, no arranca, sin `apt-get`), sigue el camino de siempre.
 - **NSIS quitado fuera de la app:** `quitar` solo da la clave por ausente si PowerShell lista las tres carpetas de
   desinstalación y no la ve (código 3 y el texto `no key`, en las tres). Entonces pregunta (`OlvidarNsis`) y, con un sí,
   borra solo la entrada, si sigue siendo la misma. Con una clave que no se pudo leer o cuya orden no se puede correr,

@@ -5,7 +5,7 @@
 use std::path::Path;
 
 use super::{Contexto, Corte, Fallo, Instalado, Pedido, Pregunta};
-use super::{con_registro, escribir, registrar};
+use super::{con_registro, escribir, olvidar_entrada, registrar};
 use crate::archivo_registro::{con_lock_registro, leer_registro};
 use crate::catalogo::{Plataforma, es_id_valido, tiene_control};
 use crate::descarga::{Temporal, sha256_archivo};
@@ -123,9 +123,7 @@ pub(super) fn quitar(ctx: &Contexto, rutas: &Rutas, entrada: &Entrada) -> Result
         return Err(paquete_malo(id, paquete));
     }
     if ya_no_esta(ctx, paquete) {
-        ctx.seguir()?;
-        // Entera: el mismo paquete, reinstalado entretanto por otro proceso, tiene otra fecha.
-        return borrar_entrada(rutas, id, |e| e == entrada);
+        return olvidar_entrada(ctx, rutas, entrada);
     }
     if !ctx.puede_deb() {
         return Err(Fallo::nuevo(Clave::CannotRemoveDeb, &[("id", id)]).into());
@@ -1114,7 +1112,8 @@ mod tests {
                     Ok((1, String::new()))
                 })
             });
-            assert_eq!(sacar(&banco), SACADA);
+            let cambio = Fallo::nuevo(Clave::RegistryChanged, &[("id", "demo")]);
+            assert_eq!(sacar(&banco), Err(cambio));
             assert_eq!(llamadas(&banco), [CONSULTA]);
             let queda = (tipo, "v9".to_owned(), paquete.map(String::from));
             assert_eq!(registrado(&banco), [queda]);

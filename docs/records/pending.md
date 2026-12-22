@@ -67,3 +67,5 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - MK15 (revisión de bloque del paso 4), sin probar en Windows: con la app abierta desde PowerShell 7, el hijo hereda `PSModulePath` y Windows PowerShell 5.1 podría cargar módulos incompatibles.
 - MK15 (revisión de bloque del paso 4), para el paso 5: `cancelar` no se mira mientras carga el catálogo (hasta 30 s); si la carga falla, sale un error y no `Cancelada`.
 - MK15 (revisión de bloque del paso 4), sin probar en Debian o Ubuntu: quitar en la app un deb ya purgado con `sudo apt purge`, y con un `apt-get` falso delante en el PATH mirar qué ruta enseña el diálogo de pkexec.
+- MK15 (Q-42), sin probar en Windows: quitar un NSIS ya desinstalado (app y `gvmarket`) y el guion de PowerShell que lista las
+  claves; mirar también un instalador elevado con otra cuenta, que escribe en el `HKCU` de esa cuenta y aquí parece ausente.

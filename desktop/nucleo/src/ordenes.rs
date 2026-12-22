@@ -432,6 +432,25 @@ pub(crate) fn escribir(rutas: &Rutas, registro: &Registro) -> Result<(), String>
     escribir_registro(Path::new(&rutas.registro), registro)
 }
 
+/// Borra solo la entrada de algo que ya no está en el sistema, si sigue siendo `entrada`.
+pub(crate) fn olvidar_entrada(
+    ctx: &Contexto,
+    rutas: &Rutas,
+    entrada: &Entrada,
+) -> Result<(), Corte> {
+    let id = entrada.id.as_str();
+    con_registro(rutas, |registro| {
+        // Se pudo cancelar mientras se esperaba el lock.
+        ctx.seguir()?;
+        match buscar_entrada(registro, id) {
+            None => Ok(()),
+            // Entera: lo mismo, reinstalado entretanto por otro proceso, tiene otra fecha.
+            Some(hay) if hay == entrada => Ok(escribir(rutas, &sin_entrada(registro, id))?),
+            Some(_) => Err(Fallo::nuevo(Clave::RegistryChanged, &[("id", id)]).into()),
+        }
+    })
+}
+
 /// Apunta lo que `deb` o `nsis` ya instalaron, salvo que entretanto otro proceso apuntara el id de otra forma o como
 /// otro paquete: pisarlo lo dejaría sin rastro. `previa` es la de `Pedido`. El error es el motivo que va en
 /// `DebNotRegistered` y `NsisNotRegistered`.
