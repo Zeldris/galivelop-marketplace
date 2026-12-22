@@ -3,6 +3,8 @@
 
 use serde_json::{Map, Value};
 
+use crate::catalogo::{es_id_valido, tiene_control};
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TipoRegistro {
     AppImage,
@@ -131,18 +133,6 @@ impl Registro {
     }
 }
 
-/// El patrón de id del esquema y sus reservados.
-// Se sustituye por la validación de `catalogo` después de la fusión.
-pub(crate) fn es_id_valido(id: &str) -> bool {
-    !["gl", "en", "assets", "brand"].contains(&id)
-        && id.split('-').all(|grupo| {
-            !grupo.is_empty()
-                && grupo
-                    .bytes()
-                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
-        })
-}
-
 /// Regla de nombre de paquete Debian (Policy 5.6.1); además impide que un nombre se lea como una opción.
 pub fn es_nombre_paquete(nombre: &str) -> bool {
     let inicial = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit();
@@ -153,11 +143,7 @@ pub fn es_nombre_paquete(nombre: &str) -> bool {
 
 /// Un texto con algo que no es espacio y sin los caracteres de control que rechaza el catálogo (`CONTROL`).
 fn es_texto(valor: &str) -> bool {
-    let control = |c| {
-        matches!(c, '\u{0}'..='\u{1f}' | '\u{7f}'..='\u{9f}' | '\u{61c}' | '\u{200b}' | '\u{200e}' | '\u{200f}'
-            | '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}' | '\u{feff}')
-    };
-    valor.chars().any(|c| !c.is_whitespace()) && !valor.chars().any(control)
+    valor.chars().any(|c| !c.is_whitespace()) && !tiene_control(valor)
 }
 
 fn analizar_entrada(valor: &Value, indice: usize) -> Result<Entrada, String> {
@@ -284,7 +270,8 @@ fn como_en_javascript(valor: &mut Value) {
     }
 }
 
-/// El texto exacto que escribe `writeRegistry`: valida antes, sangra con dos espacios y acaba en salto de línea.
+/// El texto que escribe `writeRegistry`: valida antes, sangra con dos espacios y acaba en salto de línea. Es idéntico en
+/// los campos que escriben la CLI y la app; en uno desconocido, un número como `1e16` puede salir con otra forma.
 pub fn serializar_registro(registro: &Registro) -> Result<String, String> {
     let mut valor = registro.a_valor();
     analizar_registro(&valor)?;

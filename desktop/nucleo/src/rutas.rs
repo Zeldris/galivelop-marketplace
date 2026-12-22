@@ -3,24 +3,18 @@
 
 use std::collections::HashMap;
 
-use crate::registro::es_id_valido;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Plataforma {
-    Linux,
-    Windows,
-}
+use crate::catalogo::{Plataforma, es_id_valido};
 
 impl Plataforma {
     fn es_separador(self, c: char) -> bool {
-        c == '/' || (self == Self::Windows && c == '\\')
+        c == '/' || (self == Self::WindowsX64 && c == '\\')
     }
 
     /// `isAbsolute` de Node.
     fn es_absoluta(self, ruta: &str) -> bool {
         let b = ruta.as_bytes();
         ruta.starts_with(|c| self.es_separador(c))
-            || (self == Self::Windows
+            || (self == Self::WindowsX64
                 && b.len() > 2
                 && b[0].is_ascii_alphabetic()
                 && b[1] == b':'
@@ -44,7 +38,7 @@ impl Plataforma {
 
     /// `join` de Node para una primera parte absoluta y un último segmento que es un nombre.
     fn unir(self, partes: &[&str]) -> String {
-        if self == Self::Linux {
+        if self == Self::LinuxX64 {
             return format!("/{}", self.limpiar(&partes.join("/"), "/"));
         }
         let sep = |c| self.es_separador(c);
@@ -108,8 +102,8 @@ pub fn rutas_cliente(
         return Err(format!("home folder '{casa}': not an absolute path"));
     }
     let (variable, resto): (_, &[&str]) = match plataforma {
-        Plataforma::Windows => ("LOCALAPPDATA", &["AppData", "Local"]),
-        Plataforma::Linux => ("XDG_DATA_HOME", &[".local", "share"]),
+        Plataforma::WindowsX64 => ("LOCALAPPDATA", &["AppData", "Local"]),
+        Plataforma::LinuxX64 => ("XDG_DATA_HOME", &[".local", "share"]),
     };
     let base = entorno
         .get(variable)
@@ -182,8 +176,8 @@ mod tests {
     fn rutas(v: &Value) -> Result<Rutas, String> {
         let entorno = serde_json::from_value(v["env"].clone()).expect("fixtures: env");
         let plataforma = match texto(&v["platform"]) {
-            "linux-x64" => Plataforma::Linux,
-            "windows-x64" => Plataforma::Windows,
+            "linux-x64" => Plataforma::LinuxX64,
+            "windows-x64" => Plataforma::WindowsX64,
             otra => panic!("fixtures: plataforma {otra}"),
         };
         rutas_cliente(&entorno, texto(&v["home"]), plataforma)

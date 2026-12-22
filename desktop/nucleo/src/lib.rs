@@ -1,5 +1,6 @@
 //! Núcleo de la app de escritorio de Galivelop Marketplace: lógica sin interfaz, que se prueba sola con `cargo test`.
 
+pub mod catalogo;
 pub mod escritorio;
 pub mod mensajes;
 pub mod registro;
