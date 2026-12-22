@@ -413,7 +413,7 @@ async function changed(context: Context, product: CatalogProduct, entry: Registr
 
 /** An installed kind that the catalog now offers as another installable kind. A deb without tools falls to its
  * instructions or to a script; neither replaces an installed deb. */
-function typeChanged(kind: string, installed: RegistryEntry['type']): boolean {
+export function typeChanged(kind: string, installed: RegistryEntry['type']): boolean {
   if (installed === 'deb' && kind === 'script') return true;
   return ['appimage', 'deb', 'nsis', 'script'].includes(kind) && kind !== installed;
 }

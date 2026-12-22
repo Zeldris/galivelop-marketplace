@@ -1,0 +1,1643 @@
+{
+  "parseRegistry": [
+    {
+      "name": "registro vacío",
+      "input": {
+        "schemaVersion": 1,
+        "products": []
+      },
+      "expected": {
+        "ok": {
+          "schemaVersion": 1,
+          "products": []
+        }
+      }
+    },
+    {
+      "name": "una AppImage",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "demo",
+            "type": "appimage",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "ok": {
+          "schemaVersion": 1,
+          "products": [
+            {
+              "id": "demo",
+              "type": "appimage",
+              "version": "1.2.3",
+              "tag": "v1.2.3",
+              "installedAt": "2026-12-11T10:00:00Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "script y nsis sin paquete",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "demo",
+            "type": "script",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          },
+          {
+            "id": "other",
+            "type": "nsis",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "ok": {
+          "schemaVersion": 1,
+          "products": [
+            {
+              "id": "demo",
+              "type": "script",
+              "version": "1.2.3",
+              "tag": "v1.2.3",
+              "installedAt": "2026-12-11T10:00:00Z"
+            },
+            {
+              "id": "other",
+              "type": "nsis",
+              "version": "1.2.3",
+              "tag": "v1.2.3",
+              "installedAt": "2026-12-11T10:00:00Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "deb con paquete",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "demo",
+            "type": "deb",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z",
+            "package": "demo-app+1.x"
+          }
+        ]
+      },
+      "expected": {
+        "ok": {
+          "schemaVersion": 1,
+          "products": [
+            {
+              "id": "demo",
+              "type": "deb",
+              "version": "1.2.3",
+              "tag": "v1.2.3",
+              "installedAt": "2026-12-11T10:00:00Z",
+              "package": "demo-app+1.x"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "campos desconocidos se conservan",
+      "input": {
+        "note": "x",
+        "schemaVersion": 1,
+        "products": [
+          {
+            "zeta": [
+              1,
+              2.5,
+              null,
+              true,
+              {}
+            ],
+            "package": "demo-app",
+            "tag": "v1.2.3",
+            "id": "demo",
+            "type": "deb",
+            "version": "1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z",
+            "more": {
+              "b": 1,
+              "a": []
+            }
+          }
+        ]
+      },
+      "expected": {
+        "ok": {
+          "note": "x",
+          "schemaVersion": 1,
+          "products": [
+            {
+              "zeta": [
+                1,
+                2.5,
+                null,
+                true,
+                {}
+              ],
+              "package": "demo-app",
+              "tag": "v1.2.3",
+              "id": "demo",
+              "type": "deb",
+              "version": "1.2.3",
+              "installedAt": "2026-12-11T10:00:00Z",
+              "more": {
+                "b": 1,
+                "a": []
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "id con grupos y cifras",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "a1-2b",
+            "type": "appimage",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "ok": {
+          "schemaVersion": 1,
+          "products": [
+            {
+              "id": "a1-2b",
+              "type": "appimage",
+              "version": "1.2.3",
+              "tag": "v1.2.3",
+              "installedAt": "2026-12-11T10:00:00Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "textos con comillas, barras, % y $",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "demo",
+            "type": "appimage",
+            "version": " \"\\ % $ ` ",
+            "tag": "ñ 🎉",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "ok": {
+          "schemaVersion": 1,
+          "products": [
+            {
+              "id": "demo",
+              "type": "appimage",
+              "version": " \"\\ % $ ` ",
+              "tag": "ñ 🎉",
+              "installedAt": "2026-12-11T10:00:00Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "null",
+      "input": null,
+      "expected": {
+        "error": "not a registry of schema version 1"
+      }
+    },
+    {
+      "name": "una lista",
+      "input": [],
+      "expected": {
+        "error": "not a registry of schema version 1"
+      }
+    },
+    {
+      "name": "un texto",
+      "input": "x",
+      "expected": {
+        "error": "not a registry of schema version 1"
+      }
+    },
+    {
+      "name": "sin schemaVersion",
+      "input": {
+        "products": []
+      },
+      "expected": {
+        "error": "not a registry of schema version 1"
+      }
+    },
+    {
+      "name": "schemaVersion desconocida",
+      "input": {
+        "schemaVersion": 2,
+        "products": []
+      },
+      "expected": {
+        "error": "not a registry of schema version 1"
+      }
+    },
+    {
+      "name": "schemaVersion como texto",
+      "input": {
+        "schemaVersion": "1",
+        "products": []
+      },
+      "expected": {
+        "error": "not a registry of schema version 1"
+      }
+    },
+    {
+      "name": "sin products",
+      "input": {
+        "schemaVersion": 1
+      },
+      "expected": {
+        "error": "not a registry of schema version 1"
+      }
+    },
+    {
+      "name": "products null",
+      "input": {
+        "schemaVersion": 1,
+        "products": null
+      },
+      "expected": {
+        "error": "not a registry of schema version 1"
+      }
+    },
+    {
+      "name": "products como objeto",
+      "input": {
+        "schemaVersion": 1,
+        "products": {
+          "demo": {
+            "id": "demo",
+            "type": "appimage",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        }
+      },
+      "expected": {
+        "error": "not a registry of schema version 1"
+      }
+    },
+    {
+      "name": "entrada que no es un objeto",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          "demo"
+        ]
+      },
+      "expected": {
+        "error": "products[0]: not an object"
+      }
+    },
+    {
+      "name": "entrada null",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "demo",
+            "type": "appimage",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          },
+          null
+        ]
+      },
+      "expected": {
+        "error": "products[1]: not an object"
+      }
+    },
+    {
+      "name": "entrada lista",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          []
+        ]
+      },
+      "expected": {
+        "error": "products[0]: not an object"
+      }
+    },
+    {
+      "name": "sin id",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "type": "appimage",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].id: not a valid product id"
+      }
+    },
+    {
+      "name": "id null",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": null,
+            "type": "appimage",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].id: not a valid product id"
+      }
+    },
+    {
+      "name": "id número",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": 7,
+            "type": "appimage",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].id: not a valid product id"
+      }
+    },
+    {
+      "name": "id vacío",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "",
+            "type": "appimage",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].id: not a valid product id"
+      }
+    },
+    {
+      "name": "id \"gl\"",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "gl",
+            "type": "appimage",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].id: not a valid product id"
+      }
+    },
+    {
+      "name": "id \"en\"",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "en",
+            "type": "appimage",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].id: not a valid product id"
+      }
+    },
+    {
+      "name": "id \"assets\"",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "assets",
+            "type": "appimage",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].id: not a valid product id"
+      }
+    },
+    {
+      "name": "id \"brand\"",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "brand",
+            "type": "appimage",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].id: not a valid product id"
+      }
+    },
+    {
+      "name": "id \"../x\"",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "../x",
+            "type": "appimage",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].id: not a valid product id"
+      }
+    },
+    {
+      "name": "id \"a/b\"",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "a/b",
+            "type": "appimage",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].id: not a valid product id"
+      }
+    },
+    {
+      "name": "id \"Demo\"",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "Demo",
+            "type": "appimage",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].id: not a valid product id"
+      }
+    },
+    {
+      "name": "id \"-a\"",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "-a",
+            "type": "appimage",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].id: not a valid product id"
+      }
+    },
+    {
+      "name": "id \"a-\"",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "a-",
+            "type": "appimage",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].id: not a valid product id"
+      }
+    },
+    {
+      "name": "id \"a--b\"",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "a--b",
+            "type": "appimage",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].id: not a valid product id"
+      }
+    },
+    {
+      "name": "id \"a b\"",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "a b",
+            "type": "appimage",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].id: not a valid product id"
+      }
+    },
+    {
+      "name": "id \"a\\n\"",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "a\n",
+            "type": "appimage",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].id: not a valid product id"
+      }
+    },
+    {
+      "name": "id \"ñ\"",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "ñ",
+            "type": "appimage",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].id: not a valid product id"
+      }
+    },
+    {
+      "name": "sin type",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "demo",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].type: not appimage, deb, nsis or script"
+      }
+    },
+    {
+      "name": "type desconocido",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "demo",
+            "type": "exe",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].type: not appimage, deb, nsis or script"
+      }
+    },
+    {
+      "name": "type null",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "demo",
+            "type": null,
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].type: not appimage, deb, nsis or script"
+      }
+    },
+    {
+      "name": "type en mayúsculas",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "demo",
+            "type": "Deb",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].type: not appimage, deb, nsis or script"
+      }
+    },
+    {
+      "name": "deb sin paquete",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "demo",
+            "type": "deb",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].package: not a Debian package name"
+      }
+    },
+    {
+      "name": "deb con paquete null",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "demo",
+            "type": "deb",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z",
+            "package": null
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].package: not a Debian package name"
+      }
+    },
+    {
+      "name": "deb con paquete de una letra",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "demo",
+            "type": "deb",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z",
+            "package": "a"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].package: not a Debian package name"
+      }
+    },
+    {
+      "name": "deb con paquete como opción",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "demo",
+            "type": "deb",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z",
+            "package": "-y"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].package: not a Debian package name"
+      }
+    },
+    {
+      "name": "appimage con paquete",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "demo",
+            "type": "appimage",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z",
+            "package": "demo"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].package: only a deb has one"
+      }
+    },
+    {
+      "name": "appimage con paquete null",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "demo",
+            "type": "appimage",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z",
+            "package": null
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].package: only a deb has one"
+      }
+    },
+    {
+      "name": "sin version",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "demo",
+            "type": "appimage",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].version: not a text"
+      }
+    },
+    {
+      "name": "version vacía",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "demo",
+            "type": "appimage",
+            "version": "",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].version: not a text"
+      }
+    },
+    {
+      "name": "version de espacios",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "demo",
+            "type": "appimage",
+            "version": "    ",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].version: not a text"
+      }
+    },
+    {
+      "name": "version número",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "demo",
+            "type": "appimage",
+            "version": 1,
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].version: not a text"
+      }
+    },
+    {
+      "name": "tag null",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "demo",
+            "type": "appimage",
+            "version": "1.2.3",
+            "tag": null,
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].tag: not a text"
+      }
+    },
+    {
+      "name": "tag con salto",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "demo",
+            "type": "appimage",
+            "version": "1.2.3",
+            "tag": "v1\n",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].tag: not a text"
+      }
+    },
+    {
+      "name": "tag con marca de dirección",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "demo",
+            "type": "appimage",
+            "version": "1.2.3",
+            "tag": "v‮1",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].tag: not a text"
+      }
+    },
+    {
+      "name": "tag con C1",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "demo",
+            "type": "appimage",
+            "version": "1.2.3",
+            "tag": "v",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].tag: not a text"
+      }
+    },
+    {
+      "name": "sin installedAt",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "demo",
+            "type": "appimage",
+            "version": "1.2.3",
+            "tag": "v1.2.3"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].installedAt: not a text"
+      }
+    },
+    {
+      "name": "installedAt con tabulador",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "demo",
+            "type": "appimage",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "a\tb"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].installedAt: not a text"
+      }
+    },
+    {
+      "name": "dos fallos: gana el primer campo",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "gl",
+            "type": "x",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[0].id: not a valid product id"
+      }
+    },
+    {
+      "name": "id repetido",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "demo",
+            "type": "appimage",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          },
+          {
+            "id": "demo",
+            "type": "script",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[1].id: 'demo' is repeated"
+      }
+    },
+    {
+      "name": "repetido pero además mal: gana el campo",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "demo",
+            "type": "appimage",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          },
+          {
+            "id": "demo",
+            "type": "appimage",
+            "version": "1.2.3",
+            "tag": "",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[1].tag: not a text"
+      }
+    }
+  ],
+  "findEntry": [
+    {
+      "name": "la encuentra",
+      "input": {
+        "registry": {
+          "schemaVersion": 1,
+          "products": [
+            {
+              "id": "demo",
+              "type": "appimage",
+              "version": "1.2.3",
+              "tag": "v1.2.3",
+              "installedAt": "2026-12-11T10:00:00Z"
+            },
+            {
+              "id": "other",
+              "type": "script",
+              "version": "1.2.3",
+              "tag": "v1.2.3",
+              "installedAt": "2026-12-11T10:00:00Z"
+            }
+          ]
+        },
+        "id": "other"
+      },
+      "expected": {
+        "ok": {
+          "id": "other",
+          "type": "script",
+          "version": "1.2.3",
+          "tag": "v1.2.3",
+          "installedAt": "2026-12-11T10:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "no está",
+      "input": {
+        "registry": {
+          "schemaVersion": 1,
+          "products": [
+            {
+              "id": "demo",
+              "type": "appimage",
+              "version": "1.2.3",
+              "tag": "v1.2.3",
+              "installedAt": "2026-12-11T10:00:00Z"
+            },
+            {
+              "id": "other",
+              "type": "script",
+              "version": "1.2.3",
+              "tag": "v1.2.3",
+              "installedAt": "2026-12-11T10:00:00Z"
+            }
+          ]
+        },
+        "id": "nada"
+      },
+      "expected": {
+        "ok": null
+      }
+    },
+    {
+      "name": "registro vacío",
+      "input": {
+        "registry": {
+          "schemaVersion": 1,
+          "products": []
+        },
+        "id": "demo"
+      },
+      "expected": {
+        "ok": null
+      }
+    }
+  ],
+  "withEntry": [
+    {
+      "name": "añade al vacío",
+      "input": {
+        "registry": {
+          "schemaVersion": 1,
+          "products": []
+        },
+        "entry": {
+          "id": "demo",
+          "type": "appimage",
+          "version": "1.2.3",
+          "tag": "v1.2.3",
+          "installedAt": "2026-12-11T10:00:00Z"
+        }
+      },
+      "expected": {
+        "ok": "{\n  \"schemaVersion\": 1,\n  \"products\": [\n    {\n      \"id\": \"demo\",\n      \"type\": \"appimage\",\n      \"version\": \"1.2.3\",\n      \"tag\": \"v1.2.3\",\n      \"installedAt\": \"2026-12-11T10:00:00Z\"\n    }\n  ]\n}\n"
+      }
+    },
+    {
+      "name": "reemplaza y pasa al final",
+      "input": {
+        "registry": {
+          "schemaVersion": 1,
+          "products": [
+            {
+              "id": "demo",
+              "type": "appimage",
+              "version": "1.2.3",
+              "tag": "v1.2.3",
+              "installedAt": "2026-12-11T10:00:00Z"
+            },
+            {
+              "id": "other",
+              "type": "script",
+              "version": "1.2.3",
+              "tag": "v1.2.3",
+              "installedAt": "2026-12-11T10:00:00Z"
+            }
+          ]
+        },
+        "entry": {
+          "id": "demo",
+          "type": "appimage",
+          "version": "2",
+          "tag": "v2",
+          "installedAt": "2026-12-11T10:00:00Z"
+        }
+      },
+      "expected": {
+        "ok": "{\n  \"schemaVersion\": 1,\n  \"products\": [\n    {\n      \"id\": \"other\",\n      \"type\": \"script\",\n      \"version\": \"1.2.3\",\n      \"tag\": \"v1.2.3\",\n      \"installedAt\": \"2026-12-11T10:00:00Z\"\n    },\n    {\n      \"id\": \"demo\",\n      \"type\": \"appimage\",\n      \"version\": \"2\",\n      \"tag\": \"v2\",\n      \"installedAt\": \"2026-12-11T10:00:00Z\"\n    }\n  ]\n}\n"
+      }
+    },
+    {
+      "name": "deb con paquete al final",
+      "input": {
+        "registry": {
+          "schemaVersion": 1,
+          "products": [
+            {
+              "id": "demo",
+              "type": "appimage",
+              "version": "1.2.3",
+              "tag": "v1.2.3",
+              "installedAt": "2026-12-11T10:00:00Z"
+            },
+            {
+              "id": "other",
+              "type": "script",
+              "version": "1.2.3",
+              "tag": "v1.2.3",
+              "installedAt": "2026-12-11T10:00:00Z"
+            }
+          ]
+        },
+        "entry": {
+          "id": "demo",
+          "type": "deb",
+          "version": "1.2.3",
+          "tag": "v1.2.3",
+          "installedAt": "2026-12-11T10:00:00Z",
+          "package": "demo-app+1.x"
+        }
+      },
+      "expected": {
+        "ok": "{\n  \"schemaVersion\": 1,\n  \"products\": [\n    {\n      \"id\": \"other\",\n      \"type\": \"script\",\n      \"version\": \"1.2.3\",\n      \"tag\": \"v1.2.3\",\n      \"installedAt\": \"2026-12-11T10:00:00Z\"\n    },\n    {\n      \"id\": \"demo\",\n      \"type\": \"deb\",\n      \"version\": \"1.2.3\",\n      \"tag\": \"v1.2.3\",\n      \"installedAt\": \"2026-12-11T10:00:00Z\",\n      \"package\": \"demo-app+1.x\"\n    }\n  ]\n}\n"
+      }
+    },
+    {
+      "name": "quita los campos sueltos de arriba y conserva los de las entradas",
+      "input": {
+        "registry": {
+          "note": "x",
+          "schemaVersion": 1,
+          "products": [
+            {
+              "zeta": [
+                1,
+                2.5,
+                null,
+                true,
+                {}
+              ],
+              "package": "demo-app",
+              "tag": "v1.2.3",
+              "id": "demo",
+              "type": "deb",
+              "version": "1.2.3",
+              "installedAt": "2026-12-11T10:00:00Z",
+              "more": {
+                "b": 1,
+                "a": []
+              }
+            }
+          ]
+        },
+        "entry": {
+          "id": "other",
+          "type": "appimage",
+          "version": "1.2.3",
+          "tag": "v1.2.3",
+          "installedAt": "2026-12-11T10:00:00Z"
+        }
+      },
+      "expected": {
+        "ok": "{\n  \"schemaVersion\": 1,\n  \"products\": [\n    {\n      \"zeta\": [\n        1,\n        2.5,\n        null,\n        true,\n        {}\n      ],\n      \"package\": \"demo-app\",\n      \"tag\": \"v1.2.3\",\n      \"id\": \"demo\",\n      \"type\": \"deb\",\n      \"version\": \"1.2.3\",\n      \"installedAt\": \"2026-12-11T10:00:00Z\",\n      \"more\": {\n        \"b\": 1,\n        \"a\": []\n      }\n    },\n    {\n      \"id\": \"other\",\n      \"type\": \"appimage\",\n      \"version\": \"1.2.3\",\n      \"tag\": \"v1.2.3\",\n      \"installedAt\": \"2026-12-11T10:00:00Z\"\n    }\n  ]\n}\n"
+      }
+    }
+  ],
+  "withoutEntry": [
+    {
+      "name": "quita una",
+      "input": {
+        "registry": {
+          "schemaVersion": 1,
+          "products": [
+            {
+              "id": "demo",
+              "type": "appimage",
+              "version": "1.2.3",
+              "tag": "v1.2.3",
+              "installedAt": "2026-12-11T10:00:00Z"
+            },
+            {
+              "id": "other",
+              "type": "script",
+              "version": "1.2.3",
+              "tag": "v1.2.3",
+              "installedAt": "2026-12-11T10:00:00Z"
+            }
+          ]
+        },
+        "id": "demo"
+      },
+      "expected": {
+        "ok": "{\n  \"schemaVersion\": 1,\n  \"products\": [\n    {\n      \"id\": \"other\",\n      \"type\": \"script\",\n      \"version\": \"1.2.3\",\n      \"tag\": \"v1.2.3\",\n      \"installedAt\": \"2026-12-11T10:00:00Z\"\n    }\n  ]\n}\n"
+      }
+    },
+    {
+      "name": "quita la única",
+      "input": {
+        "registry": {
+          "schemaVersion": 1,
+          "products": [
+            {
+              "id": "demo",
+              "type": "appimage",
+              "version": "1.2.3",
+              "tag": "v1.2.3",
+              "installedAt": "2026-12-11T10:00:00Z"
+            }
+          ]
+        },
+        "id": "demo"
+      },
+      "expected": {
+        "ok": "{\n  \"schemaVersion\": 1,\n  \"products\": []\n}\n"
+      }
+    },
+    {
+      "name": "un id que no está no cambia nada",
+      "input": {
+        "registry": {
+          "schemaVersion": 1,
+          "products": [
+            {
+              "id": "demo",
+              "type": "appimage",
+              "version": "1.2.3",
+              "tag": "v1.2.3",
+              "installedAt": "2026-12-11T10:00:00Z"
+            },
+            {
+              "id": "other",
+              "type": "script",
+              "version": "1.2.3",
+              "tag": "v1.2.3",
+              "installedAt": "2026-12-11T10:00:00Z"
+            }
+          ]
+        },
+        "id": "nada"
+      },
+      "expected": {
+        "ok": "{\n  \"schemaVersion\": 1,\n  \"products\": [\n    {\n      \"id\": \"demo\",\n      \"type\": \"appimage\",\n      \"version\": \"1.2.3\",\n      \"tag\": \"v1.2.3\",\n      \"installedAt\": \"2026-12-11T10:00:00Z\"\n    },\n    {\n      \"id\": \"other\",\n      \"type\": \"script\",\n      \"version\": \"1.2.3\",\n      \"tag\": \"v1.2.3\",\n      \"installedAt\": \"2026-12-11T10:00:00Z\"\n    }\n  ]\n}\n"
+      }
+    },
+    {
+      "name": "quita los campos sueltos de arriba",
+      "input": {
+        "registry": {
+          "note": "x",
+          "schemaVersion": 1,
+          "products": [
+            {
+              "zeta": [
+                1,
+                2.5,
+                null,
+                true,
+                {}
+              ],
+              "package": "demo-app",
+              "tag": "v1.2.3",
+              "id": "demo",
+              "type": "deb",
+              "version": "1.2.3",
+              "installedAt": "2026-12-11T10:00:00Z",
+              "more": {
+                "b": 1,
+                "a": []
+              }
+            }
+          ]
+        },
+        "id": "nada"
+      },
+      "expected": {
+        "ok": "{\n  \"schemaVersion\": 1,\n  \"products\": [\n    {\n      \"zeta\": [\n        1,\n        2.5,\n        null,\n        true,\n        {}\n      ],\n      \"package\": \"demo-app\",\n      \"tag\": \"v1.2.3\",\n      \"id\": \"demo\",\n      \"type\": \"deb\",\n      \"version\": \"1.2.3\",\n      \"installedAt\": \"2026-12-11T10:00:00Z\",\n      \"more\": {\n        \"b\": 1,\n        \"a\": []\n      }\n    }\n  ]\n}\n"
+      }
+    }
+  ],
+  "serializeRegistry": [
+    {
+      "name": "vacío",
+      "input": {
+        "schemaVersion": 1,
+        "products": []
+      },
+      "expected": {
+        "ok": "{\n  \"schemaVersion\": 1,\n  \"products\": []\n}\n"
+      }
+    },
+    {
+      "name": "dos entradas",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "demo",
+            "type": "appimage",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          },
+          {
+            "id": "other",
+            "type": "script",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "ok": "{\n  \"schemaVersion\": 1,\n  \"products\": [\n    {\n      \"id\": \"demo\",\n      \"type\": \"appimage\",\n      \"version\": \"1.2.3\",\n      \"tag\": \"v1.2.3\",\n      \"installedAt\": \"2026-12-11T10:00:00Z\"\n    },\n    {\n      \"id\": \"other\",\n      \"type\": \"script\",\n      \"version\": \"1.2.3\",\n      \"tag\": \"v1.2.3\",\n      \"installedAt\": \"2026-12-11T10:00:00Z\"\n    }\n  ]\n}\n"
+      }
+    },
+    {
+      "name": "campos desconocidos y orden de lectura",
+      "input": {
+        "note": "x",
+        "schemaVersion": 1,
+        "products": [
+          {
+            "zeta": [
+              1,
+              2.5,
+              null,
+              true,
+              {}
+            ],
+            "package": "demo-app",
+            "tag": "v1.2.3",
+            "id": "demo",
+            "type": "deb",
+            "version": "1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z",
+            "more": {
+              "b": 1,
+              "a": []
+            }
+          }
+        ]
+      },
+      "expected": {
+        "ok": "{\n  \"note\": \"x\",\n  \"schemaVersion\": 1,\n  \"products\": [\n    {\n      \"zeta\": [\n        1,\n        2.5,\n        null,\n        true,\n        {}\n      ],\n      \"package\": \"demo-app\",\n      \"tag\": \"v1.2.3\",\n      \"id\": \"demo\",\n      \"type\": \"deb\",\n      \"version\": \"1.2.3\",\n      \"installedAt\": \"2026-12-11T10:00:00Z\",\n      \"more\": {\n        \"b\": 1,\n        \"a\": []\n      }\n    }\n  ]\n}\n"
+      }
+    },
+    {
+      "name": "products antes de schemaVersion",
+      "input": {
+        "products": [],
+        "schemaVersion": 1
+      },
+      "expected": {
+        "ok": "{\n  \"products\": [],\n  \"schemaVersion\": 1\n}\n"
+      }
+    },
+    {
+      "name": "escapes de JSON",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "demo",
+            "type": "appimage",
+            "version": "\"\\/ é 🎉",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z",
+            "note": "\b\f\n\r\t\u0001 "
+          }
+        ]
+      },
+      "expected": {
+        "ok": "{\n  \"schemaVersion\": 1,\n  \"products\": [\n    {\n      \"id\": \"demo\",\n      \"type\": \"appimage\",\n      \"version\": \"\\\"\\\\/ é 🎉\",\n      \"tag\": \"v1.2.3\",\n      \"installedAt\": \"2026-12-11T10:00:00Z\",\n      \"note\": \"\\b\\f\\n\\r\\t\\u0001 \"\n    }\n  ]\n}\n"
+      }
+    },
+    {
+      "name": "no válido no se escribe",
+      "input": {
+        "schemaVersion": 1,
+        "products": [
+          {
+            "id": "demo",
+            "type": "appimage",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          },
+          {
+            "id": "demo",
+            "type": "appimage",
+            "version": "1.2.3",
+            "tag": "v1.2.3",
+            "installedAt": "2026-12-11T10:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "error": "products[1].id: 'demo' is repeated"
+      }
+    },
+    {
+      "name": "otra versión no se escribe",
+      "input": {
+        "schemaVersion": 2,
+        "products": []
+      },
+      "expected": {
+        "error": "not a registry of schema version 1"
+      }
+    }
+  ],
+  "packageName": [
+    {
+      "name": "\"ab\"",
+      "input": "ab",
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "\"demo-app+1.x\"",
+      "input": "demo-app+1.x",
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "\"0a\"",
+      "input": "0a",
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "\"a\"",
+      "input": "a",
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "\"\"",
+      "input": "",
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "\"-a\"",
+      "input": "-a",
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "\"+a\"",
+      "input": "+a",
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "\".a\"",
+      "input": ".a",
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "\"Ab\"",
+      "input": "Ab",
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "\"a_b\"",
+      "input": "a_b",
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "\"a b\"",
+      "input": "a b",
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "\"ab\\n\"",
+      "input": "ab\n",
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "\"añ\"",
+      "input": "añ",
+      "expected": {
+        "ok": false
+      }
+    }
+  ]
+}

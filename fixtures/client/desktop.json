@@ -1,0 +1,436 @@
+{
+  "marker": [
+    {
+      "name": "la marca",
+      "input": null,
+      "expected": {
+        "ok": "X-Gvmarket-Id"
+      }
+    }
+  ],
+  "execArgument": [
+    {
+      "name": "simple",
+      "input": "/x/ana/a.AppImage",
+      "expected": {
+        "ok": "\"/x/ana/a.AppImage\""
+      }
+    },
+    {
+      "name": "espacios",
+      "input": "/a b/c",
+      "expected": {
+        "ok": "\"/a b/c\""
+      }
+    },
+    {
+      "name": "comillas, $, acento grave y %",
+      "input": "/a\"b$c`d%e",
+      "expected": {
+        "ok": "\"/a\\\\\"b\\\\$c\\\\`d%%e\""
+      }
+    },
+    {
+      "name": "barra invertida",
+      "input": "/a\\b",
+      "expected": {
+        "ok": "\"/a\\\\\\\\b\""
+      }
+    },
+    {
+      "name": "comilla simple",
+      "input": "/a'b",
+      "expected": {
+        "ok": "\"/a'b\""
+      }
+    },
+    {
+      "name": "%% y %f",
+      "input": "/%%/%f",
+      "expected": {
+        "ok": "\"/%%%%/%%f\""
+      }
+    },
+    {
+      "name": "salto de línea",
+      "input": "/a\nb\tc",
+      "expected": {
+        "ok": "\"/a\nb\tc\""
+      }
+    },
+    {
+      "name": "no ASCII",
+      "input": "/ñ 🎉;&|<>*?#()~",
+      "expected": {
+        "ok": "\"/ñ 🎉;&|<>*?#()~\""
+      }
+    },
+    {
+      "name": "vacía",
+      "input": "",
+      "expected": {
+        "ok": "\"\""
+      }
+    },
+    {
+      "name": "ruta de Windows",
+      "input": "C:\\Users\\ana",
+      "expected": {
+        "ok": "\"C:\\\\\\\\Users\\\\\\\\ana\""
+      }
+    }
+  ],
+  "desktopEntry": [
+    {
+      "name": "sin icono",
+      "input": {
+        "id": "demo",
+        "name": "Demo",
+        "appImage": "/x/demo.AppImage"
+      },
+      "expected": {
+        "ok": "[Desktop Entry]\nType=Application\nName=Demo\nExec=\"/x/demo.AppImage\"\nCategories=Utility;\nX-Gvmarket-Id=demo\n"
+      }
+    },
+    {
+      "name": "con icono",
+      "input": {
+        "id": "demo",
+        "name": "Demo",
+        "appImage": "/x/demo.AppImage",
+        "icon": "/x/icons/demo.svg"
+      },
+      "expected": {
+        "ok": "[Desktop Entry]\nType=Application\nName=Demo\nExec=\"/x/demo.AppImage\"\nIcon=/x/icons/demo.svg\nCategories=Utility;\nX-Gvmarket-Id=demo\n"
+      }
+    },
+    {
+      "name": "icono vacío",
+      "input": {
+        "id": "demo",
+        "name": "Demo",
+        "appImage": "/x/demo.AppImage",
+        "icon": ""
+      },
+      "expected": {
+        "ok": "[Desktop Entry]\nType=Application\nName=Demo\nExec=\"/x/demo.AppImage\"\nCategories=Utility;\nX-Gvmarket-Id=demo\n"
+      }
+    },
+    {
+      "name": "nombre con salto, retorno, tabulador y barra",
+      "input": {
+        "id": "demo",
+        "name": "a\nExec=mal\r\t\\n",
+        "appImage": "/x/demo.AppImage"
+      },
+      "expected": {
+        "ok": "[Desktop Entry]\nType=Application\nName=a\\nExec=mal\\r\\t\\\\n\nExec=\"/x/demo.AppImage\"\nCategories=Utility;\nX-Gvmarket-Id=demo\n"
+      }
+    },
+    {
+      "name": "nombre con comillas, % y $ no se toca",
+      "input": {
+        "id": "demo",
+        "name": " \"Demo\" 100% $HOME `x` ",
+        "appImage": "/x/demo.AppImage"
+      },
+      "expected": {
+        "ok": "[Desktop Entry]\nType=Application\nName= \"Demo\" 100% $HOME `x` \nExec=\"/x/demo.AppImage\"\nCategories=Utility;\nX-Gvmarket-Id=demo\n"
+      }
+    },
+    {
+      "name": "ruta con espacios y caracteres especiales",
+      "input": {
+        "id": "demo",
+        "name": "Demo",
+        "appImage": "/a b/\"$`%\\/d.AppImage",
+        "icon": "/a b/%\\\n.png"
+      },
+      "expected": {
+        "ok": "[Desktop Entry]\nType=Application\nName=Demo\nExec=\"/a b/\\\\\"\\\\$\\\\`%%\\\\\\\\/d.AppImage\"\nIcon=/a b/%\\\\\\n.png\nCategories=Utility;\nX-Gvmarket-Id=demo\n"
+      }
+    }
+  ],
+  "typeChanged": [
+    {
+      "name": "appimage sobre appimage",
+      "input": {
+        "kind": "appimage",
+        "installed": "appimage"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "appimage sobre deb",
+      "input": {
+        "kind": "appimage",
+        "installed": "deb"
+      },
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "appimage sobre nsis",
+      "input": {
+        "kind": "appimage",
+        "installed": "nsis"
+      },
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "appimage sobre script",
+      "input": {
+        "kind": "appimage",
+        "installed": "script"
+      },
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "deb sobre appimage",
+      "input": {
+        "kind": "deb",
+        "installed": "appimage"
+      },
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "deb sobre deb",
+      "input": {
+        "kind": "deb",
+        "installed": "deb"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "deb sobre nsis",
+      "input": {
+        "kind": "deb",
+        "installed": "nsis"
+      },
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "deb sobre script",
+      "input": {
+        "kind": "deb",
+        "installed": "script"
+      },
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "nsis sobre appimage",
+      "input": {
+        "kind": "nsis",
+        "installed": "appimage"
+      },
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "nsis sobre deb",
+      "input": {
+        "kind": "nsis",
+        "installed": "deb"
+      },
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "nsis sobre nsis",
+      "input": {
+        "kind": "nsis",
+        "installed": "nsis"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "nsis sobre script",
+      "input": {
+        "kind": "nsis",
+        "installed": "script"
+      },
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "script sobre appimage",
+      "input": {
+        "kind": "script",
+        "installed": "appimage"
+      },
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "script sobre deb",
+      "input": {
+        "kind": "script",
+        "installed": "deb"
+      },
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "script sobre nsis",
+      "input": {
+        "kind": "script",
+        "installed": "nsis"
+      },
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "script sobre script",
+      "input": {
+        "kind": "script",
+        "installed": "script"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "instructions sobre appimage",
+      "input": {
+        "kind": "instructions",
+        "installed": "appimage"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "instructions sobre deb",
+      "input": {
+        "kind": "instructions",
+        "installed": "deb"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "instructions sobre nsis",
+      "input": {
+        "kind": "instructions",
+        "installed": "nsis"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "instructions sobre script",
+      "input": {
+        "kind": "instructions",
+        "installed": "script"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "none sobre appimage",
+      "input": {
+        "kind": "none",
+        "installed": "appimage"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "none sobre deb",
+      "input": {
+        "kind": "none",
+        "installed": "deb"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "none sobre nsis",
+      "input": {
+        "kind": "none",
+        "installed": "nsis"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "none sobre script",
+      "input": {
+        "kind": "none",
+        "installed": "script"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "vacío sobre appimage",
+      "input": {
+        "kind": "",
+        "installed": "appimage"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "vacío sobre deb",
+      "input": {
+        "kind": "",
+        "installed": "deb"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "vacío sobre nsis",
+      "input": {
+        "kind": "",
+        "installed": "nsis"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "name": "vacío sobre script",
+      "input": {
+        "kind": "",
+        "installed": "script"
+      },
+      "expected": {
+        "ok": false
+      }
+    }
+  ]
+}

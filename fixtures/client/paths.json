@@ -1,0 +1,1158 @@
+{
+  "clientPaths": [
+    {
+      "name": "sin XDG_DATA_HOME",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64"
+      },
+      "expected": {
+        "ok": {
+          "dataDir": "/x/ana/.local/share/gvmarket",
+          "registry": "/x/ana/.local/share/gvmarket/installed.json",
+          "iconsDir": "/x/ana/.local/share/gvmarket/icons",
+          "applicationsDir": "/x/ana/Desktop/galivelop-apps",
+          "oldApplicationsDir": "/x/ana/Applications",
+          "desktopDir": "/x/ana/.local/share/applications"
+        }
+      }
+    },
+    {
+      "name": "XDG_DATA_HOME absoluta",
+      "input": {
+        "env": {
+          "XDG_DATA_HOME": "/data"
+        },
+        "home": "/x/ana",
+        "platform": "linux-x64"
+      },
+      "expected": {
+        "ok": {
+          "dataDir": "/data/gvmarket",
+          "registry": "/data/gvmarket/installed.json",
+          "iconsDir": "/data/gvmarket/icons",
+          "applicationsDir": "/x/ana/Desktop/galivelop-apps",
+          "oldApplicationsDir": "/x/ana/Applications",
+          "desktopDir": "/data/applications"
+        }
+      }
+    },
+    {
+      "name": "XDG_DATA_HOME vacía",
+      "input": {
+        "env": {
+          "XDG_DATA_HOME": ""
+        },
+        "home": "/x/ana",
+        "platform": "linux-x64"
+      },
+      "expected": {
+        "ok": {
+          "dataDir": "/x/ana/.local/share/gvmarket",
+          "registry": "/x/ana/.local/share/gvmarket/installed.json",
+          "iconsDir": "/x/ana/.local/share/gvmarket/icons",
+          "applicationsDir": "/x/ana/Desktop/galivelop-apps",
+          "oldApplicationsDir": "/x/ana/Applications",
+          "desktopDir": "/x/ana/.local/share/applications"
+        }
+      }
+    },
+    {
+      "name": "XDG_DATA_HOME relativa",
+      "input": {
+        "env": {
+          "XDG_DATA_HOME": "relative/data"
+        },
+        "home": "/x/ana",
+        "platform": "linux-x64"
+      },
+      "expected": {
+        "ok": {
+          "dataDir": "/x/ana/.local/share/gvmarket",
+          "registry": "/x/ana/.local/share/gvmarket/installed.json",
+          "iconsDir": "/x/ana/.local/share/gvmarket/icons",
+          "applicationsDir": "/x/ana/Desktop/galivelop-apps",
+          "oldApplicationsDir": "/x/ana/Applications",
+          "desktopDir": "/x/ana/.local/share/applications"
+        }
+      }
+    },
+    {
+      "name": "XDG_DATA_HOME con espacio delante",
+      "input": {
+        "env": {
+          "XDG_DATA_HOME": " /data"
+        },
+        "home": "/x/ana",
+        "platform": "linux-x64"
+      },
+      "expected": {
+        "ok": {
+          "dataDir": "/x/ana/.local/share/gvmarket",
+          "registry": "/x/ana/.local/share/gvmarket/installed.json",
+          "iconsDir": "/x/ana/.local/share/gvmarket/icons",
+          "applicationsDir": "/x/ana/Desktop/galivelop-apps",
+          "oldApplicationsDir": "/x/ana/Applications",
+          "desktopDir": "/x/ana/.local/share/applications"
+        }
+      }
+    },
+    {
+      "name": "XDG_DATA_HOME con barras de más, . y ..",
+      "input": {
+        "env": {
+          "XDG_DATA_HOME": "//data//a/./b/../c/"
+        },
+        "home": "/x/ana",
+        "platform": "linux-x64"
+      },
+      "expected": {
+        "ok": {
+          "dataDir": "/data/a/c/gvmarket",
+          "registry": "/data/a/c/gvmarket/installed.json",
+          "iconsDir": "/data/a/c/gvmarket/icons",
+          "applicationsDir": "/x/ana/Desktop/galivelop-apps",
+          "oldApplicationsDir": "/x/ana/Applications",
+          "desktopDir": "/data/a/c/applications"
+        }
+      }
+    },
+    {
+      "name": "XDG_DATA_HOME raíz",
+      "input": {
+        "env": {
+          "XDG_DATA_HOME": "/"
+        },
+        "home": "/x/ana",
+        "platform": "linux-x64"
+      },
+      "expected": {
+        "ok": {
+          "dataDir": "/gvmarket",
+          "registry": "/gvmarket/installed.json",
+          "iconsDir": "/gvmarket/icons",
+          "applicationsDir": "/x/ana/Desktop/galivelop-apps",
+          "oldApplicationsDir": "/x/ana/Applications",
+          "desktopDir": "/applications"
+        }
+      }
+    },
+    {
+      "name": "LOCALAPPDATA no cuenta en Linux",
+      "input": {
+        "env": {
+          "LOCALAPPDATA": "/data"
+        },
+        "home": "/x/ana",
+        "platform": "linux-x64"
+      },
+      "expected": {
+        "ok": {
+          "dataDir": "/x/ana/.local/share/gvmarket",
+          "registry": "/x/ana/.local/share/gvmarket/installed.json",
+          "iconsDir": "/x/ana/.local/share/gvmarket/icons",
+          "applicationsDir": "/x/ana/Desktop/galivelop-apps",
+          "oldApplicationsDir": "/x/ana/Applications",
+          "desktopDir": "/x/ana/.local/share/applications"
+        }
+      }
+    },
+    {
+      "name": "casa con espacios, comillas, $, % y barra invertida",
+      "input": {
+        "env": {},
+        "home": "/x/a \"b\" $c %d \\e `f",
+        "platform": "linux-x64"
+      },
+      "expected": {
+        "ok": {
+          "dataDir": "/x/a \"b\" $c %d \\e `f/.local/share/gvmarket",
+          "registry": "/x/a \"b\" $c %d \\e `f/.local/share/gvmarket/installed.json",
+          "iconsDir": "/x/a \"b\" $c %d \\e `f/.local/share/gvmarket/icons",
+          "applicationsDir": "/x/a \"b\" $c %d \\e `f/Desktop/galivelop-apps",
+          "oldApplicationsDir": "/x/a \"b\" $c %d \\e `f/Applications",
+          "desktopDir": "/x/a \"b\" $c %d \\e `f/.local/share/applications"
+        }
+      }
+    },
+    {
+      "name": "casa con salto de línea",
+      "input": {
+        "env": {},
+        "home": "/x/a\nb",
+        "platform": "linux-x64"
+      },
+      "expected": {
+        "ok": {
+          "dataDir": "/x/a\nb/.local/share/gvmarket",
+          "registry": "/x/a\nb/.local/share/gvmarket/installed.json",
+          "iconsDir": "/x/a\nb/.local/share/gvmarket/icons",
+          "applicationsDir": "/x/a\nb/Desktop/galivelop-apps",
+          "oldApplicationsDir": "/x/a\nb/Applications",
+          "desktopDir": "/x/a\nb/.local/share/applications"
+        }
+      }
+    },
+    {
+      "name": "casa con barra final y ..",
+      "input": {
+        "env": {},
+        "home": "/x/otro/../ana/",
+        "platform": "linux-x64"
+      },
+      "expected": {
+        "ok": {
+          "dataDir": "/x/ana/.local/share/gvmarket",
+          "registry": "/x/ana/.local/share/gvmarket/installed.json",
+          "iconsDir": "/x/ana/.local/share/gvmarket/icons",
+          "applicationsDir": "/x/ana/Desktop/galivelop-apps",
+          "oldApplicationsDir": "/x/ana/Applications",
+          "desktopDir": "/x/ana/.local/share/applications"
+        }
+      }
+    },
+    {
+      "name": "casa vacía",
+      "input": {
+        "env": {},
+        "home": "",
+        "platform": "linux-x64"
+      },
+      "expected": {
+        "error": "home folder '': not an absolute path"
+      }
+    },
+    {
+      "name": "casa relativa",
+      "input": {
+        "env": {},
+        "home": "ana",
+        "platform": "linux-x64"
+      },
+      "expected": {
+        "error": "home folder 'ana': not an absolute path"
+      }
+    },
+    {
+      "name": "casa de Windows en Linux",
+      "input": {
+        "env": {},
+        "home": "C:\\Users\\ana",
+        "platform": "linux-x64"
+      },
+      "expected": {
+        "error": "home folder 'C:\\Users\\ana': not an absolute path"
+      }
+    },
+    {
+      "name": "casa vacía aunque haya XDG_DATA_HOME",
+      "input": {
+        "env": {
+          "XDG_DATA_HOME": "/data"
+        },
+        "home": "",
+        "platform": "linux-x64"
+      },
+      "expected": {
+        "error": "home folder '': not an absolute path"
+      }
+    },
+    {
+      "name": "Windows sin LOCALAPPDATA",
+      "input": {
+        "env": {},
+        "home": "C:\\Users\\ana",
+        "platform": "windows-x64"
+      },
+      "expected": {
+        "ok": {
+          "dataDir": "C:\\Users\\ana\\AppData\\Local\\gvmarket",
+          "registry": "C:\\Users\\ana\\AppData\\Local\\gvmarket\\installed.json",
+          "iconsDir": "C:\\Users\\ana\\AppData\\Local\\gvmarket\\icons",
+          "applicationsDir": "C:\\Users\\ana\\Desktop\\galivelop-apps",
+          "oldApplicationsDir": "C:\\Users\\ana\\Applications",
+          "desktopDir": "C:\\Users\\ana\\AppData\\Local\\applications"
+        }
+      }
+    },
+    {
+      "name": "Windows con LOCALAPPDATA",
+      "input": {
+        "env": {
+          "LOCALAPPDATA": "D:\\datos"
+        },
+        "home": "C:\\Users\\ana",
+        "platform": "windows-x64"
+      },
+      "expected": {
+        "ok": {
+          "dataDir": "D:\\datos\\gvmarket",
+          "registry": "D:\\datos\\gvmarket\\installed.json",
+          "iconsDir": "D:\\datos\\gvmarket\\icons",
+          "applicationsDir": "C:\\Users\\ana\\Desktop\\galivelop-apps",
+          "oldApplicationsDir": "C:\\Users\\ana\\Applications",
+          "desktopDir": "D:\\datos\\applications"
+        }
+      }
+    },
+    {
+      "name": "LOCALAPPDATA vacía",
+      "input": {
+        "env": {
+          "LOCALAPPDATA": ""
+        },
+        "home": "C:\\Users\\ana",
+        "platform": "windows-x64"
+      },
+      "expected": {
+        "ok": {
+          "dataDir": "C:\\Users\\ana\\AppData\\Local\\gvmarket",
+          "registry": "C:\\Users\\ana\\AppData\\Local\\gvmarket\\installed.json",
+          "iconsDir": "C:\\Users\\ana\\AppData\\Local\\gvmarket\\icons",
+          "applicationsDir": "C:\\Users\\ana\\Desktop\\galivelop-apps",
+          "oldApplicationsDir": "C:\\Users\\ana\\Applications",
+          "desktopDir": "C:\\Users\\ana\\AppData\\Local\\applications"
+        }
+      }
+    },
+    {
+      "name": "LOCALAPPDATA relativa",
+      "input": {
+        "env": {
+          "LOCALAPPDATA": "relative"
+        },
+        "home": "C:\\Users\\ana",
+        "platform": "windows-x64"
+      },
+      "expected": {
+        "ok": {
+          "dataDir": "C:\\Users\\ana\\AppData\\Local\\gvmarket",
+          "registry": "C:\\Users\\ana\\AppData\\Local\\gvmarket\\installed.json",
+          "iconsDir": "C:\\Users\\ana\\AppData\\Local\\gvmarket\\icons",
+          "applicationsDir": "C:\\Users\\ana\\Desktop\\galivelop-apps",
+          "oldApplicationsDir": "C:\\Users\\ana\\Applications",
+          "desktopDir": "C:\\Users\\ana\\AppData\\Local\\applications"
+        }
+      }
+    },
+    {
+      "name": "LOCALAPPDATA de unidad sin barra",
+      "input": {
+        "env": {
+          "LOCALAPPDATA": "D:datos"
+        },
+        "home": "C:\\Users\\ana",
+        "platform": "windows-x64"
+      },
+      "expected": {
+        "ok": {
+          "dataDir": "C:\\Users\\ana\\AppData\\Local\\gvmarket",
+          "registry": "C:\\Users\\ana\\AppData\\Local\\gvmarket\\installed.json",
+          "iconsDir": "C:\\Users\\ana\\AppData\\Local\\gvmarket\\icons",
+          "applicationsDir": "C:\\Users\\ana\\Desktop\\galivelop-apps",
+          "oldApplicationsDir": "C:\\Users\\ana\\Applications",
+          "desktopDir": "C:\\Users\\ana\\AppData\\Local\\applications"
+        }
+      }
+    },
+    {
+      "name": "LOCALAPPDATA con barras mezcladas y ..",
+      "input": {
+        "env": {
+          "LOCALAPPDATA": "D:/a//b/..\\c\\"
+        },
+        "home": "C:\\Users\\ana",
+        "platform": "windows-x64"
+      },
+      "expected": {
+        "ok": {
+          "dataDir": "D:\\a\\c\\gvmarket",
+          "registry": "D:\\a\\c\\gvmarket\\installed.json",
+          "iconsDir": "D:\\a\\c\\gvmarket\\icons",
+          "applicationsDir": "C:\\Users\\ana\\Desktop\\galivelop-apps",
+          "oldApplicationsDir": "C:\\Users\\ana\\Applications",
+          "desktopDir": "D:\\a\\c\\applications"
+        }
+      }
+    },
+    {
+      "name": "XDG_DATA_HOME no cuenta en Windows",
+      "input": {
+        "env": {
+          "XDG_DATA_HOME": "D:\\xdg"
+        },
+        "home": "C:\\Users\\ana",
+        "platform": "windows-x64"
+      },
+      "expected": {
+        "ok": {
+          "dataDir": "C:\\Users\\ana\\AppData\\Local\\gvmarket",
+          "registry": "C:\\Users\\ana\\AppData\\Local\\gvmarket\\installed.json",
+          "iconsDir": "C:\\Users\\ana\\AppData\\Local\\gvmarket\\icons",
+          "applicationsDir": "C:\\Users\\ana\\Desktop\\galivelop-apps",
+          "oldApplicationsDir": "C:\\Users\\ana\\Applications",
+          "desktopDir": "C:\\Users\\ana\\AppData\\Local\\applications"
+        }
+      }
+    },
+    {
+      "name": "casa con barras normales",
+      "input": {
+        "env": {},
+        "home": "C:/Users/x",
+        "platform": "windows-x64"
+      },
+      "expected": {
+        "ok": {
+          "dataDir": "C:\\Users\\x\\AppData\\Local\\gvmarket",
+          "registry": "C:\\Users\\x\\AppData\\Local\\gvmarket\\installed.json",
+          "iconsDir": "C:\\Users\\x\\AppData\\Local\\gvmarket\\icons",
+          "applicationsDir": "C:\\Users\\x\\Desktop\\galivelop-apps",
+          "oldApplicationsDir": "C:\\Users\\x\\Applications",
+          "desktopDir": "C:\\Users\\x\\AppData\\Local\\applications"
+        }
+      }
+    },
+    {
+      "name": "casa sin unidad",
+      "input": {
+        "env": {
+          "LOCALAPPDATA": "/data/local"
+        },
+        "home": "/x/ana",
+        "platform": "windows-x64"
+      },
+      "expected": {
+        "ok": {
+          "dataDir": "\\data\\local\\gvmarket",
+          "registry": "\\data\\local\\gvmarket\\installed.json",
+          "iconsDir": "\\data\\local\\gvmarket\\icons",
+          "applicationsDir": "\\x\\ana\\Desktop\\galivelop-apps",
+          "oldApplicationsDir": "\\x\\ana\\Applications",
+          "desktopDir": "\\data\\local\\applications"
+        }
+      }
+    },
+    {
+      "name": "casa en red",
+      "input": {
+        "env": {},
+        "home": "\\\\srv\\users\\ana",
+        "platform": "windows-x64"
+      },
+      "expected": {
+        "ok": {
+          "dataDir": "\\\\srv\\users\\ana\\AppData\\Local\\gvmarket",
+          "registry": "\\\\srv\\users\\ana\\AppData\\Local\\gvmarket\\installed.json",
+          "iconsDir": "\\\\srv\\users\\ana\\AppData\\Local\\gvmarket\\icons",
+          "applicationsDir": "\\\\srv\\users\\ana\\Desktop\\galivelop-apps",
+          "oldApplicationsDir": "\\\\srv\\users\\ana\\Applications",
+          "desktopDir": "\\\\srv\\users\\ana\\AppData\\Local\\applications"
+        }
+      }
+    },
+    {
+      "name": "casa en la raíz de un recurso de red",
+      "input": {
+        "env": {},
+        "home": "\\\\srv\\users",
+        "platform": "windows-x64"
+      },
+      "expected": {
+        "ok": {
+          "dataDir": "\\\\srv\\users\\AppData\\Local\\gvmarket",
+          "registry": "\\\\srv\\users\\AppData\\Local\\gvmarket\\installed.json",
+          "iconsDir": "\\\\srv\\users\\AppData\\Local\\gvmarket\\icons",
+          "applicationsDir": "\\\\srv\\users\\Desktop\\galivelop-apps",
+          "oldApplicationsDir": "\\\\srv\\users\\Applications",
+          "desktopDir": "\\\\srv\\users\\AppData\\Local\\applications"
+        }
+      }
+    },
+    {
+      "name": "casa vacía en Windows",
+      "input": {
+        "env": {},
+        "home": "",
+        "platform": "windows-x64"
+      },
+      "expected": {
+        "error": "home folder '': not an absolute path"
+      }
+    },
+    {
+      "name": "casa relativa en Windows",
+      "input": {
+        "env": {},
+        "home": "Users\\ana",
+        "platform": "windows-x64"
+      },
+      "expected": {
+        "error": "home folder 'Users\\ana': not an absolute path"
+      }
+    },
+    {
+      "name": "casa de unidad sin barra",
+      "input": {
+        "env": {},
+        "home": "C:ana",
+        "platform": "windows-x64"
+      },
+      "expected": {
+        "error": "home folder 'C:ana': not an absolute path"
+      }
+    }
+  ],
+  "appImagePath": [
+    {
+      "name": "Linux",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "demo"
+      },
+      "expected": {
+        "ok": "/x/ana/Desktop/galivelop-apps/demo.AppImage"
+      }
+    },
+    {
+      "name": "Windows",
+      "input": {
+        "env": {},
+        "home": "C:\\Users\\ana",
+        "platform": "windows-x64",
+        "id": "demo"
+      },
+      "expected": {
+        "ok": "C:\\Users\\ana\\Desktop\\galivelop-apps\\demo.AppImage"
+      }
+    },
+    {
+      "name": "id \"../x\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "../x"
+      },
+      "expected": {
+        "error": "'../x': not a valid product id"
+      }
+    },
+    {
+      "name": "id \"a/b\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "a/b"
+      },
+      "expected": {
+        "error": "'a/b': not a valid product id"
+      }
+    },
+    {
+      "name": "id \"a\\\\b\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "a\\b"
+      },
+      "expected": {
+        "error": "'a\\b': not a valid product id"
+      }
+    },
+    {
+      "name": "id \"\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": ""
+      },
+      "expected": {
+        "error": "'': not a valid product id"
+      }
+    },
+    {
+      "name": "id \"Demo\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "Demo"
+      },
+      "expected": {
+        "error": "'Demo': not a valid product id"
+      }
+    },
+    {
+      "name": "id \"brand\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "brand"
+      },
+      "expected": {
+        "error": "'brand': not a valid product id"
+      }
+    },
+    {
+      "name": "id \"a b\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "a b"
+      },
+      "expected": {
+        "error": "'a b': not a valid product id"
+      }
+    },
+    {
+      "name": "id \"a\\n\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "a\n"
+      },
+      "expected": {
+        "error": "'a\n': not a valid product id"
+      }
+    },
+    {
+      "name": "primero la casa",
+      "input": {
+        "env": {},
+        "home": "",
+        "platform": "linux-x64",
+        "id": "../x"
+      },
+      "expected": {
+        "error": "home folder '': not an absolute path"
+      }
+    }
+  ],
+  "oldAppImagePath": [
+    {
+      "name": "Linux",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "demo"
+      },
+      "expected": {
+        "ok": "/x/ana/Applications/demo.AppImage"
+      }
+    },
+    {
+      "name": "Windows",
+      "input": {
+        "env": {},
+        "home": "C:\\Users\\ana",
+        "platform": "windows-x64",
+        "id": "demo"
+      },
+      "expected": {
+        "ok": "C:\\Users\\ana\\Applications\\demo.AppImage"
+      }
+    },
+    {
+      "name": "id \"../x\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "../x"
+      },
+      "expected": {
+        "error": "'../x': not a valid product id"
+      }
+    },
+    {
+      "name": "id \"a/b\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "a/b"
+      },
+      "expected": {
+        "error": "'a/b': not a valid product id"
+      }
+    },
+    {
+      "name": "id \"a\\\\b\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "a\\b"
+      },
+      "expected": {
+        "error": "'a\\b': not a valid product id"
+      }
+    },
+    {
+      "name": "id \"\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": ""
+      },
+      "expected": {
+        "error": "'': not a valid product id"
+      }
+    },
+    {
+      "name": "id \"Demo\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "Demo"
+      },
+      "expected": {
+        "error": "'Demo': not a valid product id"
+      }
+    },
+    {
+      "name": "id \"brand\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "brand"
+      },
+      "expected": {
+        "error": "'brand': not a valid product id"
+      }
+    },
+    {
+      "name": "id \"a b\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "a b"
+      },
+      "expected": {
+        "error": "'a b': not a valid product id"
+      }
+    },
+    {
+      "name": "id \"a\\n\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "a\n"
+      },
+      "expected": {
+        "error": "'a\n': not a valid product id"
+      }
+    },
+    {
+      "name": "primero la casa",
+      "input": {
+        "env": {},
+        "home": "",
+        "platform": "linux-x64",
+        "id": "../x"
+      },
+      "expected": {
+        "error": "home folder '': not an absolute path"
+      }
+    }
+  ],
+  "desktopPath": [
+    {
+      "name": "Linux",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "demo"
+      },
+      "expected": {
+        "ok": "/x/ana/.local/share/applications/gvmarket-demo.desktop"
+      }
+    },
+    {
+      "name": "Windows",
+      "input": {
+        "env": {},
+        "home": "C:\\Users\\ana",
+        "platform": "windows-x64",
+        "id": "demo"
+      },
+      "expected": {
+        "ok": "C:\\Users\\ana\\AppData\\Local\\applications\\gvmarket-demo.desktop"
+      }
+    },
+    {
+      "name": "id \"../x\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "../x"
+      },
+      "expected": {
+        "error": "'../x': not a valid product id"
+      }
+    },
+    {
+      "name": "id \"a/b\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "a/b"
+      },
+      "expected": {
+        "error": "'a/b': not a valid product id"
+      }
+    },
+    {
+      "name": "id \"a\\\\b\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "a\\b"
+      },
+      "expected": {
+        "error": "'a\\b': not a valid product id"
+      }
+    },
+    {
+      "name": "id \"\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": ""
+      },
+      "expected": {
+        "error": "'': not a valid product id"
+      }
+    },
+    {
+      "name": "id \"Demo\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "Demo"
+      },
+      "expected": {
+        "error": "'Demo': not a valid product id"
+      }
+    },
+    {
+      "name": "id \"brand\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "brand"
+      },
+      "expected": {
+        "error": "'brand': not a valid product id"
+      }
+    },
+    {
+      "name": "id \"a b\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "a b"
+      },
+      "expected": {
+        "error": "'a b': not a valid product id"
+      }
+    },
+    {
+      "name": "id \"a\\n\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "a\n"
+      },
+      "expected": {
+        "error": "'a\n': not a valid product id"
+      }
+    },
+    {
+      "name": "primero la casa",
+      "input": {
+        "env": {},
+        "home": "",
+        "platform": "linux-x64",
+        "id": "../x"
+      },
+      "expected": {
+        "error": "home folder '': not an absolute path"
+      }
+    }
+  ],
+  "iconPath": [
+    {
+      "name": "Linux",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "demo",
+        "extension": "svg"
+      },
+      "expected": {
+        "ok": "/x/ana/.local/share/gvmarket/icons/demo.svg"
+      }
+    },
+    {
+      "name": "Windows",
+      "input": {
+        "env": {},
+        "home": "C:\\Users\\ana",
+        "platform": "windows-x64",
+        "id": "demo",
+        "extension": "svg"
+      },
+      "expected": {
+        "ok": "C:\\Users\\ana\\AppData\\Local\\gvmarket\\icons\\demo.svg"
+      }
+    },
+    {
+      "name": "id \"../x\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "../x",
+        "extension": "svg"
+      },
+      "expected": {
+        "error": "'../x': not a valid product id"
+      }
+    },
+    {
+      "name": "id \"a/b\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "a/b",
+        "extension": "svg"
+      },
+      "expected": {
+        "error": "'a/b': not a valid product id"
+      }
+    },
+    {
+      "name": "id \"a\\\\b\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "a\\b",
+        "extension": "svg"
+      },
+      "expected": {
+        "error": "'a\\b': not a valid product id"
+      }
+    },
+    {
+      "name": "id \"\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "",
+        "extension": "svg"
+      },
+      "expected": {
+        "error": "'': not a valid product id"
+      }
+    },
+    {
+      "name": "id \"Demo\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "Demo",
+        "extension": "svg"
+      },
+      "expected": {
+        "error": "'Demo': not a valid product id"
+      }
+    },
+    {
+      "name": "id \"brand\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "brand",
+        "extension": "svg"
+      },
+      "expected": {
+        "error": "'brand': not a valid product id"
+      }
+    },
+    {
+      "name": "id \"a b\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "a b",
+        "extension": "svg"
+      },
+      "expected": {
+        "error": "'a b': not a valid product id"
+      }
+    },
+    {
+      "name": "id \"a\\n\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "a\n",
+        "extension": "svg"
+      },
+      "expected": {
+        "error": "'a\n': not a valid product id"
+      }
+    },
+    {
+      "name": "primero la casa",
+      "input": {
+        "env": {},
+        "home": "",
+        "platform": "linux-x64",
+        "id": "../x",
+        "extension": "svg"
+      },
+      "expected": {
+        "error": "home folder '': not an absolute path"
+      }
+    },
+    {
+      "name": "una letra y cifras",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "demo",
+        "extension": "a1234"
+      },
+      "expected": {
+        "ok": "/x/ana/.local/share/gvmarket/icons/demo.a1234"
+      }
+    },
+    {
+      "name": "extensión \"\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "demo",
+        "extension": ""
+      },
+      "expected": {
+        "error": "icon extension '': not allowed"
+      }
+    },
+    {
+      "name": "extensión \"svg/..\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "demo",
+        "extension": "svg/.."
+      },
+      "expected": {
+        "error": "icon extension 'svg/..': not allowed"
+      }
+    },
+    {
+      "name": "extensión \"PNG\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "demo",
+        "extension": "PNG"
+      },
+      "expected": {
+        "error": "icon extension 'PNG': not allowed"
+      }
+    },
+    {
+      "name": "extensión \"toolong\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "demo",
+        "extension": "toolong"
+      },
+      "expected": {
+        "error": "icon extension 'toolong': not allowed"
+      }
+    },
+    {
+      "name": "extensión \"p.g\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "demo",
+        "extension": "p.g"
+      },
+      "expected": {
+        "error": "icon extension 'p.g': not allowed"
+      }
+    },
+    {
+      "name": "extensión \"png\\n\"",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "demo",
+        "extension": "png\n"
+      },
+      "expected": {
+        "error": "icon extension 'png\n': not allowed"
+      }
+    },
+    {
+      "name": "primero la extensión",
+      "input": {
+        "env": {},
+        "home": "/x/ana",
+        "platform": "linux-x64",
+        "id": "../x",
+        "extension": "PNG"
+      },
+      "expected": {
+        "error": "icon extension 'PNG': not allowed"
+      }
+    }
+  ]
+}
