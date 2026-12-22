@@ -103,6 +103,9 @@ fn entorno_hijo(entorno: impl Iterator<Item = (OsString, OsString)>) -> Vec<(OsS
 /// de otro sitio. Se quitan las variables del cargador (`LD_*`) y las de la propia AppImage, y de las demás (`PATH`,
 /// `XDG_DATA_DIRS`, `QT_PLUGIN_PATH`…) las carpetas que están dentro de ella. Del `PATH` se quitan además las vacías y
 /// las relativas: el hijo también busca ahí sus programas.
+///
+/// Tampoco pasa `APT_CONFIG`, que solo lee apt: `apt-get -s` la heredaría y el `apt-get` de `pkexec` no, y lo simulado
+/// no sería lo que se hace.
 #[cfg(unix)]
 fn entorno_hijo(entorno: impl Iterator<Item = (OsString, OsString)>) -> Vec<(OsString, OsString)> {
     use std::os::unix::ffi::{OsStrExt, OsStringExt};
@@ -115,7 +118,7 @@ fn entorno_hijo(entorno: impl Iterator<Item = (OsString, OsString)>) -> Vec<(OsS
         .filter(|carpeta| carpeta.is_absolute() && carpeta.parent().is_some());
     entorno.retain(|(variable, _)| {
         !variable.as_bytes().starts_with(b"LD_")
-            && !["APPIMAGE", "APPDIR", "ARGV0", "OWD"]
+            && !["APPIMAGE", "APPDIR", "ARGV0", "OWD", "APT_CONFIG"]
                 .iter()
                 .any(|v| variable == v)
     });
@@ -411,6 +414,23 @@ mod tests_unix {
                 "XDG_DATA_DIRS=/usr/share",
             ]
         );
+    }
+
+    #[test]
+    fn el_hijo_no_hereda_la_configuracion_de_apt() {
+        let entorno = pares(&[
+            ("PATH", "/usr/bin:/bin"),
+            ("APT_CONFIG", "/home/x/apt.conf"),
+            ("APT_CONFIGURADO", "1"),
+        ]);
+        let salida = orden("env", &[], entorno.into_iter())
+            .unwrap()
+            .output()
+            .unwrap();
+        let salida = String::from_utf8(salida.stdout).unwrap();
+        let mut lineas: Vec<_> = salida.lines().collect();
+        lineas.sort_unstable();
+        assert_eq!(lineas, ["APT_CONFIGURADO=1", "PATH=/usr/bin:/bin"]);
     }
 
     #[test]

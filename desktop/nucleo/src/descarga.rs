@@ -52,6 +52,8 @@ pub struct Descargado {
     pub archivo: PathBuf,
     /// Había una sha256 publicada y coincide; si no, solo se comprobó el tamaño.
     pub verificado: bool,
+    /// La de los bytes recibidos, en hexadecimal: con ella se nota si otro proceso cambia luego el archivo.
+    pub sha256: String,
 }
 
 enum Mensaje {
@@ -92,15 +94,39 @@ fn pedir(
 }
 
 /// Borra el temporal salvo que la descarga acabe bien.
-struct Temporal<'a> {
-    ruta: &'a Path,
-    conservar: bool,
+pub(crate) struct Temporal<'a> {
+    pub(crate) ruta: &'a Path,
+    pub(crate) conservar: bool,
 }
 
 impl Drop for Temporal<'_> {
     fn drop(&mut self) {
         if !self.conservar {
             let _ = fs::remove_file(self.ruta);
+        }
+    }
+}
+
+fn en_hex(huella: Sha256) -> String {
+    huella
+        .finalize()
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
+}
+
+/// La sha256 de `ruta` en hexadecimal, leída por bloques: `deb` y `nsis` la repiten justo antes de ejecutar.
+pub(crate) fn sha256_archivo(ruta: &Path) -> Result<String, String> {
+    let en_disco = |e: io::Error| format!("{}: {e}", ruta.display());
+    let mut archivo = File::open(ruta).map_err(en_disco)?;
+    let mut huella = Sha256::new();
+    let mut bufer = vec![0; BLOQUE];
+    loop {
+        match archivo.read(&mut bufer) {
+            Ok(0) => return Ok(en_hex(huella)),
+            Ok(n) => huella.update(&bufer[..n]),
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
+            Err(e) => return Err(en_disco(e)),
         }
     }
 }
@@ -200,11 +226,7 @@ pub fn descargar_activo(
         ));
     }
     let publicada = activo.sha256.as_deref().filter(|s| !s.is_empty());
-    let calculada: String = huella
-        .finalize()
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect();
+    let calculada = en_hex(huella);
     if publicada.is_some_and(|s| s != calculada) {
         return Err(format!(
             "{}: sha256 does not match the catalog",
@@ -217,6 +239,7 @@ pub fn descargar_activo(
     Ok(Descargado {
         archivo: ruta,
         verificado,
+        sha256: calculada,
     })
 }
 
@@ -274,6 +297,7 @@ mod tests {
         opciones.progreso = Some(Box::new(move |b, t| apunta.lock().unwrap().push((b, t))));
         let hecho = descargar_activo(sirve(200, CUERPO), &activo(), opciones).unwrap();
         assert!(hecho.verificado);
+        assert_eq!(hecho.sha256, SHA);
         assert_eq!(fs::read(&hecho.archivo).unwrap(), CUERPO);
         assert_eq!(hecho.archivo.parent(), Some(dentro.as_path()));
         let nombre = hecho.archivo.file_name().unwrap().to_str().unwrap();
@@ -293,6 +317,21 @@ mod tests {
     }
 
     #[test]
+    fn la_sha256_de_un_archivo_es_la_de_todos_sus_bloques() {
+        let carpeta = Carpeta::new();
+        let ruta = carpeta.0.join("a");
+        assert!(sha256_archivo(&ruta).is_err());
+        fs::write(&ruta, CUERPO).unwrap();
+        assert_eq!(sha256_archivo(&ruta).unwrap(), SHA);
+        // `head -c 200000 /dev/zero | sha256sum`: más de tres bloques.
+        fs::write(&ruta, vec![0; 200_000]).unwrap();
+        assert_eq!(
+            sha256_archivo(&ruta).unwrap(),
+            "4cbbd9be0cba685835755f827758705db5a413c5494c34262cd25946a73e7582"
+        );
+    }
+
+    #[test]
     fn sin_sha256_no_queda_verificado() {
         let carpeta = Carpeta::new();
         let sin = Activo {
@@ -302,6 +341,7 @@ mod tests {
         let opciones = OpcionesDescarga::en(&carpeta.0);
         let hecho = descargar_activo(sirve(200, CUERPO), &sin, opciones).unwrap();
         assert!(!hecho.verificado);
+        assert_eq!(hecho.sha256, SHA);
     }
 
     #[test]
