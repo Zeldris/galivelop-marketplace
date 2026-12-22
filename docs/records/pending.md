@@ -45,3 +45,5 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - MK15 (paso 3): `takeOverStale` (`src/client/registry.ts`): si un lock caducado no se puede renombrar (carpeta sin escritura), `withRegistryLock` entra en un bucle sin fin y sin espera; Rust lo cuenta como ocupado.
 - MK15 (revisión del paso 3): al devolver un lock reciente apartado por error (`takeOverStale` y `tomar_caducado`), el `rename` puede pisar el de un tercer proceso; hacen falta un lock caducado y tres procesos a la vez. Se cambia en los dos lados.
 - MK15 (revisión del paso 3), para el paso 5: al cerrar la ventana a media descarga hay que marcar `cancelar` y esperar, o queda el `.part`. En `carga.rs`, un pánico del hilo sale como «timeout».
+- MK15 (revisión del paso 4): al mudar una AppImage desde `~/Applications` (`migrateAppImage` y `migrar_appimage`), un `.desktop` que no es UTF-8 se reescribe con U+FFFD en lo que no lo es. Se cambia la línea `Exec` sobre bytes, en los dos lados.
+- MK15 (paso 4): `appimage.rs` y `disco.rs` no se han compilado para Windows, y sus tests son solo de Unix.

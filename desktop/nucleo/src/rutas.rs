@@ -151,13 +151,17 @@ pub fn ruta_acceso(rutas: &Rutas, id: &str) -> Result<String, String> {
     Ok(rutas.plataforma.unir(&[&rutas.accesos, &nombre]))
 }
 
-/// `iconPath`: la extensión es una palabra corta en minúsculas; se comprueba antes que el id.
-pub fn ruta_icono(rutas: &Rutas, id: &str, extension: &str) -> Result<String, String> {
-    let corta = (1..=5).contains(&extension.len())
+/// La extensión de un icono es una palabra corta en minúsculas.
+pub(crate) fn es_extension_icono(extension: &str) -> bool {
+    (1..=5).contains(&extension.len())
         && extension
             .bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit());
-    if !corta {
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+}
+
+/// `iconPath`: la extensión se comprueba antes que el id.
+pub fn ruta_icono(rutas: &Rutas, id: &str, extension: &str) -> Result<String, String> {
+    if !es_extension_icono(extension) {
         return Err(format!("icon extension '{extension}': not allowed"));
     }
     let nombre = format!("{}.{extension}", comprobado(id)?);
