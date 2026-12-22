@@ -114,7 +114,6 @@ fn en_hex(huella: Sha256) -> String {
 }
 
 /// La sha256 de `ruta` en hexadecimal, leída por bloques: `deb` y `nsis` la repiten justo antes de ejecutar.
-#[allow(dead_code)]
 pub(crate) fn sha256_archivo(ruta: &Path) -> Result<String, String> {
     let en_disco = |e: io::Error| format!("{}: {e}", ruta.display());
     let mut archivo = File::open(ruta).map_err(en_disco)?;
