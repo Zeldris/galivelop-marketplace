@@ -1,6 +1,7 @@
 //! El catálogo tal como lo ve el cliente: dato ajeno, comprobado campo a campo antes de usarlo. Es la copia en Rust
 //! de `src/client/catalog.ts` (sin red ni archivos): mismo resultado y mismo texto de error. Los casos de
-//! `fixtures/client/catalog.json` los corren los dos, para que no deriven.
+//! `fixtures/client/catalog.json` los corren los dos, para que no deriven. Diferencia conocida: algún host IDN mal formado o raro (`xn--ab-`, U+FFA0) lo acepta uno
+//! y lo rechaza el otro, porque `url` y `new URL` llevan versiones distintas de las reglas de IDNA.
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, HashSet};
@@ -347,7 +348,7 @@ pub fn parsear_catalogo_texto(texto: &str) -> Result<Catalogo, String> {
 
 /// Reescribe las dos cosas que `JSON.parse` admite y `serde_json` no: un sustituto UTF-16 suelto (pasa a U+FFFD) y
 /// un número que desborda (`Infinity` en JS; aquí ±1e308, que se rechaza igual como tamaño). Lo demás no cambia.
-/// Queda una diferencia: `serde_json` rechaza más de 128 niveles de anidamiento.
+/// Queda una diferencia: `serde_json` rechaza 128 niveles de anidamiento o más.
 fn como_js(texto: &str) -> Cow<'_, str> {
     let b = texto.as_bytes();
     let hex = |i: usize| -> Option<u16> {
@@ -506,6 +507,28 @@ mod tests {
                 .map(|p| p.id)
                 .collect::<Vec<_>>()
         )
+    }
+
+    #[test]
+    fn cada_funcion_del_fixture_tiene_su_test() {
+        let fixture: Value = serde_json::from_str(CASOS).expect("fixture");
+        let mut claves: Vec<&str> = fixture
+            .as_object()
+            .expect("objeto")
+            .keys()
+            .map(String::as_str)
+            .collect();
+        claves.sort_unstable();
+        let corridas = [
+            "chooseDownload",
+            "constants",
+            "control",
+            "isValidId",
+            "parseCatalog",
+            "parseCatalogText",
+            "validateProduct",
+        ];
+        assert_eq!(claves, corridas);
     }
 
     #[test]
