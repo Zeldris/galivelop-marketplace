@@ -1084,6 +1084,21 @@ mod tests {
     }
 
     #[test]
+    fn fuera_de_linux_no_se_pregunta_a_dpkg() {
+        let mut banco = ya_puesto("demo-app");
+        con_consulta(&mut banco, &APT, Ok((1, String::new())));
+        banco.plataforma = Plataforma::WindowsX64;
+        let entrada = banco.registro().productos.remove(0);
+        // Sin pasar por `ordenes`, que calcula las rutas de Windows, y aquí no existen.
+        assert_eq!(
+            quitar(&banco.contexto(), &banco.rutas, &entrada),
+            Err(falla(Clave::CannotRemoveDeb, &[("id", "demo")]).into())
+        );
+        assert!(llamadas(&banco).is_empty());
+        assert_eq!(registrado(&banco), como_deb("v1.0.0", "demo-app"));
+    }
+
+    #[test]
     fn olvidar_no_borra_la_entrada_que_cambio_entretanto() {
         // El último es el mismo paquete, reinstalado.
         for (tipo, paquete) in [

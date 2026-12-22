@@ -241,9 +241,9 @@ mensajes! {
         en: "'{id}' was installed by a script; gvmarket cannot remove it. Use its own instructions.",
     }
     TypeChanged = "typeChanged" {
-        es: "'{id}' cambió de tipo de instalación (AppImage, deb, NSIS o script) en el catálogo; gvmarket no actualiza entre tipos. Quítalo a mano e instálalo de nuevo.",
-        gl: "'{id}' cambiou de tipo de instalación (AppImage, deb, NSIS ou script) no catálogo; gvmarket non actualiza entre tipos. Quítao a man e instálao de novo.",
-        en: "'{id}' changed its kind of install (AppImage, deb, NSIS or script) in the catalog; gvmarket does not update across kinds. Remove it by hand and install it again.",
+        es: "'{id}' cambió de tipo de instalación (AppImage, deb, NSIS o script) en el catálogo; gvmarket no actualiza entre tipos. Quítalo antes, con la app del marketplace o con 'gvmarket remove {id}' (si lo instaló un script, con sus propias instrucciones), e instálalo de nuevo.",
+        gl: "'{id}' cambiou de tipo de instalación (AppImage, deb, NSIS ou script) no catálogo; gvmarket non actualiza entre tipos. Quítao antes, coa app do marketplace ou con 'gvmarket remove {id}' (se o instalou un script, coas súas propias instrucións), e instálao de novo.",
+        en: "'{id}' changed its kind of install (AppImage, deb, NSIS or script) in the catalog; gvmarket does not update across kinds. Remove it first, with the marketplace app or with 'gvmarket remove {id}' (if a script installed it, with its own instructions), and install it again.",
     }
     DebPackage = "debPackage" {
         es: "El archivo {name} instala el paquete Debian {package}.",
@@ -266,9 +266,9 @@ mensajes! {
         en: "apt ended with code {code}; not registered as installed.",
     }
     DebPackageChanged = "debPackageChanged" {
-        es: "'{id}' se instaló como el paquete {registered} pero este deb es el paquete {package}; no se instaló nada. Quítalo e instálalo de nuevo.",
-        gl: "'{id}' instalouse como o paquete {registered} pero este deb é o paquete {package}; non se instalou nada. Quítao e instálao de novo.",
-        en: "'{id}' was installed as the package {registered} but this deb is the package {package}; nothing was installed. Remove it and install it again.",
+        es: "'{id}' se instaló como el paquete {registered} pero este deb es el paquete {package}; no se instaló nada. Quítalo antes, con la app del marketplace o con 'gvmarket remove {id}', e instálalo de nuevo.",
+        gl: "'{id}' instalouse como o paquete {registered} pero este deb é o paquete {package}; non se instalou nada. Quítao antes, coa app do marketplace ou con 'gvmarket remove {id}', e instálao de novo.",
+        en: "'{id}' was installed as the package {registered} but this deb is the package {package}; nothing was installed. Remove it first, with the marketplace app or with 'gvmarket remove {id}', and install it again.",
     }
     DebUpdateToolsMissing = "debUpdateToolsMissing" {
         es: "'{id}' está instalado como deb y este sistema no tiene apt y dpkg-deb (o no tiene pkexec ni sudo); gvmarket no puede actualizarlo aquí. Actualízalo a mano.",
