@@ -57,6 +57,9 @@ const en = {
   nsisDone: "Installed '{id}' {version}.",
   confirmRemoveNsis: "Run the uninstaller of '{id}' silently? Windows may ask for administrator rights.",
   cannotRemoveNsis: "'{id}' has no uninstaller that gvmarket can run (no key '{id}' in the Windows registry); remove it from Windows settings.",
+  registryChanged: "The registry entry of '{id}' changed meanwhile; nothing was installed.",
+  removedNotUnregistered: "'{id}' was uninstalled, but its entry could not be removed from the registry: {reason}",
+  leftovers: "'{id}' is installed, but what is left of the previous version could not be deleted: {reason}",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -118,6 +121,9 @@ const es: Messages = {
   nsisDone: "Instalado '{id}' {version}.",
   confirmRemoveNsis: "¿Ejecutar el desinstalador de '{id}' en silencio? Windows puede pedir permisos de administrador.",
   cannotRemoveNsis: "'{id}' no tiene un desinstalador que gvmarket pueda ejecutar (no hay clave '{id}' en el registro de Windows); quítalo desde los ajustes de Windows.",
+  registryChanged: "El registro de '{id}' cambió mientras tanto; no se instaló nada.",
+  removedNotUnregistered: "'{id}' se desinstaló, pero no se pudo quitar su entrada del registro: {reason}",
+  leftovers: "'{id}' quedó instalado, pero no se pudo borrar lo que sobra de la versión anterior: {reason}",
 };
 
 const gl: Messages = {
@@ -176,6 +182,9 @@ const gl: Messages = {
   nsisDone: "Instalado '{id}' {version}.",
   confirmRemoveNsis: "Executar o desinstalador de '{id}' en silencio? Windows pode pedir permisos de administrador.",
   cannotRemoveNsis: "'{id}' non ten un desinstalador que gvmarket poida executar (non hai clave '{id}' no rexistro de Windows); quítao desde os axustes de Windows.",
+  registryChanged: "O rexistro de '{id}' cambiou mentres tanto; non se instalou nada.",
+  removedNotUnregistered: "'{id}' desinstalouse, pero non se puido quitar a súa entrada do rexistro: {reason}",
+  leftovers: "'{id}' quedou instalado, pero non se puido borrar o que sobra da versión anterior: {reason}",
 };
 
 export const MESSAGES: Record<Language, Messages> = { es, gl, en };

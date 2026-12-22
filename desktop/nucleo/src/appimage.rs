@@ -327,12 +327,42 @@ fn pedir_icono(transporte: &dyn Transporte, url: &str, limite: Instant) -> Optio
     None
 }
 
+/// Una descarga ya en la carpeta de su destino, a falta del `rename`. Si no se llega a instalar, se borra al soltarla.
+#[must_use]
+#[derive(Debug)]
+pub struct Preparada {
+    ruta: PathBuf,
+}
+
+impl Drop for Preparada {
+    fn drop(&mut self) {
+        let _ = borrar(&self.ruta);
+    }
+}
+
+/// Lleva `archivo` (el temporal ya verificado por la descarga) junto al destino de `id`. Entre sistemas de archivos lo
+/// copia, y eso puede tardar más de lo que dura el lock del registro: se llama antes de tomarlo. Si falla, borra los dos.
+pub fn preparar_appimage(rutas: &Rutas, id: &str, archivo: &Path) -> Result<Preparada, String> {
+    let hecho = (|| {
+        let destino = ruta_appimage(rutas, id)?;
+        let preparada = Preparada {
+            ruta: hermano(Path::new(&destino), "part")?,
+        };
+        colocar(archivo, &preparada.ruta, 0o755)?;
+        Ok(preparada)
+    })();
+    if hecho.is_err() {
+        let _ = borrar(archivo);
+    }
+    hecho
+}
+
 pub struct OpcionesAppImage<'a> {
     pub rutas: &'a Rutas,
     pub id: &'a str,
     pub nombre: &'a str,
-    /// El temporal ya verificado por la descarga.
-    pub archivo: &'a Path,
+    /// Lo que dio `preparar_appimage`.
+    pub archivo: &'a Preparada,
     /// Lo que dio `descargar_icono`.
     pub icono: Option<&'a Icono>,
     /// El registro lista este id como AppImage: lo que dejó `gvmarket` se puede sustituir, y quitar de
@@ -391,12 +421,16 @@ pub struct Instalada {
 
 impl Instalada {
     /// `commit`: borra la versión anterior apartada y la copia de `~/Applications`; se llama con el registro ya
-    /// escrito.
+    /// escrito. Un fallo no deshace nada: dice qué no se pudo borrar.
     pub fn confirmar(self) -> Result<(), String> {
-        borrar(&self.previa.respaldo)?;
-        match &self.sobrante {
-            Some(antigua) => borrar(Path::new(antigua)),
-            None => Ok(()),
+        let respaldo = borrar(&self.previa.respaldo);
+        let sobrante = self
+            .sobrante
+            .as_deref()
+            .map_or(Ok(()), |antigua| borrar(Path::new(antigua)));
+        match (respaldo, sobrante) {
+            (Err(uno), Err(otro)) => Err(format!("{uno}; {otro}")),
+            (uno, otro) => uno.and(otro),
         }
     }
 
@@ -415,28 +449,18 @@ fn escribir_icono(rutas: &Rutas, id: &str, icono: &Icono) -> Option<(PathBuf, Op
     Some((destino, previo))
 }
 
-/// `installAppImage`, sin red: el icono llega ya descargado, así que se puede llamar con el lock del registro tomado.
-/// Si falla, el temporal se borra y queda lo que había.
+/// `installAppImage`, sin red ni copias: el icono llega ya descargado y la AppImage ya preparada, así que se puede
+/// llamar con el lock del registro tomado. Si falla, queda lo que había.
 pub fn instalar_appimage(opciones: OpcionesAppImage) -> Result<Instalada, FalloAppImage> {
-    instalar_con(opciones, colocar)
+    instalar_con(opciones, |origen, destino| {
+        fs::rename(origen, destino).map_err(|e| fallo_disco("rename", origen, &e))
+    })
 }
 
 /// `poner` se sustituye en los tests: un fallo con el archivo ya en su sitio no se puede provocar ahí.
 fn instalar_con(
     opciones: OpcionesAppImage,
-    poner: impl FnOnce(&Path, &Path, u32) -> Result<(), String>,
-) -> Result<Instalada, FalloAppImage> {
-    let archivo = opciones.archivo;
-    let hecho = instalar(opciones, poner);
-    if hecho.is_err() {
-        let _ = borrar(archivo);
-    }
-    hecho
-}
-
-fn instalar(
-    opciones: OpcionesAppImage,
-    poner: impl FnOnce(&Path, &Path, u32) -> Result<(), String>,
+    poner: impl FnOnce(&Path, &Path) -> Result<(), String>,
 ) -> Result<Instalada, FalloAppImage> {
     let OpcionesAppImage {
         rutas, id, propia, ..
@@ -482,7 +506,7 @@ fn instalar(
         }
     };
     let puesto = (|| {
-        poner(opciones.archivo, Path::new(&appimage), 0o755)?;
+        poner(&opciones.archivo.ruta, Path::new(&appimage))?;
         previa.icono = opciones
             .icono
             .and_then(|icono| escribir_icono(rutas, id, icono));
@@ -610,7 +634,8 @@ mod tests {
             propia: bool,
         ) -> Result<Instalada, FalloAppImage> {
             let icono = icono_url.and_then(|url| self.icono(url));
-            instalar_appimage(self.opciones(id, archivo, icono.as_ref(), propia))
+            let preparada = preparar_appimage(&self.rutas, id, archivo)?;
+            instalar_appimage(self.opciones(id, &preparada, icono.as_ref(), propia))
         }
 
         fn icono(&self, url: &str) -> Option<Icono> {
@@ -620,7 +645,7 @@ mod tests {
         fn opciones<'a>(
             &'a self,
             id: &'a str,
-            archivo: &'a Path,
+            archivo: &'a Preparada,
             icono: Option<&'a Icono>,
             propia: bool,
         ) -> OpcionesAppImage<'a> {
@@ -637,6 +662,10 @@ mod tests {
         fn instalar(&self, contenido: &str, propia: bool) -> Instalada {
             self.pedir("demo", &self.descarga(contenido), None, propia)
                 .unwrap()
+        }
+
+        fn preparada(&self, contenido: &str) -> Preparada {
+            preparar_appimage(&self.rutas, "demo", &self.descarga(contenido)).unwrap()
         }
 
         /// Falla y el temporal ya no está.
@@ -854,25 +883,84 @@ mod tests {
         let entorno = HashMap::from([("XDG_DATA_HOME".to_string(), datos)]);
         c.rutas = rutas_cliente(&entorno, &casa, Plataforma::LinuxX64).unwrap();
         poner(&c.actual(), "old");
-        let error = c.falla(true);
+        // El nombre de la preparada tampoco cabe: se da hecha, en otra carpeta.
+        let preparada = Preparada {
+            ruta: c.descarga("new"),
+        };
+        let error = instalar_appimage(c.opciones("demo", &preparada, None, true)).unwrap_err();
+        let error = error.to_string();
         assert!(error.starts_with("ENAMETOOLONG: "), "{error}");
         assert_eq!(leido(&c.actual()), "old");
         assert!(!esta(&c.acceso()));
     }
 
     #[test]
-    fn un_fallo_con_el_archivo_ya_en_su_sitio_repone_el_anterior() {
+    fn preparar_deja_la_descarga_junto_a_su_destino_y_soltarla_la_borra() {
         let c = Caso::nuevo();
         c.instalar("v1", false).confirmar().unwrap();
         let archivo = c.descarga("v2");
+        let preparada = preparar_appimage(&c.rutas, "demo", &archivo).unwrap();
+        assert!(!archivo.exists());
+        assert_eq!(
+            preparada.ruta.parent(),
+            Some(Path::new(&c.rutas.aplicaciones))
+        );
+        let ruta = preparada.ruta.to_str().unwrap().to_string();
+        assert_eq!((leido(&ruta), modo(&ruta)), ("v2".into(), 0o755));
+        assert_eq!(leido(&c.actual()), "v1");
+        drop(preparada);
+        assert_eq!(c.nuevas(), ["demo.AppImage"]);
+    }
+
+    #[test]
+    fn si_no_se_puede_preparar_no_queda_ni_la_descarga() {
+        let c = Caso::nuevo();
+        c.instalar("v1", false).confirmar().unwrap();
+        let error = solo_lectura(&c.rutas.aplicaciones, || c.falla(true));
+        assert!(error.starts_with("EACCES: "), "{error}");
+        assert_eq!(leido(&c.actual()), "v1");
+        assert_eq!(c.nuevas(), ["demo.AppImage"]);
+    }
+
+    #[test]
+    fn confirmar_intenta_borrar_las_dos_cosas_y_dice_las_que_no_pudo() {
+        let c = Caso::nuevo();
+        c.instalacion_antigua();
+        poner(&c.actual(), "old!");
+        let hecho = c.instalar("new", true);
+        let respaldo = hecho.previa.respaldo.to_str().unwrap().to_string();
+        assert!(esta(&respaldo) && esta(&c.antigua()));
+        let error = solo_lectura(&c.rutas.aplicaciones, || {
+            solo_lectura(&c.rutas.aplicaciones_antiguas, || {
+                hecho.confirmar().unwrap_err()
+            })
+        });
+        assert!(error.contains(&respaldo), "{error}");
+        assert!(error.contains(&c.antigua()), "{error}");
+
+        // Que no se pueda borrar la copia no deja también la de `~/Applications`.
+        let c = Caso::nuevo();
+        c.instalacion_antigua();
+        poner(&c.actual(), "old!");
+        let hecho = c.instalar("new", true);
+        solo_lectura(&c.rutas.aplicaciones, || hecho.confirmar().unwrap_err());
+        assert!(!esta(&c.antigua()));
+    }
+
+    #[test]
+    fn un_fallo_con_el_archivo_ya_en_su_sitio_repone_el_anterior() {
+        let c = Caso::nuevo();
+        c.instalar("v1", false).confirmar().unwrap();
+        let preparada = c.preparada("v2");
         let error = instalar_con(
-            c.opciones("demo", &archivo, None, true),
-            |origen, destino, _| {
+            c.opciones("demo", &preparada, None, true),
+            |origen, destino| {
                 fs::copy(origen, destino).unwrap();
                 Err("boom".to_string())
             },
         )
         .unwrap_err();
+        drop(preparada);
         assert_eq!(error.to_string(), "boom");
         assert_eq!(leido(&c.actual()), "v1");
         assert_eq!(c.nuevas(), ["demo.AppImage"]);
@@ -882,8 +970,8 @@ mod tests {
     fn si_tampoco_se_puede_reponer_dice_donde_quedo_la_anterior() {
         let c = Caso::nuevo();
         c.instalar("v1", false).confirmar().unwrap();
-        let archivo = c.descarga("v2");
-        let error = instalar_con(c.opciones("demo", &archivo, None, true), |_, destino, _| {
+        let preparada = c.preparada("v2");
+        let error = instalar_con(c.opciones("demo", &preparada, None, true), |_, destino| {
             fs::create_dir(destino).unwrap();
             Err("boom".to_string())
         })
@@ -912,8 +1000,8 @@ mod tests {
                 datos: datos.into(),
                 extension: "png",
             };
-            let archivo = c.descarga("v");
-            instalar_appimage(c.opciones("demo", &archivo, Some(&icono), true))
+            let preparada = c.preparada("v");
+            instalar_appimage(c.opciones("demo", &preparada, Some(&icono), true))
         };
         run("one").unwrap().deshacer().unwrap();
         assert!(!esta(&ruta));

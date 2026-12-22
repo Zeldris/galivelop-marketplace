@@ -14,7 +14,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::appimage::{
     Conservadas, FalloAppImage, OpcionesAppImage, descargar_icono, instalar_appimage,
-    migrar_appimage, quitar_appimage,
+    migrar_appimage, preparar_appimage, quitar_appimage,
 };
 use crate::archivo_registro::{con_lock_registro, escribir_registro, leer_registro};
 use crate::carga::cargar_catalogo;
@@ -67,7 +67,7 @@ pub enum Pregunta {
         archivo: String,
         tamano: u64,
     },
-    /// `install` de algo que ya está instalado de otra forma: lo anterior queda en el sistema y sin registrar.
+    /// `install` de algo que instaló un script, que nadie sabe quitar: lo anterior queda en el sistema y sin registrar.
     TipoCambiado {
         id: String,
         instalado: TipoRegistro,
@@ -264,22 +264,55 @@ pub(crate) struct Pedido<'a> {
 }
 
 impl Pedido<'_> {
-    /// Falla si, desde que se leyó `previa`, otro proceso quitó lo que se actualiza o instaló el id de otra forma:
-    /// seguir perdería el rastro de esa instalación.
+    /// Se llama antes de instalar. Falla si otro proceso quitó lo que se actualiza, o si el id consta de otra forma o,
+    /// en un deb, como otro paquete que `paquete`: seguir perdería el rastro de esa instalación.
     pub fn comprobar_registro(
         &self,
         registro: &Registro,
         nuevo: TipoRegistro,
+        paquete: Option<&str>,
     ) -> Result<(), Fallo> {
-        let id = &self.producto.id;
-        let sigue = match buscar_entrada(registro, id) {
-            None => !self.actualizando,
-            Some(hay) => hay.tipo == nuevo || self.previa.is_some_and(|p| p.tipo == hay.tipo),
+        let id = self.producto.id.as_str();
+        let choque = match buscar_entrada(registro, id) {
+            None if self.actualizando => Some(Choque::Tipo),
+            None => None,
+            Some(hay) => chocar(hay, nuevo, paquete, self.previa),
         };
-        if sigue {
-            return Ok(());
+        match choque {
+            None => Ok(()),
+            Some(Choque::Tipo) => Err(Fallo::nuevo(Clave::RegistryChanged, &[("id", id)])),
+            Some(Choque::Paquete { registrado, nuevo }) => Err(Fallo::nuevo(
+                Clave::DebPackageChanged,
+                &[("id", id), ("registered", registrado), ("package", nuevo)],
+            )),
         }
-        Err(format!("'{id}': the registry changed meanwhile; nothing was installed").into())
+    }
+}
+
+/// Lo que impide escribir una entrada encima de otra.
+enum Choque<'a> {
+    Tipo,
+    Paquete { registrado: &'a str, nuevo: &'a str },
+}
+
+/// Compara `hay` con lo que se va a apuntar. Lo de un script se sustituye si ya estaba en `previa`: la persona lo
+/// aceptó en `Pregunta::TipoCambiado`.
+fn chocar<'a>(
+    hay: &'a Entrada,
+    nuevo: TipoRegistro,
+    paquete: Option<&'a str>,
+    previa: Option<&Entrada>,
+) -> Option<Choque<'a>> {
+    if hay.tipo != nuevo {
+        let aceptado = hay.tipo == TipoRegistro::Script
+            && previa.is_some_and(|p| p.tipo == TipoRegistro::Script);
+        return (!aceptado).then_some(Choque::Tipo);
+    }
+    match (hay.paquete.as_deref(), paquete) {
+        (Some(registrado), Some(nuevo)) if registrado != nuevo => {
+            Some(Choque::Paquete { registrado, nuevo })
+        }
+        _ => None,
     }
 }
 
@@ -393,12 +426,34 @@ pub(crate) fn escribir(rutas: &Rutas, registro: &Registro) -> Result<(), String>
     escribir_registro(Path::new(&rutas.registro), registro)
 }
 
-/// Apunta lo que `deb` o `nsis` ya instalaron; el error es el motivo, para `DebNotRegistered` y `NsisNotRegistered`.
+/// Apunta lo que `deb` o `nsis` ya instalaron, salvo que entretanto otro proceso apuntara el id de otra forma o como
+/// otro paquete: pisarlo lo dejaría sin rastro. `previa` es la de `Pedido`. El error es el motivo que va en
+/// `DebNotRegistered` y `NsisNotRegistered`.
 #[allow(dead_code)]
-pub(crate) fn registrar(rutas: &Rutas, entrada: Entrada) -> Result<(), String> {
+pub(crate) fn registrar(
+    rutas: &Rutas,
+    entrada: Entrada,
+    previa: Option<&Entrada>,
+) -> Result<(), String> {
     let archivo = Path::new(&rutas.registro);
     con_lock_registro(archivo, || {
-        escribir(rutas, &con_entrada(&leer_registro(archivo)?, entrada))
+        let registro = leer_registro(archivo)?;
+        if let Some(hay) = buscar_entrada(&registro, &entrada.id) {
+            let id = &entrada.id;
+            match chocar(hay, entrada.tipo, entrada.paquete.as_deref(), previa) {
+                None => {}
+                Some(Choque::Tipo) => {
+                    return Err(format!(
+                        "another process registered '{id}' as {} meanwhile",
+                        hay.tipo.como_texto()
+                    ));
+                }
+                Some(Choque::Paquete { registrado, .. }) => {
+                    return Err(format!("'{id}' is registered as the package {registrado}"));
+                }
+            }
+        }
+        escribir(rutas, &con_entrada(&registro, entrada))
     })
 }
 
@@ -487,9 +542,15 @@ fn instalar_producto(
 ) -> Result<Instalacion, Corte> {
     ctx.seguir()?;
     let id = &producto.id;
+    let eleccion = ctx.elegir(producto);
+    // Ni la app ni `gvmarket` pueden quitar un script, así que no se puede pedir que se quite antes: se pregunta.
+    let sobre_script = !actualizando && previa.is_some_and(|p| p.tipo == TipoRegistro::Script);
+    if let Some(previa) = previa.filter(|_| !sobre_script) {
+        comprobar_tipo(ctx, &eleccion, previa)?;
+    }
     let instrucciones =
         |motivo, texto: &Option<_>| Ok(solo_instrucciones(producto, motivo, texto.as_ref()));
-    let (descarga, nuevo) = match ctx.elegir(producto) {
+    let (descarga, nuevo) = match eleccion {
         Eleccion::Appimage { download } => (download, TipoRegistro::AppImage),
         Eleccion::Deb { download } => (download, TipoRegistro::Deb),
         Eleccion::Nsis { download } => (download, TipoRegistro::Nsis),
@@ -509,13 +570,14 @@ fn instalar_producto(
                 .into());
         }
     };
-    let Some(activo) = &descarga.asset else {
-        return Err(format!("'{id}': the catalog has no file to download").into());
-    };
-    if let Some(previa) = previa.filter(|p| p.tipo != nuevo) {
+    let activo = descarga
+        .asset
+        .as_ref()
+        .expect("`elegir_descarga` solo da una AppImage, un deb o un NSIS con archivo");
+    if sobre_script {
         ctx.preguntar(Pregunta::TipoCambiado {
             id: id.clone(),
-            instalado: previa.tipo,
+            instalado: TipoRegistro::Script,
             nuevo,
         })?;
     }
@@ -525,6 +587,16 @@ fn instalar_producto(
             archivo: activo.name.clone(),
             tamano: activo.size,
         })?;
+    }
+    if let Some(previa) = previa.filter(|_| actualizando) {
+        ctx.avisar(
+            Clave::Updating,
+            &[
+                ("id", id),
+                ("from", &previa.version),
+                ("to", &producto.version),
+            ],
+        );
     }
     ctx.avisar(Clave::Downloading, &[("name", &activo.name)]);
     let descargado = descargar(ctx, rutas, id, activo)?;
@@ -590,20 +662,22 @@ fn descargar(
 }
 
 /// Coloca la AppImage y la apunta en el registro bajo un mismo lock, para que otra orden no vea ni pise una sin la
-/// otra.
+/// otra. Lo que puede tardar (el icono y copiarla a otro sistema de archivos) va antes.
 fn poner_appimage(ctx: &Contexto, rutas: &Rutas, pedido: &Pedido) -> Result<Instalado, Corte> {
     let producto = pedido.producto;
     let id = &producto.id;
     let icono = descargar_icono(Arc::clone(&ctx.transporte), &producto.icon, ctx.cancelar);
-    con_registro(rutas, |registro| {
+    ctx.seguir()?;
+    let preparada = preparar_appimage(rutas, id, pedido.archivo)?;
+    let (ruta, confirmada) = con_registro(rutas, |registro| {
         ctx.seguir()?;
-        pedido.comprobar_registro(registro, TipoRegistro::AppImage)?;
+        pedido.comprobar_registro(registro, TipoRegistro::AppImage, None)?;
         let propia = buscar_entrada(registro, id).is_some_and(|e| e.tipo == TipoRegistro::AppImage);
         let instalada = instalar_appimage(OpcionesAppImage {
             rutas,
             id,
             nombre: &producto.name,
-            archivo: pedido.archivo,
+            archivo: &preparada,
             icono: icono.as_ref(),
             propia,
         })
@@ -618,11 +692,15 @@ fn poner_appimage(ctx: &Contexto, rutas: &Rutas, pedido: &Pedido) -> Result<Inst
             .into());
         }
         let ruta = instalada.appimage.clone();
-        instalada.confirmar()?;
-        Ok(Instalado::AppImage {
-            version: producto.version.clone(),
-            ruta,
-        })
+        Ok((ruta, instalada.confirmar()))
+    })?;
+    // Ya está instalada y registrada: lo que sobra no es un fallo de la orden.
+    if let Err(motivo) = confirmada {
+        ctx.avisar(Clave::Leftovers, &[("id", id), ("reason", &motivo)]);
+    }
+    Ok(Instalado::AppImage {
+        version: producto.version.clone(),
+        ruta,
     })
 }
 
@@ -685,15 +763,6 @@ fn actualizar_entrada(
             version: entrada.version.clone(),
         });
     }
-    comprobar_tipo(ctx, producto, entrada)?;
-    ctx.avisar(
-        Clave::Updating,
-        &[
-            ("id", id),
-            ("from", &entrada.version),
-            ("to", &producto.version),
-        ],
-    );
     cerrar(instalar_producto(ctx, rutas, producto, Some(entrada), true))
         .map(Actualizacion::Intentada)
 }
@@ -724,9 +793,10 @@ fn mudar(ctx: &Contexto, rutas: &Rutas, id: &str) -> Result<(), Fallo> {
     Ok(())
 }
 
-/// `changed`: un deb en un sistema sin sus herramientas no es un cambio de tipo.
-fn comprobar_tipo(ctx: &Contexto, producto: &Producto, entrada: &Entrada) -> Result<(), Fallo> {
-    let clase = match ctx.elegir(producto) {
+/// `changed`, también en `install`: seguir dejaría sin registrar lo que hay. Un deb en un sistema sin sus herramientas
+/// no es un cambio de tipo.
+fn comprobar_tipo(ctx: &Contexto, eleccion: &Eleccion, entrada: &Entrada) -> Result<(), Fallo> {
+    let clase = match eleccion {
         Eleccion::Appimage { .. } => "appimage",
         Eleccion::Deb { .. } => "deb",
         Eleccion::Nsis { .. } => "nsis",
@@ -754,7 +824,7 @@ pub fn quitar(ctx: &Contexto, id: &str) -> Result<Retirada, Fallo> {
         TipoRegistro::Deb => deb::quitar(ctx, &rutas, entrada).map(|()| None),
         TipoRegistro::Nsis => nsis::quitar(ctx, &rutas, entrada).map(|()| None),
         TipoRegistro::Script => Err(Fallo::nuevo(Clave::CannotRemoveScript, &[("id", id)]).into()),
-        TipoRegistro::AppImage => retirar_appimage(&rutas, id),
+        TipoRegistro::AppImage => retirar_appimage(ctx, &rutas, id),
     });
     match hecho {
         Ok(conservadas) => Ok(Retirada::Hecha { conservadas }),
@@ -766,8 +836,10 @@ pub fn quitar(ctx: &Contexto, id: &str) -> Result<Retirada, Fallo> {
 
 /// Primero el registro: si falla no se borró nada, y si falla lo de después solo quedan archivos sueltos. Los archivos
 /// se borran con el lock tomado, para no llevarse los de una instalación que empiece ahora.
-fn retirar_appimage(rutas: &Rutas, id: &str) -> Result<Option<Conservadas>, Corte> {
+fn retirar_appimage(ctx: &Contexto, rutas: &Rutas, id: &str) -> Result<Option<Conservadas>, Corte> {
     con_registro(rutas, |registro| {
+        // Se pudo cancelar mientras se esperaba el lock.
+        ctx.seguir()?;
         // Pudo dejar de ser una AppImage mientras se esperaba el lock.
         if buscar_entrada(registro, id).is_none_or(|e| e.tipo != TipoRegistro::AppImage) {
             return Err(no_instalado(id).into());
@@ -833,6 +905,14 @@ pub(crate) mod doble {
             self.progresos.borrow_mut().push((id.into(), bytes, total));
             (self.al_avanzar)(bytes);
         }
+    }
+
+    /// Escribe `entrada` sin mirar lo que hay, como haría otro proceso.
+    pub fn apuntar(rutas: &Rutas, entrada: Entrada) {
+        con_registro(rutas, |registro| {
+            Ok(escribir(rutas, &con_entrada(registro, entrada))?)
+        })
+        .unwrap();
     }
 
     /// Una casa temporal con su catálogo, y los dobles de la red, los procesos y la persona.
@@ -917,7 +997,7 @@ pub(crate) mod doble {
                 "2026-01-01T00:00:00.000Z",
                 paquete.map(Into::into),
             );
-            registrar(&self.rutas, entrada).unwrap();
+            apuntar(&self.rutas, entrada);
         }
 
         /// Lo que queda en la carpeta de las descargas.
@@ -963,6 +1043,7 @@ mod tests {
 
     use super::doble::*;
     use super::*;
+    use crate::ejecutor::FalloArranque;
     use crate::ejecutor::doble::EjecutorDoble;
     use crate::https::dobles::{Canal, Doble, bytes, respuesta};
     use crate::rutas::{ruta_acceso, ruta_appimage, ruta_appimage_antigua};
@@ -1114,7 +1195,13 @@ mod tests {
         );
         assert_eq!(entrada.instalado_el, "2025-12-11T10:00:00.123Z");
         assert!(banco.interfaz.preguntas.borrow().is_empty());
-        assert_eq!(banco.interfaz.claves(), [Clave::Downloading]);
+        assert_eq!(
+            *banco.interfaz.avisos.borrow(),
+            [Mensaje::nuevo(
+                Clave::Downloading,
+                &[("name", "a.AppImage")]
+            )]
+        );
         assert_eq!(*banco.interfaz.progresos.borrow(), [("demo".into(), 4, 4)]);
         assert_eq!(banco.temporales(), 0);
     }
@@ -1278,9 +1365,29 @@ mod tests {
     }
 
     #[test]
-    fn instalar_sobre_otro_tipo_pregunta_antes_de_descargar() {
+    fn instalar_sobre_otro_tipo_se_rechaza_como_al_actualizar() {
         let mut banco = banco(&[app("demo", "v1.0.0", b"bits")]);
         banco.registrar("demo", TipoRegistro::Deb, "v0.9.0", Some("demo-pkg"));
+        assert_eq!(
+            clave(instalar(&banco.contexto(), "demo")),
+            Clave::TypeChanged
+        );
+        // Las instrucciones de un script acabarían en lo mismo.
+        banco.catalogar(&[guion("demo", "v1.0.0")]);
+        banco.ejecutor = EjecutorDoble::con(&APT, |_, _| unreachable!());
+        assert_eq!(
+            clave(instalar(&banco.contexto(), "demo")),
+            Clave::TypeChanged
+        );
+        assert!(banco.interfaz.preguntas.borrow().is_empty());
+        assert!(banco.transporte.llamadas.lock().unwrap().is_empty());
+        assert_eq!(tags(&banco), [par("demo", "v0.9.0")]);
+    }
+
+    #[test]
+    fn instalar_sobre_un_script_pregunta_antes_de_descargar() {
+        let mut banco = banco(&[app("demo", "v1.0.0", b"bits")]);
+        banco.registrar("demo", TipoRegistro::Script, "v0.9.0", None);
         banco.interfaz = InterfazDoble::con(|_| false);
         assert_eq!(
             instalar(&banco.contexto(), "demo"),
@@ -1290,7 +1397,7 @@ mod tests {
             *banco.interfaz.preguntas.borrow(),
             [Pregunta::TipoCambiado {
                 id: "demo".into(),
-                instalado: TipoRegistro::Deb,
+                instalado: TipoRegistro::Script,
                 nuevo: TipoRegistro::AppImage,
             }]
         );
@@ -1312,10 +1419,12 @@ mod tests {
         banco.interfaz.al_avanzar = Box::new(move |_| {
             let tipo = TipoRegistro::Deb;
             let entrada = Entrada::nueva("demo", tipo, "3", "v3", "x", Some("demo-pkg".into()));
-            registrar(&rutas, entrada).unwrap();
+            apuntar(&rutas, entrada);
         });
-        let porque = motivo(instalar(&banco.contexto(), "demo"));
-        assert!(porque.contains("the registry changed"), "{porque}");
+        assert_eq!(
+            instalar(&banco.contexto(), "demo"),
+            Err(Fallo::nuevo(Clave::RegistryChanged, &[("id", "demo")]))
+        );
         assert_eq!(banco.registro().productos[0].tipo, TipoRegistro::Deb);
         assert!(!appimage(&banco, "demo").exists());
         assert_eq!(banco.temporales(), 0);
@@ -1324,10 +1433,13 @@ mod tests {
         let mut banco = con_version_nueva();
         let rutas = banco.rutas.clone();
         banco.interfaz.al_avanzar = Box::new(move |_| {
-            retirar_appimage(&rutas, "demo").unwrap();
+            con_registro(&rutas, |registro| {
+                escribir(&rutas, &sin_entrada(registro, "demo"))?;
+                Ok(quitar_appimage(&rutas, "demo")?)
+            })
+            .unwrap();
         });
-        let porque = motivo(uno(&banco));
-        assert!(porque.contains("the registry changed"), "{porque}");
+        assert_eq!(clave(uno(&banco)), Clave::RegistryChanged);
         assert!(tags(&banco).is_empty());
         assert!(!appimage(&banco, "demo").exists());
     }
@@ -1338,7 +1450,7 @@ mod tests {
         let rutas = banco.rutas.clone();
         banco.interfaz.al_avanzar = Box::new(move |_| {
             let entrada = Entrada::nueva("otra", TipoRegistro::Script, "1", "v1", "x", None);
-            registrar(&rutas, entrada).unwrap();
+            apuntar(&rutas, entrada);
         });
         instalar(&banco.contexto(), "demo").unwrap();
         assert_eq!(tags(&banco), [par("otra", "v1"), par("demo", "v1.0.0")]);
@@ -1429,7 +1541,7 @@ mod tests {
             instalar(&banco.contexto(), "demo"),
             Ok(Instalacion::Cancelada)
         );
-        assert!(!appimage(&banco, "demo").exists());
+        assert!(!Path::new(&banco.rutas.aplicaciones).exists());
         assert!(tags(&banco).is_empty());
         assert_eq!(banco.temporales(), 0);
     }
@@ -1480,6 +1592,7 @@ mod tests {
             uno(&banco),
             Ok(Actualizacion::Intentada(Instalacion::Instrucciones(hecho)))
         );
+        assert!(banco.interfaz.avisos.borrow().is_empty());
         assert_eq!(clave(quitar(&ctx, "demo")), Clave::CannotRemoveScript);
         let estado = listar(&ctx).unwrap().productos.remove(0).estado;
         assert!(matches!(estado, Estado::Actualizable(e) if e.tipo == TipoRegistro::Script));
@@ -1577,7 +1690,14 @@ mod tests {
         ));
         assert_eq!(contenido(&appimage(&banco, "demo")), "new!");
         assert_eq!(tags(&banco), [par("demo", "v2.0.0")]);
-        assert!(banco.interfaz.claves().contains(&Clave::Updating));
+        let valores = [("id", "demo"), ("from", "1.0.0"), ("to", "2.0.0")];
+        assert_eq!(
+            *banco.interfaz.avisos.borrow(),
+            [
+                Mensaje::nuevo(Clave::Updating, &valores),
+                Mensaje::nuevo(Clave::Downloading, &[("name", "a.AppImage")]),
+            ]
+        );
         let pedidas = banco.transporte.llamadas.lock().unwrap().len();
         assert_eq!(
             uno(&banco),
@@ -1653,6 +1773,10 @@ mod tests {
         assert_eq!(clave(uno(&banco)), Clave::DebUpdateToolsMissing);
         banco.ejecutor = EjecutorDoble::con(&APT, |_, _| unreachable!());
         assert_eq!(clave(uno(&banco)), Clave::TypeChanged);
+        // Sobre un script solo se sigue en `install`.
+        banco.catalogar(&[app("demo", "v2.0.0", b"bits")]);
+        banco.registrar("demo", TipoRegistro::Script, "v1.0.0", None);
+        assert_eq!(clave(uno(&banco)), Clave::TypeChanged);
         assert_eq!(tags(&banco), [par("demo", "v1.0.0")]);
         assert!(banco.transporte.llamadas.lock().unwrap().is_empty());
         assert!(banco.interfaz.preguntas.borrow().is_empty());
@@ -1723,7 +1847,7 @@ mod tests {
         let mut rutas = banco.rutas.clone();
         rutas.registro = format!("{}/{}", rutas.datos, "r".repeat(245));
         fs::copy(&banco.rutas.registro, &rutas.registro).unwrap();
-        let Err(Corte::Fallo(fallo)) = retirar_appimage(&rutas, "demo") else {
+        let Err(Corte::Fallo(fallo)) = retirar_appimage(&banco.contexto(), &rutas, "demo") else {
             panic!("no falló");
         };
         let porque = motivo::<()>(Err(fallo));
@@ -1736,7 +1860,7 @@ mod tests {
         let banco = con_version_nueva();
         banco.registrar("demo", TipoRegistro::Deb, "v3.0.0", Some("demo-pkg"));
         assert_eq!(
-            retirar_appimage(&banco.rutas, "demo"),
+            retirar_appimage(&banco.contexto(), &banco.rutas, "demo"),
             Err(no_instalado("demo").into())
         );
         assert_eq!(tags(&banco), [par("demo", "v3.0.0")]);
@@ -1754,13 +1878,334 @@ mod tests {
         assert_eq!(tags(&banco), [par("demo", "v1.0.0")]);
     }
 
+    /// Tiene el lock del registro como otro proceso hasta que `listo` o 4 s; antes de soltarlo, cancela la orden.
+    /// Da si `listo` llegó a cumplirse.
+    fn cancelar_en_la_espera<T>(
+        banco: &Banco,
+        listo: impl Fn() -> bool + Send,
+        orden: impl FnOnce() -> T,
+    ) -> (bool, T) {
+        let lock = PathBuf::from(format!("{}.lock", banco.rutas.registro));
+        fs::create_dir_all(lock.parent().unwrap()).unwrap();
+        fs::write(&lock, "otro").unwrap();
+        let cancelar = Arc::clone(&banco.cancelar);
+        thread::scope(|ambito| {
+            let hilo = ambito.spawn(move || {
+                let mut visto = false;
+                for _ in 0..400 {
+                    visto = listo();
+                    if visto {
+                        break;
+                    }
+                    thread::sleep(Duration::from_millis(10));
+                }
+                cancelar.store(true, Ordering::SeqCst);
+                fs::remove_file(&lock).unwrap();
+                visto
+            });
+            let sale = orden();
+            (hilo.join().unwrap(), sale)
+        })
+    }
+
     #[test]
-    fn un_deb_y_un_nsis_llegan_a_su_modulo_con_la_descarga_y_no_la_dejan() {
-        let mut banco = banco(&[deb("demo", "v1.0.0")]);
-        banco.ejecutor = EjecutorDoble::con(&APT, |_, _| Ok((1, String::new())));
-        assert!(instalar(&banco.contexto(), "demo").is_err());
-        assert_eq!(*banco.transporte.llamadas.lock().unwrap(), [URL]);
+    fn cancelar_mientras_se_espera_el_lock_no_quita_nada() {
+        let banco = con_version_nueva();
+        let desde = std::time::Instant::now();
+        let (_, sale) = cancelar_en_la_espera(
+            &banco,
+            move || desde.elapsed() > Duration::from_millis(300),
+            || quitar(&banco.contexto(), "demo"),
+        );
+        assert_eq!(sale, Ok(Retirada::Cancelada));
+        assert_eq!(contenido(&appimage(&banco, "demo")), "bits");
+        assert_eq!(tags(&banco), [par("demo", "v1.0.0")]);
+    }
+
+    #[test]
+    fn la_appimage_llega_a_su_carpeta_antes_de_tomar_el_lock_y_no_queda_si_se_cancela() {
+        let banco = banco(&[app("demo", "v1.0.0", b"bits")]);
+        let aplicaciones = PathBuf::from(&banco.rutas.aplicaciones);
+        let copiada = || {
+            fs::read_dir(&aplicaciones).is_ok_and(|mut hay| {
+                hay.any(|e| fs::read(e.unwrap().path()).is_ok_and(|datos| datos == b"bits"))
+            })
+        };
+        let (visto, sale) =
+            cancelar_en_la_espera(&banco, copiada, || instalar(&banco.contexto(), "demo"));
+        assert!(visto, "se copia con el lock tomado");
+        assert_eq!(sale, Ok(Instalacion::Cancelada));
+        assert_eq!(fs::read_dir(&aplicaciones).unwrap().count(), 0);
         assert_eq!(banco.temporales(), 0);
-        assert!(tags(&banco).is_empty());
+    }
+
+    thread_local! {
+        static CARPETAS: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+    }
+
+    /// Actualiza `demo` sin que se pueda escribir en `carpetas` desde que la AppImage está en su sitio: el reloj corre
+    /// entre colocarla y escribir su entrada.
+    fn actualizar_bloqueando(banco: &Banco, carpetas: &[&str]) -> Result<Actualizacion, Fallo> {
+        CARPETAS.set(carpetas.iter().map(|c| (*c).to_string()).collect());
+        fn poner_modo(modo: u32) {
+            CARPETAS.with_borrow(|carpetas| {
+                for carpeta in carpetas {
+                    fs::set_permissions(carpeta, fs::Permissions::from_mode(modo)).unwrap();
+                }
+            });
+        }
+        let ahora = || {
+            poner_modo(0o500);
+            UNIX_EPOCH
+        };
+        let ctx = Contexto {
+            ahora,
+            ..banco.contexto()
+        };
+        let sale = actualizar(&ctx, Some("demo")).unwrap().remove(0).resultado;
+        poner_modo(0o700);
+        let _ = fs::remove_file(format!("{}.lock", banco.rutas.registro));
+        sale
+    }
+
+    fn respaldo(banco: &Banco) -> String {
+        let mut hay = fs::read_dir(&banco.rutas.aplicaciones).unwrap();
+        let ruta = hay.find_map(|e| {
+            let ruta = e.unwrap().path();
+            (ruta.extension()? == "bak").then_some(ruta)
+        });
+        ruta.expect("sin respaldo").to_str().unwrap().into()
+    }
+
+    #[test]
+    fn si_no_se_borra_lo_que_sobra_queda_instalada_y_se_avisa() {
+        let banco = con_version_nueva();
+        let sale = actualizar_bloqueando(&banco, &[&banco.rutas.aplicaciones]);
+        assert!(
+            matches!(sale, Ok(Actualizacion::Intentada(Instalacion::Hecha(_)))),
+            "{sale:?}"
+        );
+        assert_eq!(contenido(&appimage(&banco, "demo")), "new!");
+        assert_eq!(tags(&banco), [par("demo", "v2.0.0")]);
+        let avisos = banco.interfaz.avisos.borrow();
+        let ultimo = avisos.last().unwrap();
+        assert_eq!(ultimo.clave, Clave::Leftovers);
+        assert_eq!(ultimo.valores[0], ("id", "demo".into()));
+        let porque = &ultimo.valores[1].1;
+        assert!(porque.contains(&respaldo(&banco)), "{porque}");
+    }
+
+    #[test]
+    fn si_no_se_puede_deshacer_dice_donde_quedo_la_version_anterior() {
+        let banco = con_version_nueva();
+        let porque = motivo(actualizar_bloqueando(
+            &banco,
+            &[&banco.rutas.datos, &banco.rutas.aplicaciones],
+        ));
+        let copia = respaldo(&banco);
+        assert_eq!(contenido(Path::new(&copia)), "bits");
+        assert!(porque.starts_with("EACCES"), "{porque}");
+        assert!(porque.contains("; could not undo: "), "{porque}");
+        assert!(porque.ends_with(&copia), "{porque}");
+    }
+
+    #[test]
+    fn registrar_no_pisa_lo_que_otro_proceso_apunto_de_otra_forma() {
+        let nueva = |tipo, paquete: Option<&str>| {
+            Entrada::nueva("demo", tipo, "2", "v2", "x", paquete.map(Into::into))
+        };
+        let (deb, nsis) = (TipoRegistro::Deb, TipoRegistro::Nsis);
+        let paquete = Some("demo-pkg");
+        for (hay, su_paquete, entrada, dice) in [
+            (
+                TipoRegistro::AppImage,
+                None,
+                nueva(deb, paquete),
+                "appimage",
+            ),
+            (TipoRegistro::AppImage, None, nueva(nsis, None), "appimage"),
+            (TipoRegistro::Script, None, nueva(deb, paquete), "script"),
+            (deb, Some("otro-pkg"), nueva(deb, paquete), "otro-pkg"),
+        ] {
+            let banco = banco(&[]);
+            banco.registrar("demo", hay, "v1", su_paquete);
+            let porque = registrar(&banco.rutas, entrada, None).unwrap_err();
+            assert!(porque.contains(dice), "{porque}");
+            // Va dentro de «apt instaló… pero no se pudo registrar».
+            assert!(!porque.contains("nothing was installed"), "{porque}");
+            assert_eq!(tags(&banco), [par("demo", "v1")]);
+        }
+        let banco = banco(&[]);
+        registrar(&banco.rutas, nueva(deb, paquete), None).unwrap();
+        registrar(&banco.rutas, nueva(deb, paquete), None).unwrap();
+        // El script que la persona aceptó sustituir.
+        banco.registrar("demo", TipoRegistro::Script, "v1", None);
+        let previa = banco.registro().productos.remove(0);
+        registrar(&banco.rutas, nueva(deb, paquete), Some(&previa)).unwrap();
+        assert_eq!(tags(&banco), [par("demo", "v2")]);
+    }
+
+    /// Llama a `usar` con el pedido de `demo`, cuya descarga es un archivo cualquiera.
+    fn con_pedido<T>(
+        banco: &Banco,
+        previa: Option<&Entrada>,
+        usar: impl FnOnce(&Contexto, &Pedido) -> T,
+    ) -> T {
+        let ctx = banco.contexto();
+        let catalogo = ctx.cargar().unwrap();
+        let producto = &catalogo.products[0];
+        let descarga = &producto.platforms[&banco.plataforma][0];
+        let archivo = banco.carpeta.0.join("descarga");
+        fs::write(&archivo, b"bits").unwrap();
+        let pedido = Pedido {
+            producto,
+            activo: descarga.asset.as_ref().unwrap(),
+            instrucciones: descarga.instructions.as_ref(),
+            archivo: &archivo,
+            previa,
+            actualizando: false,
+        };
+        usar(&ctx, &pedido)
+    }
+
+    #[test]
+    fn comprobar_registro_mira_el_tipo_y_el_paquete() {
+        let banco = banco(&[deb("demo", "v2.0.0")]);
+        banco.registrar("demo", TipoRegistro::Deb, "v1.0.0", Some("demo-pkg"));
+        let registro = banco.registro();
+        let comprobar = |previa, nuevo, paquete| {
+            con_pedido(&banco, previa, |_, pedido| {
+                pedido.comprobar_registro(&registro, nuevo, paquete)
+            })
+        };
+        let previa = &registro.productos[0];
+        for previa in [None, Some(previa)] {
+            assert_eq!(
+                comprobar(previa, TipoRegistro::Deb, Some("demo-pkg")),
+                Ok(())
+            );
+            let valores = [
+                ("id", "demo"),
+                ("registered", "demo-pkg"),
+                ("package", "otro"),
+            ];
+            assert_eq!(
+                comprobar(previa, TipoRegistro::Deb, Some("otro")),
+                Err(Fallo::nuevo(Clave::DebPackageChanged, &valores))
+            );
+            // Que ya fuera de otro tipo al empezar no lo hace sustituible.
+            assert_eq!(
+                clave(comprobar(previa, TipoRegistro::AppImage, None)),
+                Clave::RegistryChanged
+            );
+        }
+    }
+
+    #[test]
+    fn con_la_orden_cancelada_no_se_llega_a_preguntar() {
+        let banco = banco(&[]);
+        banco.cancelar.store(true, Ordering::SeqCst);
+        let pregunta = Pregunta::QuitarNsis { id: "demo".into() };
+        assert_eq!(banco.contexto().preguntar(pregunta), Err(Corte::Cancelada));
+        assert!(banco.interfaz.preguntas.borrow().is_empty());
+    }
+
+    #[test]
+    fn mudar_no_toca_lo_que_dejo_de_ser_una_appimage() {
+        let banco = banco(&[]);
+        banco.registrar("demo", TipoRegistro::Deb, "v1.0.0", Some("demo-pkg"));
+        let antigua = poner_antigua(&banco, "demo");
+        assert_eq!(mudar(&banco.contexto(), &banco.rutas, "demo"), Ok(()));
+        assert_eq!(contenido(&antigua), "old");
+        assert!(!appimage(&banco, "demo").exists());
+        assert!(banco.interfaz.avisos.borrow().is_empty());
+    }
+
+    /// `demo` como deb o como NSIS, en su plataforma y con procesos que no arrancan y dicen de qué sistema eran.
+    fn con_instalador(tipo: TipoRegistro) -> Banco {
+        let mut banco = if tipo == TipoRegistro::Deb {
+            banco(&[deb("demo", "v1.0.0")])
+        } else {
+            let asset = activo("a.exe", URL, b"bits");
+            let descarga = json!([{ "type": "nsis", "asset": asset }]);
+            let mut banco = banco(&[producto("demo", "v1.0.0", "windows-x64", descarga)]);
+            banco.plataforma = Plataforma::WindowsX64;
+            banco
+        };
+        banco.ejecutor = EjecutorDoble::con(&APT, |programa, _| {
+            let de_apt = APT.iter().any(|nombre| programa.ends_with(nombre));
+            Err(FalloArranque {
+                pide_elevacion: false,
+                motivo: if de_apt { "apt" } else { "windows" }.into(),
+            })
+        });
+        banco
+    }
+
+    /// `instalar_producto` con las rutas de Linux: las de Windows no existen aquí.
+    fn instalar_demo(banco: &Banco) -> Result<Instalacion, Corte> {
+        let ctx = banco.contexto();
+        let catalogo = ctx.cargar().unwrap();
+        instalar_producto(&ctx, &banco.rutas, &catalogo.products[0], None, false)
+    }
+
+    #[test]
+    fn cancelar_con_un_deb_o_un_nsis_ya_descargado_no_llega_a_su_modulo() {
+        for tipo in [TipoRegistro::Deb, TipoRegistro::Nsis] {
+            let mut banco = con_instalador(tipo);
+            let cancelar = Arc::clone(&banco.cancelar);
+            banco.interfaz.al_avanzar = Box::new(move |_| {
+                // Da tiempo a que la descarga acabe antes de cancelar.
+                thread::sleep(Duration::from_millis(200));
+                cancelar.store(true, Ordering::SeqCst);
+            });
+            assert_eq!(instalar_demo(&banco), Err(Corte::Cancelada));
+            assert!(banco.ejecutor.llamadas.lock().unwrap().is_empty());
+            assert_eq!(banco.temporales(), 0);
+        }
+    }
+
+    #[test]
+    fn un_deb_y_un_nsis_llegan_a_su_modulo_en_cada_orden() {
+        // Lo que se espera es lo que contesta cada módulo llamado directamente, sea lo que sea.
+        let tipos = [TipoRegistro::Deb, TipoRegistro::Nsis];
+        let puestos = tipos.map(|tipo| {
+            let banco = con_instalador(tipo);
+            let esperado = con_pedido(&banco, None, |ctx, pedido| match tipo {
+                TipoRegistro::Deb => deb::instalar(ctx, &banco.rutas, pedido),
+                _ => nsis::instalar(ctx, &banco.rutas, pedido),
+            });
+            let esperado = esperado.expect_err("instaló sin procesos");
+            banco.transporte.llamadas.lock().unwrap().clear();
+            assert_eq!(instalar_demo(&banco).as_ref(), Err(&esperado));
+            assert_eq!(*banco.transporte.llamadas.lock().unwrap(), [URL]);
+            assert_eq!(banco.temporales(), 0);
+            assert!(tags(&banco).is_empty());
+            esperado
+        });
+        assert_ne!(puestos[0], puestos[1]);
+
+        let quitados = tipos.map(|tipo| {
+            let banco = con_instalador(tipo);
+            let paquete = (tipo == TipoRegistro::Deb).then_some("demo-pkg");
+            banco.registrar("demo", tipo, "v1.0.0", paquete);
+            let entrada = banco.registro().productos.remove(0);
+            // `quitar` calcula las rutas de la plataforma, y las de Windows no existen aquí.
+            let ctx = Contexto {
+                plataforma: Plataforma::LinuxX64,
+                ..banco.contexto()
+            };
+            let esperado = match tipo {
+                TipoRegistro::Deb => deb::quitar(&ctx, &banco.rutas, &entrada),
+                _ => nsis::quitar(&ctx, &banco.rutas, &entrada),
+            };
+            let Err(Corte::Fallo(esperado)) = esperado else {
+                panic!("{esperado:?}");
+            };
+            assert_eq!(quitar(&ctx, "demo").as_ref(), Err(&esperado));
+            assert_eq!(tags(&banco), [par("demo", "v1.0.0")]);
+            esperado
+        });
+        assert_ne!(quitados[0], quitados[1]);
     }
 }

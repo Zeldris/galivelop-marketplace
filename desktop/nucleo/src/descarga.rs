@@ -105,6 +105,31 @@ impl Drop for Temporal<'_> {
     }
 }
 
+fn en_hex(huella: Sha256) -> String {
+    huella
+        .finalize()
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
+}
+
+/// La sha256 de `ruta` en hexadecimal, leída por bloques: `deb` y `nsis` la repiten justo antes de ejecutar.
+#[allow(dead_code)]
+pub(crate) fn sha256_archivo(ruta: &Path) -> Result<String, String> {
+    let en_disco = |e: io::Error| format!("{}: {e}", ruta.display());
+    let mut archivo = File::open(ruta).map_err(en_disco)?;
+    let mut huella = Sha256::new();
+    let mut bufer = vec![0; BLOQUE];
+    loop {
+        match archivo.read(&mut bufer) {
+            Ok(0) => return Ok(en_hex(huella)),
+            Ok(n) => huella.update(&bufer[..n]),
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
+            Err(e) => return Err(en_disco(e)),
+        }
+    }
+}
+
 fn crear_privado(ruta: &Path) -> io::Result<File> {
     let mut opciones = OpenOptions::new();
     opciones.write(true).create_new(true);
@@ -200,11 +225,7 @@ pub fn descargar_activo(
         ));
     }
     let publicada = activo.sha256.as_deref().filter(|s| !s.is_empty());
-    let calculada: String = huella
-        .finalize()
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect();
+    let calculada = en_hex(huella);
     if publicada.is_some_and(|s| s != calculada) {
         return Err(format!(
             "{}: sha256 does not match the catalog",
@@ -290,6 +311,21 @@ mod tests {
             let modo = fs::metadata(&hecho.archivo).unwrap().permissions().mode();
             assert_eq!(modo & 0o777, 0o600);
         }
+    }
+
+    #[test]
+    fn la_sha256_de_un_archivo_es_la_de_todos_sus_bloques() {
+        let carpeta = Carpeta::new();
+        let ruta = carpeta.0.join("a");
+        assert!(sha256_archivo(&ruta).is_err());
+        fs::write(&ruta, CUERPO).unwrap();
+        assert_eq!(sha256_archivo(&ruta).unwrap(), SHA);
+        // `head -c 200000 /dev/zero | sha256sum`: más de tres bloques.
+        fs::write(&ruta, vec![0; 200_000]).unwrap();
+        assert_eq!(
+            sha256_archivo(&ruta).unwrap(),
+            "4cbbd9be0cba685835755f827758705db5a413c5494c34262cd25946a73e7582"
+        );
     }
 
     #[test]

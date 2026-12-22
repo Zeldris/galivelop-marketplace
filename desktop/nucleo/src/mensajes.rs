@@ -365,6 +365,21 @@ mensajes! {
         gl: "'{id}' non ten un desinstalador que gvmarket poida executar (non hai clave '{id}' no rexistro de Windows); quítao desde os axustes de Windows.",
         en: "'{id}' has no uninstaller that gvmarket can run (no key '{id}' in the Windows registry); remove it from Windows settings.",
     }
+    RegistryChanged = "registryChanged" {
+        es: "El registro de '{id}' cambió mientras tanto; no se instaló nada.",
+        gl: "O rexistro de '{id}' cambiou mentres tanto; non se instalou nada.",
+        en: "The registry entry of '{id}' changed meanwhile; nothing was installed.",
+    }
+    RemovedNotUnregistered = "removedNotUnregistered" {
+        es: "'{id}' se desinstaló, pero no se pudo quitar su entrada del registro: {reason}",
+        gl: "'{id}' desinstalouse, pero non se puido quitar a súa entrada do rexistro: {reason}",
+        en: "'{id}' was uninstalled, but its entry could not be removed from the registry: {reason}",
+    }
+    Leftovers = "leftovers" {
+        es: "'{id}' quedó instalado, pero no se pudo borrar lo que sobra de la versión anterior: {reason}",
+        gl: "'{id}' quedou instalado, pero non se puido borrar o que sobra da versión anterior: {reason}",
+        en: "'{id}' is installed, but what is left of the previous version could not be deleted: {reason}",
+    }
 }
 
 #[cfg(test)]
