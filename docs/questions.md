@@ -374,7 +374,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-42
 - Refs: MK15
-- Status: open
+- Status: answered
 - Asked: 2026-12-22
 - Question: Si un programa NSIS ya se desinstaló desde los ajustes de Windows (no queda su clave en el registro de Windows), ¿puede «Quitar» ofrecer olvidar la entrada? Hoy pide desinstalar algo que ya no está y la entrada solo se va reinstalando.
 - Recommendation: Sí, preguntando antes, en la app y en gvmarket: sin clave no queda nada que desinstalar. Cambia la decisión 37.
+- Answer: Sí, preguntando antes, en la app y en gvmarket
+- Answered: 2026-12-22

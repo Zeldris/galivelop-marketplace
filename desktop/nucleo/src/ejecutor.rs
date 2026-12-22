@@ -11,12 +11,13 @@ pub struct FalloArranque {
 
 /// Siempre sin shell: `args` llega tal cual al programa.
 pub trait Ejecutor: Send + Sync {
-    /// Corre `programa` hasta que acaba y da su código de salida; uno terminado por una señal da 1.
+    /// Corre `programa` hasta que acaba y da su código de salida; uno terminado por una señal da 128 más su número, como
+    /// en un shell: un 1 es siempre una respuesta del programa.
     fn ejecutar(&self, programa: &str, args: &[String]) -> Result<i32, FalloArranque>;
     /// Como `ejecutar`, y además da la salida estándar (UTF-8; lo que no lo es pasa a U+FFFD).
     fn capturar(&self, programa: &str, args: &[String]) -> Result<(i32, String), FalloArranque>;
-    /// Si hay un ejecutable con ese nombre en el `PATH`.
-    fn existe(&self, nombre: &str) -> bool;
+    /// Si `programa`, un nombre que se busca en el `PATH` o una ruta absoluta, es un ejecutable.
+    fn existe(&self, programa: &str) -> bool;
 }
 
 #[cfg(test)]

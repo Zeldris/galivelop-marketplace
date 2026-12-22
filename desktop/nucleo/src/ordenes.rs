@@ -330,9 +330,9 @@ impl Contexto<'_> {
     /// Sin terminal no hay `sudo`: solo vale `pkexec`.
     fn puede_deb(&self) -> bool {
         self.plataforma == Plataforma::LinuxX64
-            && ["apt-get", "dpkg-deb", "pkexec"]
+            && [deb::APT_GET, deb::DPKG_DEB, deb::PKEXEC]
                 .iter()
-                .all(|nombre| self.ejecutor.existe(nombre))
+                .all(|programa| self.ejecutor.existe(programa))
     }
 
     fn elegir<'p>(&self, producto: &'p Producto) -> Eleccion<'p> {
@@ -1053,7 +1053,7 @@ mod tests {
     const URL: &str = "https://x.test/a";
     const URL_B: &str = "https://x.test/b";
     const LINUX: &str = "linux-x64";
-    const APT: [&str; 3] = ["apt-get", "dpkg-deb", "pkexec"];
+    const APT: [&str; 3] = [deb::APT_GET, deb::DPKG_DEB, deb::PKEXEC];
 
     fn app(id: &str, tag: &str, contenido: &[u8]) -> Value {
         app_en(id, tag, URL, contenido)
@@ -1622,12 +1622,19 @@ mod tests {
             (Motivo::Plugin, None, "https://x.test/rel/plug".into())
         );
         // Sin `pkexec` no vale con tener `apt-get`: la app no tiene terminal para `sudo`.
-        banco.ejecutor =
-            EjecutorDoble::con(&["apt-get", "dpkg-deb", "sudo"], |_, _| unreachable!());
-        assert_eq!(
-            instrucciones(&banco, "paquete").0,
-            Motivo::DebSinHerramientas
-        );
+        // Ni con uno que está en el `PATH` pero no en `/usr/bin`, que es el que se arranca.
+        for hay in [
+            [deb::APT_GET, deb::DPKG_DEB, "sudo"],
+            [deb::APT_GET, deb::DPKG_DEB, "pkexec"],
+            ["apt-get", deb::DPKG_DEB, deb::PKEXEC],
+            [deb::APT_GET, "dpkg-deb", deb::PKEXEC],
+        ] {
+            banco.ejecutor = EjecutorDoble::con(&hay, |_, _| unreachable!());
+            assert_eq!(
+                instrucciones(&banco, "paquete").0,
+                Motivo::DebSinHerramientas
+            );
+        }
         assert_eq!(
             clave(instalar(&banco.contexto(), "ventana")),
             Clave::Unsupported
@@ -2136,7 +2143,7 @@ mod tests {
             banco
         };
         banco.ejecutor = EjecutorDoble::con(&APT, |programa, _| {
-            let de_apt = APT.iter().any(|nombre| programa.ends_with(nombre));
+            let de_apt = APT.contains(&programa);
             Err(FalloArranque {
                 pide_elevacion: false,
                 motivo: if de_apt { "apt" } else { "windows" }.into(),
