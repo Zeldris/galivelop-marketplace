@@ -429,7 +429,6 @@ pub(crate) fn escribir(rutas: &Rutas, registro: &Registro) -> Result<(), String>
 /// Apunta lo que `deb` o `nsis` ya instalaron, salvo que entretanto otro proceso apuntara el id de otra forma o como
 /// otro paquete: pisarlo lo dejaría sin rastro. `previa` es la de `Pedido`. El error es el motivo que va en
 /// `DebNotRegistered` y `NsisNotRegistered`.
-#[allow(dead_code)]
 pub(crate) fn registrar(
     rutas: &Rutas,
     entrada: Entrada,
