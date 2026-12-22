@@ -92,9 +92,9 @@ fn pedir(
 }
 
 /// Borra el temporal salvo que la descarga acabe bien.
-struct Temporal<'a> {
-    ruta: &'a Path,
-    conservar: bool,
+pub(crate) struct Temporal<'a> {
+    pub(crate) ruta: &'a Path,
+    pub(crate) conservar: bool,
 }
 
 impl Drop for Temporal<'_> {
