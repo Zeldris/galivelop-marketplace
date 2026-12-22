@@ -17,3 +17,10 @@ serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = { version = "=1.0.157", features = ["preserve_order", "float_roundtrip"] }
 # Valida las URL como `new URL` (estándar WHATWG). Fijada el 2026-12-22: https://crates.io/crates/url/2.5.9
 url = "=2.5.9"
+# HTTPS bloqueante con rustls y las raíces de Mozilla. Sin `gzip`: el tamaño y la sha256 son los de los bytes servidos.
+# Fijada el 2026-12-22: https://crates.io/crates/ureq/3.6.0
+ureq = { version = "=3.6.0", default-features = false, features = ["rustls"] }
+# Fijada el 2026-12-22: https://crates.io/crates/sha2/0.11.3
+sha2 = "=0.11.3"
+# Nombres de temporales y token del lock. Fijada el 2026-12-22: https://crates.io/crates/getrandom/0.4.4
+getrandom = "=0.4.4"
