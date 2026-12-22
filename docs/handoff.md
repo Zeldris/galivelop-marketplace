@@ -11,7 +11,7 @@
 | **Rama** | `claude/v050-mk15`, desde `version/0.5.0` (`4cebede`, PR 22 fusionado) |
 | **Fase / tarea** | 0.4.0 en `main` (PR 21, 2026-12-21, sin subir `package.json` ni etiquetar, como la 0.3.0). Empieza la 0.5.0: MK25, MK26, MK15. MK9 en espera de otros repos. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | `main` en `55d7cab` (0.4.0, PR 21, CI verde) |
-| **Siguiente paso** | MK15 (plan de 7 pasos en `docs/design/marketplace.md`, «App de escritorio (MK15)»; Q-39 a Q-41 contestadas). Paso 1 hecho: esqueleto de `desktop/`, iconos, check y CI con Rust. Sigue el paso 2, núcleo puro (validación y `chooseDownload`, registro, rutas, mensajes, `.desktop`, `typeChanged`) con `fixtures/client/` compartido con los tests TS, a un `gw-worker`; después, revisión de bloque de los pasos 1 y 2. Cargo, siempre por `bash desktop/cargo.sh`. Presupuesto de compactaciones de MK15: 3 |
+| **Siguiente paso** | MK15 (plan de 7 pasos en `docs/design/marketplace.md`, «App de escritorio (MK15)»; Q-39 a Q-41 contestadas). Pasos 1 (esqueleto) y 2 (núcleo puro: `catalogo`, `registro`, `rutas`, `mensajes`, `escritorio`, con casos compartidos en `fixtures/client/`) hechos y revisados. Sigue el paso 3, núcleo con efectos (HTTPS, descarga, escritura atómica del registro y lock compatible con el de TS), a un `gw-worker`; antes, lee los pendientes de MK15 en `docs/records/pending.md` (lectura de JSON). Cargo, siempre por `bash desktop/cargo.sh`. Presupuesto de compactaciones de MK15: 3 |
 | **Check** | `bash .claude/gw/scripts/check.sh` (workflows, tests, tipos, build, y fmt, clippy y tests de `desktop/`), antes `npm ci`: verde |
 
 Peticiones de MK8 (las sigue MK9): terminal `P-ws75p0`, shared-dealer `P-wffbca`, image-generator `P-5p8wmc`,
