@@ -30,14 +30,10 @@ pub(super) fn instalar(ctx: &Contexto, rutas: &Rutas, pedido: &Pedido) -> Result
     colocar(pedido.archivo, archivo, 0o600)?;
 
     // Los demás procesos de la persona pueden escribir en él: el que se lee, el que se acepta y el que recibe apt
-    // tienen que ser el mismo, y el del catálogo si este trae su sha256.
+    // tienen que ser el que se descargó.
     let publicada = activo.sha256.clone().filter(|s| !s.is_empty());
-    let esperada = match &publicada {
-        Some(sha256) => sha256.clone(),
-        None => sha256_archivo(archivo)?,
-    };
     let sin_cambios = |nombre: &str| -> Result<(), Corte> {
-        if sha256_archivo(archivo)? == esperada {
+        if sha256_archivo(archivo)? == pedido.sha256 {
             return Ok(());
         }
         Err(Fallo::nuevo(Clave::DebChanged, &[("package", nombre)]).into())
@@ -289,6 +285,8 @@ mod tests {
     use std::path::PathBuf;
     use std::sync::Arc;
     use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::thread;
+    use std::time::Duration;
 
     use serde_json::json;
 
@@ -360,14 +358,23 @@ mod tests {
 
     /// `primera` en la primera simulación y `luego` en las demás.
     fn simulaciones(banco: &mut Banco, primera: (i32, &'static str), luego: (i32, &'static str)) {
+        secuencia(banco, vec![primera, luego]);
+    }
+
+    /// Una respuesta por simulación; la última vale también para las que sigan.
+    fn secuencia(banco: &mut Banco, respuestas: Vec<(i32, &'static str)>) {
         let van = AtomicUsize::new(0);
         sustituir(banco, move |programa, _| {
             (programa == "apt-get").then(|| {
-                let primero = van.fetch_add(1, Ordering::SeqCst) == 0;
-                let (codigo, salida) = if primero { primera } else { luego };
+                let i = van.fetch_add(1, Ordering::SeqCst);
+                let (codigo, salida) = respuestas[i.min(respuestas.len() - 1)];
                 Ok((codigo, salida.into()))
             })
         });
+    }
+
+    fn sha256_de(contenido: &[u8]) -> String {
+        activo("", "", contenido)["sha256"].as_str().unwrap().into()
     }
 
     fn deb(banco: &Banco) -> PathBuf {
@@ -398,6 +405,11 @@ mod tests {
     fn llamadas(banco: &Banco) -> Vec<String> {
         let llamadas = banco.ejecutor.llamadas.lock().unwrap();
         llamadas.iter().map(|l| l.join(" ")).collect()
+    }
+
+    fn simuladas(banco: &Banco) -> usize {
+        let llamadas = llamadas(banco);
+        llamadas.iter().filter(|l| l.starts_with("apt-get")).count()
     }
 
     fn con_pkexec(banco: &Banco) -> bool {
@@ -486,7 +498,7 @@ mod tests {
                 format!("pkexec apt-get install -y {ruta}"),
             ]
         );
-        let sha256 = activo("", "", b"bits")["sha256"].as_str().map(String::from);
+        let sha256 = Some(sha256_de(b"bits"));
         assert_eq!(
             *banco.interfaz.preguntas.borrow(),
             [Pregunta::InstalarDeb {
@@ -570,7 +582,38 @@ mod tests {
         }
     }
 
-    /// Llama a `instalar` de este módulo con un temporal con `contenido` y el id `id`.
+    #[test]
+    fn un_archivo_cambiado_en_la_segunda_simulacion_no_se_instala() {
+        // Lo cambia otro proceso mientras se simula, o después, mientras se espera el lock que él tiene.
+        for (con_sha256, con_lock) in [(true, false), (false, false), (true, true), (false, true)] {
+            let mut banco = banco();
+            catalogar(&banco, con_sha256);
+            let (archivo, van) = (deb(&banco), AtomicUsize::new(0));
+            let lock = format!("{}.lock", banco.rutas.registro);
+            sustituir(&mut banco, move |programa, _| {
+                if programa == "apt-get" && van.fetch_add(1, Ordering::SeqCst) == 1 {
+                    if con_lock {
+                        fs::write(&lock, "otro").unwrap();
+                        let (lock, archivo) = (lock.clone(), archivo.clone());
+                        thread::spawn(move || {
+                            thread::sleep(Duration::from_millis(200));
+                            fs::write(archivo, "otro").unwrap();
+                            fs::remove_file(lock).unwrap();
+                        });
+                    } else {
+                        fs::write(&archivo, "otro").unwrap();
+                    }
+                }
+                None
+            });
+            let valores = [("package", "demo-app")];
+            assert_eq!(poner(&banco), Err(falla(Clave::DebChanged, &valores)));
+            assert_eq!((simuladas(&banco), con_pkexec(&banco)), (2, false));
+            assert!(registrado(&banco).is_empty());
+        }
+    }
+
+    /// Llama a `instalar` de este módulo con el id `id` y un temporal con `contenido`, que al descargarse tenía `bits`.
     fn directo(banco: &Banco, id: &str, contenido: &str) -> Result<Instalado, Corte> {
         let ctx = banco.contexto();
         let mut producto = ctx.cargar().unwrap().products.remove(0);
@@ -583,6 +626,7 @@ mod tests {
             activo: descarga.asset.as_ref().unwrap(),
             instrucciones: None,
             archivo: &archivo,
+            sha256: &sha256_de(b"bits"),
             previa: None,
             actualizando: false,
         };
@@ -590,15 +634,18 @@ mod tests {
     }
 
     #[test]
-    fn un_archivo_que_no_es_el_del_catalogo_no_llega_a_dpkg_deb() {
-        let banco = banco();
-        let valores = [("package", "demo_2.0_amd64.deb")];
-        assert_eq!(
-            directo(&banco, "demo", "evil"),
-            Err(falla(Clave::DebChanged, &valores).into())
-        );
-        assert!(llamadas(&banco).is_empty());
-        assert!(!deb(&banco).exists());
+    fn un_archivo_que_no_es_el_descargado_no_llega_a_dpkg_deb() {
+        for con_sha256 in [true, false] {
+            let banco = banco();
+            catalogar(&banco, con_sha256);
+            let valores = [("package", "demo_2.0_amd64.deb")];
+            assert_eq!(
+                directo(&banco, "demo", "evil"),
+                Err(falla(Clave::DebChanged, &valores).into())
+            );
+            assert!(llamadas(&banco).is_empty());
+            assert!(!deb(&banco).exists());
+        }
     }
 
     #[test]
@@ -721,6 +768,60 @@ mod tests {
             assert_eq!(quitados(&banco), dos);
             assert_eq!(con_pkexec(&banco), acepta);
         }
+    }
+
+    #[test]
+    fn se_pregunta_hasta_que_dos_simulaciones_seguidas_coinciden() {
+        let cambia = |banco: &mut Banco| {
+            let [uno, dos, tres] = ["Remv uno [1]\n", "Remv dos [1]\n", "Remv tres [1]\n"];
+            secuencia(banco, vec![(0, uno), (0, dos), (0, tres), (0, tres)]);
+        };
+        let tres = [["uno"], ["dos"], ["tres"]];
+
+        let mut banco = banco();
+        cambia(&mut banco);
+        assert_eq!(poner(&banco), hecha());
+        assert_eq!(quitados(&banco), tres);
+        assert_eq!((simuladas(&banco), con_pkexec(&banco)), (4, true));
+
+        let mut banco = ya_puesto("demo-app");
+        cambia(&mut banco);
+        assert_eq!(sacar(&banco), SACADA);
+        assert_eq!(quitados(&banco), tres);
+        assert_eq!((simuladas(&banco), con_pkexec(&banco)), (4, true));
+    }
+
+    #[test]
+    fn un_paquete_mas_que_se_instala_tambien_se_pregunta() {
+        let cambia = |banco: &mut Banco| {
+            simulaciones(
+                banco,
+                (0, "Remv x [1]\n"),
+                (0, "Remv x [1]\nInst liby (1)\n"),
+            );
+        };
+        let instalados = |banco: &Banco| -> Vec<Vec<String>> {
+            let preguntas = banco.interfaz.preguntas.borrow();
+            preguntas
+                .iter()
+                .map(|pregunta| match pregunta {
+                    Pregunta::InstalarDeb { se_instalan, .. }
+                    | Pregunta::QuitarDeb { se_instalan, .. } => se_instalan.clone(),
+                    otra => panic!("{otra:?}"),
+                })
+                .collect()
+        };
+        let dos = [vec![], vec!["liby".to_owned()]];
+
+        let mut banco = banco();
+        cambia(&mut banco);
+        assert_eq!(poner(&banco), hecha());
+        assert_eq!(instalados(&banco), dos);
+
+        let mut banco = ya_puesto("demo-app");
+        cambia(&mut banco);
+        assert_eq!(sacar(&banco), SACADA);
+        assert_eq!(instalados(&banco), dos);
     }
 
     #[test]

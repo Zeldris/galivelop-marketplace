@@ -52,6 +52,8 @@ pub struct Descargado {
     pub archivo: PathBuf,
     /// Había una sha256 publicada y coincide; si no, solo se comprobó el tamaño.
     pub verificado: bool,
+    /// La de los bytes recibidos, en hexadecimal: con ella se nota si otro proceso cambia luego el archivo.
+    pub sha256: String,
 }
 
 enum Mensaje {
@@ -237,6 +239,7 @@ pub fn descargar_activo(
     Ok(Descargado {
         archivo: ruta,
         verificado,
+        sha256: calculada,
     })
 }
 
@@ -294,6 +297,7 @@ mod tests {
         opciones.progreso = Some(Box::new(move |b, t| apunta.lock().unwrap().push((b, t))));
         let hecho = descargar_activo(sirve(200, CUERPO), &activo(), opciones).unwrap();
         assert!(hecho.verificado);
+        assert_eq!(hecho.sha256, SHA);
         assert_eq!(fs::read(&hecho.archivo).unwrap(), CUERPO);
         assert_eq!(hecho.archivo.parent(), Some(dentro.as_path()));
         let nombre = hecho.archivo.file_name().unwrap().to_str().unwrap();
@@ -337,6 +341,7 @@ mod tests {
         let opciones = OpcionesDescarga::en(&carpeta.0);
         let hecho = descargar_activo(sirve(200, CUERPO), &sin, opciones).unwrap();
         assert!(!hecho.verificado);
+        assert_eq!(hecho.sha256, SHA);
     }
 
     #[test]

@@ -258,6 +258,8 @@ pub(crate) struct Pedido<'a> {
     pub instrucciones: Option<&'a TextoLocalizado>,
     /// El temporal ya comprobado; se puede mover, y si sigue ahí al acabar lo borra `ordenes`.
     pub archivo: &'a Path,
+    /// La que se calculó al descargarlo, y la del catálogo si la publica: lo que se ejecuta tiene que seguir siéndolo.
+    pub sha256: &'a str,
     /// La entrada del registro antes de preguntar y descargar.
     pub previa: Option<&'a Entrada>,
     pub actualizando: bool,
@@ -609,6 +611,7 @@ fn instalar_producto(
         activo,
         instrucciones: descarga.instructions.as_ref(),
         archivo: &descargado.archivo,
+        sha256: &descargado.sha256,
         previa,
         actualizando,
     };
@@ -2061,6 +2064,7 @@ mod tests {
             activo: descarga.asset.as_ref().unwrap(),
             instrucciones: descarga.instructions.as_ref(),
             archivo: &archivo,
+            sha256: &crate::descarga::sha256_archivo(&archivo).unwrap(),
             previa,
             actualizando: false,
         };

@@ -35,13 +35,11 @@ pub(super) fn instalar(ctx: &Contexto, rutas: &Rutas, pedido: &Pedido) -> Result
         conservar: false,
     };
 
-    // Mientras se pregunta, otros procesos de la persona pueden escribir el archivo: tiene que ser siempre el del
-    // catálogo o, si no publica su sha256, el que se descargó.
-    let descargada = sha256_archivo(&programa)?;
-    let esperada = activo.sha256.as_ref().unwrap_or(&descargada);
-    let sin_cambios = || Ok(sha256_archivo(&programa)? == *esperada);
+    // Mientras se pregunta, otros procesos de la persona pueden escribir el archivo: tiene que ser siempre el que
+    // se descargó.
+    let sin_cambios = || Ok(sha256_archivo(&programa)? == pedido.sha256);
     let cambiado = || Corte::from(Fallo::nuevo(Clave::NsisChanged, &[("id", id)]));
-    if descargada != *esperada {
+    if !sin_cambios()? {
         return Err(cambiado());
     }
     ctx.preguntar(Pregunta::InstalarNsis {
@@ -64,7 +62,8 @@ pub(super) fn instalar(ctx: &Contexto, rutas: &Rutas, pedido: &Pedido) -> Result
         ctx.ejecutor,
         ctx.entorno,
         Some(&sin_cambios),
-    )?;
+    )
+    .map_err(|motivo| Fallo::from(motivo).con_instrucciones(pedido.instrucciones))?;
     if codigo != 0 {
         return Err(
             Fallo::nuevo(Clave::NsisFailed, &[("code", &codigo.to_string())])
@@ -116,14 +115,16 @@ pub(super) fn quitar(ctx: &Contexto, rutas: &Rutas, entrada: &Entrada) -> Result
 // Los casos, uno por test:
 // - instalar: se mueve a `.exe`, se pregunta con los datos del catálogo, corre con `/S`, sin el lock y se registra;
 //   actualizar cambia la entrada; un no, y cancelar en la pregunta o esperando el lock, no corren nada; el archivo
-//   distinto antes de preguntar, durante la pregunta (con y sin sha256 publicada) o antes de elevar no se corre; el
-//   registro cambiado entretanto para antes de correr; un código distinto de cero y un arranque fallido no registran;
-//   cancelar con el instalador en marcha registra igual; si no se puede registrar, se dice; el `.exe` nunca queda.
+//   distinto antes de preguntar, durante la pregunta, esperando el lock o antes de elevar (con y sin sha256 publicada)
+//   no se corre; el registro cambiado entretanto para antes de correr; un código distinto de cero y un arranque fallido
+//   no registran y dan las instrucciones; un id malo no mueve nada; cancelar con el instalador en marcha registra igual;
+//   si no se puede registrar, se dice; el `.exe` nunca queda.
 // - quitar: corre la orden del registro de Windows sin el lock y borra la entrada; sin cadena, con una que no se puede
 //   analizar, con un no, cancelando o si el desinstalador falla, la entrada sigue; lo que otro proceso apuntó o quitó
 //   entretanto se respeta; si no se puede escribir, se dice que ya está desinstalado.
 #[cfg(all(test, unix))]
 mod tests {
+    use std::path::PathBuf;
     use std::sync::Arc;
     use std::sync::atomic::Ordering;
     use std::thread;
@@ -163,32 +164,51 @@ mod tests {
         banco
     }
 
-    /// Llama a `instalar` con `contenido` como descarga. Comprueba siempre que no queda ni ella ni el `.exe`.
+    /// Llama a `instalar` con `contenido` en el archivo de la descarga, que al llegar tenía `bits`. Comprueba siempre
+    /// que no queda ni él ni el `.exe`.
     fn poner(
         banco: &Banco,
         contenido: &[u8],
         previa: Option<&Entrada>,
         actualizando: bool,
     ) -> Result<Instalado, Corte> {
+        let sale = directo(banco, "demo", contenido, previa, actualizando);
+        assert!(!parte(banco).exists());
+        assert!(!Path::new(&programa(banco)).exists());
+        sale
+    }
+
+    /// El archivo de la descarga.
+    fn parte(banco: &Banco) -> PathBuf {
+        Path::new(&banco.rutas.datos).join("descarga.part")
+    }
+
+    /// Como `poner`, con el id `id` y sin comprobar nada.
+    fn directo(
+        banco: &Banco,
+        id: &str,
+        contenido: &[u8],
+        previa: Option<&Entrada>,
+        actualizando: bool,
+    ) -> Result<Instalado, Corte> {
         let ctx = banco.contexto();
-        let catalogo = ctx.cargar().unwrap();
-        let producto = &catalogo.products[0];
+        let mut producto = ctx.cargar().unwrap().products.remove(0);
+        producto.id = id.into();
         let descarga = &producto.platforms[&banco.plataforma][0];
-        let archivo = Path::new(&banco.rutas.datos).join("descarga.part");
+        let archivo = parte(banco);
         crear_carpeta(&archivo).unwrap();
         fs::write(&archivo, contenido).unwrap();
+        let descargado = publicado();
         let pedido = Pedido {
-            producto,
+            producto: &producto,
             activo: descarga.asset.as_ref().unwrap(),
             instrucciones: descarga.instructions.as_ref(),
             archivo: &archivo,
+            sha256: descargado["sha256"].as_str().unwrap(),
             previa,
             actualizando,
         };
-        let sale = instalar(&ctx, &banco.rutas, &pedido);
-        assert!(!archivo.exists());
-        assert!(!Path::new(&programa(banco)).exists());
-        sale
+        instalar(&ctx, &banco.rutas, &pedido)
     }
 
     fn programa(banco: &Banco) -> String {
@@ -329,12 +349,27 @@ mod tests {
     }
 
     #[test]
-    fn si_no_es_el_del_catalogo_ni_se_pregunta() {
+    fn si_no_es_el_descargado_ni_se_pregunta() {
+        for asset in [publicado(), sin_sha256()] {
+            let banco = banco(asset);
+            assert_eq!(
+                fallo(poner(&banco, b"otro", None, false)),
+                Fallo::nuevo(Clave::NsisChanged, &[("id", "demo")])
+            );
+            assert!(banco.interfaz.preguntas.borrow().is_empty());
+            assert!(llamadas(&banco).is_empty());
+        }
+    }
+
+    #[test]
+    fn un_id_malo_no_mueve_nada() {
         let banco = banco(publicado());
         assert_eq!(
-            fallo(poner(&banco, b"otro", None, false)),
-            Fallo::nuevo(Clave::NsisChanged, &[("id", "demo")])
+            fallo(directo(&banco, "../x", b"bits", None, false)),
+            Fallo::from("'../x': not a valid product id".to_owned())
         );
+        assert_eq!(fs::read(parte(&banco)).unwrap(), b"bits");
+        assert!(!Path::new(&banco.rutas.datos).join("installers").exists());
         assert!(banco.interfaz.preguntas.borrow().is_empty());
         assert!(llamadas(&banco).is_empty());
     }
@@ -420,6 +455,31 @@ mod tests {
     }
 
     #[test]
+    fn si_cambia_mientras_se_espera_el_lock_no_se_corre() {
+        for asset in [publicado(), sin_sha256()] {
+            let mut banco = banco(asset);
+            let (ruta, lock) = (programa(&banco), format!("{}.lock", banco.rutas.registro));
+            banco.interfaz = InterfazDoble::con(move |_| {
+                // Otro proceso tiene el lock; antes de soltarlo, el archivo cambia.
+                fs::write(&lock, "otro").unwrap();
+                let (ruta, lock) = (ruta.clone(), lock.clone());
+                thread::spawn(move || {
+                    thread::sleep(Duration::from_millis(200));
+                    fs::write(ruta, "malo").unwrap();
+                    fs::remove_file(lock).unwrap();
+                });
+                true
+            });
+            assert_eq!(
+                fallo(poner(&banco, b"bits", None, false)),
+                Fallo::nuevo(Clave::NsisChanged, &[("id", "demo")])
+            );
+            assert!(llamadas(&banco).is_empty());
+            assert!(registrados(&banco).is_empty());
+        }
+    }
+
+    #[test]
     fn cancelar_mientras_se_espera_el_lock_no_corre_nada() {
         let mut banco = banco(publicado());
         let lock = format!("{}.lock", banco.rutas.registro);
@@ -466,13 +526,12 @@ mod tests {
     }
 
     #[test]
-    fn un_instalador_que_no_arranca_dice_por_que() {
+    fn un_instalador_que_no_arranca_dice_por_que_y_da_las_instrucciones() {
         let mut banco = banco(publicado());
         banco.ejecutor = corre(|_, _| no_arranca(false, "ENOENT"));
-        assert_eq!(
-            fallo(poner(&banco, b"bits", None, false)),
-            Fallo::from("ENOENT".to_owned())
-        );
+        let fallo = fallo(poner(&banco, b"bits", None, false));
+        assert_eq!(fallo.mensaje, Fallo::from("ENOENT".to_owned()).mensaje);
+        assert_eq!(fallo.instrucciones.len(), 1);
         assert!(registrados(&banco).is_empty());
     }
 
