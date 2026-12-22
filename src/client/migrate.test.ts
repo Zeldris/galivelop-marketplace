@@ -237,6 +237,22 @@ describe('update moves what was installed in ~/Applications', () => {
     pointsAt(appImagePath(paths, 'demo'));
   });
 
+  it('a failure keeps the only copy when ~/Applications is a link to the new folder', async () => {
+    await register();
+    mkdirSync(paths.applicationsDir, { recursive: true });
+    symlinkSync(paths.applicationsDir, paths.oldApplicationsDir);
+    mkdirSync(paths.desktopDir, { recursive: true });
+    writeFileSync(appImagePath(paths, 'demo'), 'old!');
+    writeFileSync(desktopPath(paths, 'demo'), desktopEntry('demo', 'D', oldAppImagePath(paths, 'demo')));
+    chmodSync(paths.desktopDir, 0o500);
+    try {
+      expect(await update(undefined, deps(), { catalog: catalog() })).toBe(1);
+    } finally {
+      chmodSync(paths.desktopDir, 0o700);
+    }
+    expect(read(appImagePath(paths, 'demo'))).toBe('old!');
+  });
+
   it('leaves a file put in ~/Applications after the move, on update and on remove', async () => {
     await oldInstall();
     await update(undefined, deps(), { catalog: catalog() });

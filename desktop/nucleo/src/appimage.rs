@@ -6,7 +6,8 @@ use std::fs;
 use std::io::{self, ErrorKind, Read};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::sync::mpsc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self, RecvTimeoutError};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -17,11 +18,15 @@ use crate::disco::{
 };
 use crate::escritorio::{MARCA, argumento_exec, entrada_desktop};
 use crate::https::{Transporte, https_get};
-use crate::rutas::{Rutas, ruta_acceso, ruta_appimage, ruta_appimage_antigua, ruta_icono};
+use crate::rutas::{
+    Rutas, es_extension_icono, ruta_acceso, ruta_appimage, ruta_appimage_antigua, ruta_icono,
+};
 
 const MAXIMO_ICONO: usize = 1024 * 1024;
 /// Plazo total del icono: es opcional y una respuesta parada no puede dejar la instalación esperando.
 const PLAZO_ICONO: Duration = Duration::from_secs(30);
+/// Cada cuánto se mira la cancelación mientras no llega el icono.
+const SONDEO: Duration = Duration::from_millis(50);
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum FalloAppImage {
@@ -135,6 +140,8 @@ fn mirar(rutas: &Rutas, id: &str) -> Result<Visto, String> {
         && !apunta_antigua
         && (texto.is_none() || propio);
     let existe_actual = hay_actual.is_some();
+    // Una carpeta con ese nombre nunca es nuestra.
+    let es_carpeta = hay_actual.as_ref().is_some_and(fs::Metadata::is_dir);
     Ok(Visto {
         acceso_ajeno: texto.is_some() && !propio,
         alias,
@@ -142,6 +149,7 @@ fn mirar(rutas: &Rutas, id: &str) -> Result<Visto, String> {
         apunta_antigua,
         existe_actual,
         actual_nuestra: existe_actual
+            && !es_carpeta
             && !ambigua
             && (alias || apunta_nueva || iguales || (!antigua_es_archivo && !apunta_antigua)),
         antigua_nuestra: antigua_es_archivo && !ambigua && (!apunta_nueva || iguales),
@@ -253,16 +261,51 @@ fn repuntar(acceso: &str, texto: &str, antigua: &str, actual: &str) -> Result<()
     escribir_atomico(Path::new(acceso), nuevas.join("\n").as_bytes())
 }
 
-/// Los bytes del icono, o nada: no llega, no es 2xx, pasa de 1 MiB o vence el plazo. Se pide en un hilo, como el
-/// catálogo (`carga.rs`); abandonado, termina en el siguiente bloque o al vencer el plazo por lectura del transporte.
-fn traer_icono(transporte: Arc<dyn Transporte>, url: &str, plazo: Duration) -> Option<Vec<u8>> {
+#[derive(Debug, PartialEq, Eq)]
+pub struct Icono {
+    pub datos: Vec<u8>,
+    /// `png` o `svg`.
+    pub extension: &'static str,
+}
+
+/// El icono de `url` (png o svg por su ruta, 1 MiB como mucho), o nada: es opcional. La espera acaba también al
+/// ponerse `cancelar`. Se llama antes de `instalar_appimage`, fuera del lock del registro.
+pub fn descargar_icono(
+    transporte: Arc<dyn Transporte>,
+    url: &str,
+    cancelar: &AtomicBool,
+) -> Option<Icono> {
+    let ruta = Url::parse(url).ok()?.path().to_ascii_lowercase();
+    let extension = ["png", "svg"]
+        .into_iter()
+        .find(|e| ruta.ends_with(&format!(".{e}")))?;
+    let datos = traer_icono(transporte, url, PLAZO_ICONO, cancelar)?;
+    Some(Icono { datos, extension })
+}
+
+/// Se pide en un hilo, como el catálogo (`carga.rs`); abandonado, termina en el siguiente bloque o al vencer el plazo
+/// por lectura del transporte.
+fn traer_icono(
+    transporte: Arc<dyn Transporte>,
+    url: &str,
+    plazo: Duration,
+    cancelar: &AtomicBool,
+) -> Option<Vec<u8>> {
     let limite = Instant::now() + plazo;
     let (envio, recibo) = mpsc::channel();
     let url = url.to_string();
     thread::spawn(move || {
         let _ = envio.send(pedir_icono(transporte.as_ref(), &url, limite));
     });
-    recibo.recv_timeout(plazo).ok()?
+    while !cancelar.load(Ordering::SeqCst) {
+        let resto = limite.saturating_duration_since(Instant::now());
+        match recibo.recv_timeout(resto.min(SONDEO)) {
+            Ok(datos) => return datos,
+            Err(RecvTimeoutError::Timeout) if !resto.is_zero() => {}
+            Err(_) => return None,
+        }
+    }
+    None
 }
 
 fn pedir_icono(transporte: &dyn Transporte, url: &str, limite: Instant) -> Option<Vec<u8>> {
@@ -284,31 +327,14 @@ fn pedir_icono(transporte: &dyn Transporte, url: &str, limite: Instant) -> Optio
     None
 }
 
-/// `installIcon`: es opcional, cualquier fallo lo deja fuera.
-fn instalar_icono(
-    rutas: &Rutas,
-    id: &str,
-    url: &str,
-    transporte: Arc<dyn Transporte>,
-) -> Option<String> {
-    let ruta = Url::parse(url).ok()?.path().to_ascii_lowercase();
-    let extension = ["png", "svg"]
-        .into_iter()
-        .find(|e| ruta.ends_with(&format!(".{e}")))?;
-    let datos = traer_icono(transporte, url, PLAZO_ICONO)?;
-    let destino = ruta_icono(rutas, id, extension).ok()?;
-    escribir_atomico(Path::new(&destino), &datos).ok()?;
-    Some(destino)
-}
-
 pub struct OpcionesAppImage<'a> {
     pub rutas: &'a Rutas,
     pub id: &'a str,
     pub nombre: &'a str,
     /// El temporal ya verificado por la descarga.
     pub archivo: &'a Path,
-    pub icono_url: Option<&'a str>,
-    pub transporte: Arc<dyn Transporte>,
+    /// Lo que dio `descargar_icono`.
+    pub icono: Option<&'a Icono>,
     /// El registro lista este id como AppImage: lo que dejó `gvmarket` se puede sustituir, y quitar de
     /// `~/Applications`.
     pub propia: bool,
@@ -320,14 +346,28 @@ struct Previa {
     respaldo: PathBuf,
     habia: bool,
     acceso: Option<Vec<u8>>,
+    /// El icono escrito y lo que había en su sitio.
+    icono: Option<(PathBuf, Option<Vec<u8>>)>,
 }
 
 impl Previa {
     fn reponer(&self, appimage: &str, acceso: &str) -> Result<(), String> {
-        borrar(Path::new(appimage))?;
+        // Encima del nuevo, sin borrar antes: si falla, queda uno de los dos en su sitio.
         if self.habia {
-            fs::rename(&self.respaldo, appimage)
-                .map_err(|e| fallo_disco("rename", &self.respaldo, &e))?;
+            fs::rename(&self.respaldo, appimage).map_err(|e| {
+                format!(
+                    "{}; the previous version is at {}",
+                    fallo_disco("rename", Path::new(appimage), &e),
+                    self.respaldo.display()
+                )
+            })?;
+        } else {
+            borrar(Path::new(appimage))?;
+        }
+        match &self.icono {
+            Some((ruta, Some(previo))) => escribir_atomico(ruta, previo)?,
+            Some((ruta, None)) => borrar(ruta)?,
+            None => {}
         }
         // La entrada de menú vuelve a como estaba: podía apuntar a la copia de `~/Applications`.
         match &self.acceso {
@@ -337,6 +377,8 @@ impl Previa {
     }
 }
 
+/// Una instalación hecha y sin cerrar: hay que confirmarla o deshacerla.
+#[must_use]
 #[derive(Debug)]
 pub struct Instalada {
     pub appimage: String,
@@ -364,17 +406,38 @@ impl Instalada {
     }
 }
 
-/// `installAppImage`. Si falla, el temporal se borra y queda lo que había.
+/// Escribe el icono y devuelve dónde y qué había; uno que no se puede escribir se deja fuera.
+fn escribir_icono(rutas: &Rutas, id: &str, icono: &Icono) -> Option<(PathBuf, Option<Vec<u8>>)> {
+    let destino = ruta_icono(rutas, id, icono.extension).ok()?;
+    let previo = si_esta("open", &destino, fs::read(&destino)).ok()?;
+    let destino = PathBuf::from(destino);
+    escribir_atomico(&destino, &icono.datos).ok()?;
+    Some((destino, previo))
+}
+
+/// `installAppImage`, sin red: el icono llega ya descargado, así que se puede llamar con el lock del registro tomado.
+/// Si falla, el temporal se borra y queda lo que había.
 pub fn instalar_appimage(opciones: OpcionesAppImage) -> Result<Instalada, FalloAppImage> {
+    instalar_con(opciones, colocar)
+}
+
+/// `poner` se sustituye en los tests: un fallo con el archivo ya en su sitio no se puede provocar ahí.
+fn instalar_con(
+    opciones: OpcionesAppImage,
+    poner: impl FnOnce(&Path, &Path, u32) -> Result<(), String>,
+) -> Result<Instalada, FalloAppImage> {
     let archivo = opciones.archivo;
-    let hecho = instalar(opciones);
+    let hecho = instalar(opciones, poner);
     if hecho.is_err() {
         let _ = borrar(archivo);
     }
     hecho
 }
 
-fn instalar(opciones: OpcionesAppImage) -> Result<Instalada, FalloAppImage> {
+fn instalar(
+    opciones: OpcionesAppImage,
+    poner: impl FnOnce(&Path, &Path, u32) -> Result<(), String>,
+) -> Result<Instalada, FalloAppImage> {
     let OpcionesAppImage {
         rutas, id, propia, ..
     } = opciones;
@@ -407,35 +470,41 @@ fn instalar(opciones: OpcionesAppImage) -> Result<Instalada, FalloAppImage> {
         respaldo: hermano(Path::new(&appimage), "bak")?,
         habia: false,
         acceso: visto.contenido,
+        icono: None,
+    };
+    // Si no se puede apartar, no hay nada que deshacer: lo que hay se queda.
+    crear_carpeta(Path::new(&appimage))?;
+    previa.habia = match fs::rename(&appimage, &previa.respaldo) {
+        Ok(()) => true,
+        Err(error) if error.kind() == ErrorKind::NotFound => false,
+        Err(error) => {
+            return Err(fallo_disco("rename", Path::new(&appimage), &error).into());
+        }
     };
     let puesto = (|| {
-        crear_carpeta(Path::new(&appimage))?;
-        previa.habia = match fs::rename(&appimage, &previa.respaldo) {
-            Ok(()) => true,
-            Err(error) if error.kind() == ErrorKind::NotFound => false,
-            Err(error) => return Err(fallo_disco("rename", Path::new(&appimage), &error)),
-        };
-        colocar(opciones.archivo, Path::new(&appimage), 0o755)?;
-        let icono = opciones
-            .icono_url
-            .and_then(|url| instalar_icono(rutas, id, url, opciones.transporte));
-        let entrada = entrada_desktop(id, opciones.nombre, &appimage, icono.as_deref());
-        escribir_atomico(Path::new(&acceso), entrada.as_bytes())?;
-        Ok(icono.is_some())
+        poner(opciones.archivo, Path::new(&appimage), 0o755)?;
+        previa.icono = opciones
+            .icono
+            .and_then(|icono| escribir_icono(rutas, id, icono));
+        let icono = previa.icono.as_ref().and_then(|(ruta, _)| ruta.to_str());
+        let entrada = entrada_desktop(id, opciones.nombre, &appimage, icono);
+        escribir_atomico(Path::new(&acceso), entrada.as_bytes())
     })();
     match puesto {
-        Ok(icono_instalado) => Ok(Instalada {
+        Ok(()) => Ok(Instalada {
             sobrante: (propia && visto.antigua_nuestra).then_some(visto.antigua),
             appimage,
             acceso,
-            icono_instalado,
+            icono_instalado: previa.icono.is_some(),
             previa,
         }),
-        Err(error) => {
-            // El error que importa es el primero.
-            let _ = previa.reponer(&appimage, &acceso);
-            Err(FalloAppImage::Otro(error))
-        }
+        Err(error) => Err(FalloAppImage::Otro(
+            match previa.reponer(&appimage, &acceso) {
+                Ok(()) => error,
+                // El error que importa es el primero; el otro dice dónde quedó lo que había.
+                Err(otro) => format!("{error}; could not undo: {otro}"),
+            },
+        )),
     }
 }
 
@@ -478,12 +547,7 @@ fn quitar_iconos(carpeta: &str, id: &str) -> Result<(), String> {
         let de_este = nombre
             .to_str()
             .and_then(|n| n.strip_prefix(&prefijo))
-            .is_some_and(|extension| {
-                (1..=5).contains(&extension.len())
-                    && extension
-                        .bytes()
-                        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
-            });
+            .is_some_and(es_extension_icono);
         if de_este {
             borrar(&entrada.path())?;
         }
@@ -503,6 +567,7 @@ mod tests {
     use crate::rutas::rutas_cliente;
 
     const ICONO: &str = "https://x.test/i.png";
+    const TS: &str = include_str!("../../../src/client/install.ts");
 
     struct Caso {
         carpeta: Carpeta,
@@ -544,15 +609,29 @@ mod tests {
             icono_url: Option<&str>,
             propia: bool,
         ) -> Result<Instalada, FalloAppImage> {
-            instalar_appimage(OpcionesAppImage {
+            let icono = icono_url.and_then(|url| self.icono(url));
+            instalar_appimage(self.opciones(id, archivo, icono.as_ref(), propia))
+        }
+
+        fn icono(&self, url: &str) -> Option<Icono> {
+            descargar_icono(Arc::clone(&self.doble) as _, url, &AtomicBool::new(false))
+        }
+
+        fn opciones<'a>(
+            &'a self,
+            id: &'a str,
+            archivo: &'a Path,
+            icono: Option<&'a Icono>,
+            propia: bool,
+        ) -> OpcionesAppImage<'a> {
+            OpcionesAppImage {
                 rutas: &self.rutas,
                 id,
                 nombre: "Demo",
                 archivo,
-                icono_url,
-                transporte: Arc::clone(&self.doble) as _,
+                icono,
                 propia,
-            })
+            }
         }
 
         fn instalar(&self, contenido: &str, propia: bool) -> Instalada {
@@ -719,9 +798,174 @@ mod tests {
         envio.send(Ok(b"medio".to_vec())).unwrap();
         let antes = Instant::now();
         let plazo = Duration::from_millis(100);
-        assert_eq!(traer_icono(Arc::new(doble), ICONO, plazo), None);
+        let seguir = AtomicBool::new(false);
+        assert_eq!(traer_icono(Arc::new(doble), ICONO, plazo, &seguir), None);
         assert!(antes.elapsed() < Duration::from_secs(5));
         drop(envio);
+    }
+
+    #[test]
+    fn cancelar_acaba_la_espera_del_icono() {
+        let (envio, recibo) = mpsc::channel::<Result<Vec<u8>, String>>();
+        let recibo = Mutex::new(Some(recibo));
+        let doble = Doble::default().con(ICONO, move || {
+            let recibo = recibo.lock().unwrap().take().expect("una sola petición");
+            Ok(respuesta(200, Canal(Mutex::new(recibo))))
+        });
+        let cancelar = Arc::new(AtomicBool::new(false));
+        let pulsar = Arc::clone(&cancelar);
+        let hilo = thread::spawn(move || {
+            thread::sleep(Duration::from_millis(100));
+            pulsar.store(true, Ordering::SeqCst);
+        });
+        let antes = Instant::now();
+        assert_eq!(descargar_icono(Arc::new(doble), ICONO, &cancelar), None);
+        assert!(antes.elapsed() < Duration::from_secs(5));
+        hilo.join().unwrap();
+        drop(envio);
+    }
+
+    #[test]
+    fn el_tope_y_el_plazo_del_icono_son_los_de_ts() {
+        assert_eq!(
+            (MAXIMO_ICONO, PLAZO_ICONO.as_millis()),
+            (1024 * 1024, 30_000)
+        );
+        for linea in [
+            "export const MAX_ICON_BYTES = 1024 * 1024;",
+            "export const ICON_TIMEOUT_MS = 30_000;",
+        ] {
+            assert!(TS.contains(linea), "{linea}");
+        }
+    }
+
+    // Solo en Linux: con `PATH_MAX`, el nombre del respaldo no cabe y el de la AppImage sí.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn si_no_se_puede_apartar_la_version_anterior_se_queda() {
+        let mut c = Caso::nuevo();
+        let mut casa = c.carpeta.0.to_str().unwrap().to_string();
+        // `<casa>/Desktop/galivelop-apps` mide 4070.
+        while 4047 - casa.len() > 202 {
+            casa = format!("{casa}/{}", "a".repeat(200));
+        }
+        casa = format!("{casa}/{}", "a".repeat(4047 - casa.len() - 1));
+        let datos = c.carpeta.0.join("data").to_str().unwrap().to_string();
+        let entorno = HashMap::from([("XDG_DATA_HOME".to_string(), datos)]);
+        c.rutas = rutas_cliente(&entorno, &casa, Plataforma::LinuxX64).unwrap();
+        poner(&c.actual(), "old");
+        let error = c.falla(true);
+        assert!(error.starts_with("ENAMETOOLONG: "), "{error}");
+        assert_eq!(leido(&c.actual()), "old");
+        assert!(!esta(&c.acceso()));
+    }
+
+    #[test]
+    fn un_fallo_con_el_archivo_ya_en_su_sitio_repone_el_anterior() {
+        let c = Caso::nuevo();
+        c.instalar("v1", false).confirmar().unwrap();
+        let archivo = c.descarga("v2");
+        let error = instalar_con(
+            c.opciones("demo", &archivo, None, true),
+            |origen, destino, _| {
+                fs::copy(origen, destino).unwrap();
+                Err("boom".to_string())
+            },
+        )
+        .unwrap_err();
+        assert_eq!(error.to_string(), "boom");
+        assert_eq!(leido(&c.actual()), "v1");
+        assert_eq!(c.nuevas(), ["demo.AppImage"]);
+    }
+
+    #[test]
+    fn si_tampoco_se_puede_reponer_dice_donde_quedo_la_anterior() {
+        let c = Caso::nuevo();
+        c.instalar("v1", false).confirmar().unwrap();
+        let archivo = c.descarga("v2");
+        let error = instalar_con(c.opciones("demo", &archivo, None, true), |_, destino, _| {
+            fs::create_dir(destino).unwrap();
+            Err("boom".to_string())
+        })
+        .unwrap_err()
+        .to_string();
+        let respaldo = c
+            .nuevas()
+            .into_iter()
+            .find(|n| n.ends_with(".bak"))
+            .unwrap();
+        let respaldo = format!("{}/{respaldo}", c.rutas.aplicaciones);
+        assert!(error.starts_with("boom; could not undo: "), "{error}");
+        assert!(
+            error.ends_with(&format!("the previous version is at {respaldo}")),
+            "{error}"
+        );
+        assert_eq!(leido(&respaldo), "v1");
+    }
+
+    #[test]
+    fn deshacer_repone_el_icono_anterior_o_quita_el_nuevo() {
+        let c = Caso::nuevo();
+        let ruta = format!("{}/demo.png", c.rutas.iconos);
+        let run = |datos: &str| {
+            let icono = Icono {
+                datos: datos.into(),
+                extension: "png",
+            };
+            let archivo = c.descarga("v");
+            instalar_appimage(c.opciones("demo", &archivo, Some(&icono), true))
+        };
+        run("one").unwrap().deshacer().unwrap();
+        assert!(!esta(&ruta));
+        run("one").unwrap().confirmar().unwrap();
+        run("two").unwrap().deshacer().unwrap();
+        assert_eq!(leido(&ruta), "one");
+        // Lo mismo si la propia instalación falla con el icono ya escrito.
+        let error = solo_lectura(&c.rutas.accesos, || run("three").unwrap_err().to_string());
+        assert!(error.starts_with("EACCES: "), "{error}");
+        assert_eq!(leido(&ruta), "one");
+    }
+
+    #[test]
+    fn una_carpeta_en_el_sitio_de_la_appimage_no_es_nuestra() {
+        let c = Caso::nuevo();
+        let dentro = format!("{}/mine", c.actual());
+        poner(&dentro, "mine");
+        assert_eq!(c.falla(true), no_es_nuestro(&c.actual()));
+        assert_eq!(c.nuevas(), ["demo.AppImage"]);
+        assert_eq!(quitar_appimage(&c.rutas, "demo").unwrap(), None);
+        assert_eq!(leido(&dentro), "mine");
+    }
+
+    #[test]
+    fn actualizar_conserva_un_archivo_ajeno_en_applications() {
+        let c = Caso::nuevo();
+        c.instalar("v1", false).confirmar().unwrap();
+        poner(&c.antigua(), "mine");
+        c.instalar("v2", true).confirmar().unwrap();
+        assert_eq!(leido(&c.antigua()), "mine");
+    }
+
+    #[test]
+    fn actualizar_con_las_carpetas_enlazadas_no_borra_la_unica_copia() {
+        let c = Caso::nuevo();
+        c.instalar("v1", false).confirmar().unwrap();
+        symlink(&c.rutas.aplicaciones, &c.rutas.aplicaciones_antiguas).unwrap();
+        c.instalar("v2", true).confirmar().unwrap();
+        assert_eq!(leido(&c.actual()), "v2");
+    }
+
+    #[test]
+    fn un_fallo_al_mudar_con_las_carpetas_enlazadas_no_borra_la_unica_copia() {
+        let c = Caso::nuevo();
+        poner(&c.actual(), "old!");
+        symlink(&c.rutas.aplicaciones, &c.rutas.aplicaciones_antiguas).unwrap();
+        poner(&c.acceso(), &c.entrada(&c.antigua()));
+        let error = solo_lectura(&c.rutas.accesos, || {
+            migrar_appimage(&c.rutas, "demo").unwrap_err().to_string()
+        });
+        assert!(error.starts_with("EACCES: "), "{error}");
+        assert_eq!(leido(&c.actual()), "old!");
     }
 
     #[test]
@@ -1050,7 +1294,8 @@ mod tests {
     fn quita_solo_lo_que_determina_el_id() {
         let c = Caso::nuevo();
         for id in ["demo", "demo-two"] {
-            c.pedir(id, &c.descarga("v"), Some(ICONO), false).unwrap();
+            let hecho = c.pedir(id, &c.descarga("v"), Some(ICONO), false).unwrap();
+            hecho.confirmar().unwrap();
         }
         for nombre in ["demo.svg", "demo.toolong", "demo.PNG", "demo.a.b"] {
             poner(&format!("{}/{nombre}", c.rutas.iconos), "x");

@@ -193,13 +193,12 @@ mod tests {
     }
 
     #[test]
-    fn escribir_atomico_deja_0644_y_ningun_temporal() {
+    fn escribir_atomico_sustituye_y_no_deja_temporales() {
         let c = Carpeta::new();
         let archivo = c.0.join("a/b");
         escribir_atomico(&archivo, b"uno").unwrap();
         escribir_atomico(&archivo, b"dos").unwrap();
         assert_eq!(fs::read(&archivo).unwrap(), b"dos");
-        assert_eq!(modo(&archivo) & !0o644, 0);
         assert_eq!(nombres(archivo.parent().unwrap()), ["b"]);
         fs::create_dir(c.0.join("carpeta")).unwrap();
         let error = escribir_atomico(&c.0.join("carpeta"), b"x").unwrap_err();

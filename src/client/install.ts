@@ -8,6 +8,8 @@ import { httpsGet } from './https.ts';
 
 export const MARKER = 'X-Gvmarket-Id';
 export const MAX_ICON_BYTES = 1024 * 1024;
+/** The whole icon request: it is optional, and a stalled answer must not hold the install. */
+export const ICON_TIMEOUT_MS = 30_000;
 
 export interface InstallAppImageOptions {
   paths: ClientPaths;
@@ -17,6 +19,7 @@ export interface InstallAppImageOptions {
   file: string;
   iconUrl?: string;
   fetch?: Fetch;
+  iconTimeoutMs?: number;
   /** The registry lists this id as an AppImage: what gvmarket left (see `lookAt`) may be replaced, and removed from ~/Applications. */
   owned?: boolean;
 }
@@ -127,7 +130,8 @@ async function lookAt(paths: ClientPaths, id: string) {
     ambiguous,
     pointsOld,
     currentExists: currentEntry !== undefined,
-    currentOwn: currentEntry !== undefined && !ambiguous && (aliased || pointsNew || same || (!oldFile && !pointsOld)),
+    // A folder by that name is never ours.
+    currentOwn: currentEntry !== undefined && !currentEntry.isDirectory() && !ambiguous && (aliased || pointsNew || same || (!oldFile && !pointsOld)),
     oldOwn: oldFile && !ambiguous && (!pointsNew || same),
   };
 }
@@ -145,7 +149,7 @@ export class AmbiguousCopies extends Error {
 
 const notInstalledByUs = (file: string): Error => new Error(`${file}: exists and was not installed by gvmarket; not overwriting it`);
 
-async function writeAtomic(file: string, content: string): Promise<void> {
+async function writeAtomic(file: string, content: string | Buffer): Promise<void> {
   await mkdir(dirname(file), { recursive: true });
   const temporary = join(dirname(file), `.gvmarket-${randomBytes(8).toString('hex')}.part`);
   try {
@@ -213,11 +217,17 @@ export async function migrateAppImage(paths: ClientPaths, id: string): Promise<{
   return { from: old, to: current };
 }
 
-async function installIcon(paths: ClientPaths, id: string, url: string, fetch?: Fetch): Promise<string | undefined> {
+interface Icon {
+  data: Buffer;
+  extension: string;
+}
+
+/** The bytes of a png or svg of at most MAX_ICON_BYTES, or nothing. */
+async function fetchIcon(url: string, timeoutMs: number, fetch?: Fetch): Promise<Icon | undefined> {
   try {
     const extension = /\.(png|svg)$/i.exec(new URL(url).pathname)?.[1]?.toLowerCase();
     if (!extension) return undefined;
-    const response = await httpsGet(url, { fetch });
+    const response = await httpsGet(url, { fetch, signal: AbortSignal.timeout(timeoutMs) });
     if (!response.ok || !response.body) return undefined;
     const chunks: Uint8Array[] = [];
     let bytes = 0;
@@ -229,17 +239,22 @@ async function installIcon(paths: ClientPaths, id: string, url: string, fetch?: 
       }
       chunks.push(chunk);
     }
-    const target = iconPath(paths, id, extension);
-    await mkdir(paths.iconsDir, { recursive: true });
-    const temporary = join(paths.iconsDir, `.gvmarket-${randomBytes(8).toString('hex')}.part`);
-    try {
-      await writeFile(temporary, Buffer.concat(chunks), { mode: 0o644 });
-      await rename(temporary, target);
-    } catch (error) {
-      await rm(temporary, { force: true });
+    return { data: Buffer.concat(chunks), extension };
+  } catch {
+    return undefined;
+  }
+}
+
+/** Writes the icon and returns how to take it back; one that cannot be written is left out. */
+async function writeIcon(paths: ClientPaths, id: string, icon: Icon): Promise<{ file: string; undo: () => Promise<void> } | undefined> {
+  try {
+    const file = iconPath(paths, id, icon.extension);
+    const previous = await readFile(file).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') return undefined;
       throw error;
-    }
-    return target;
+    });
+    await writeAtomic(file, icon.data);
+    return { file, undo: () => (previous === undefined ? rm(file, { force: true }) : writeAtomic(file, previous)) };
   } catch {
     return undefined;
   }
@@ -247,6 +262,8 @@ async function installIcon(paths: ClientPaths, id: string, url: string, fetch?: 
 
 export async function installAppImage(options: InstallAppImageOptions): Promise<Installed> {
   const { paths, id, name, file } = options;
+  // Before anything is looked at or set aside: a process that dies while waiting leaves the install as it was.
+  const icon = options.iconUrl ? await fetchIcon(options.iconUrl, options.iconTimeoutMs ?? ICON_TIMEOUT_MS, options.fetch) : undefined;
   let found: Awaited<ReturnType<typeof lookAt>>;
   try {
     found = await lookAt(paths, id);
@@ -263,13 +280,6 @@ export async function installAppImage(options: InstallAppImageOptions): Promise<
   // The previous version is set aside, not deleted, until the caller commits.
   const backup = join(paths.applicationsDir, `.gvmarket-${randomBytes(8).toString('hex')}.bak`);
   let hadPrevious = false;
-  const undo = async (): Promise<void> => {
-    await rm(appImage, { force: true });
-    if (hadPrevious) await rename(backup, appImage);
-    // The menu entry goes back to what it was: it may have pointed at the copy in ~/Applications.
-    if (found.content === undefined) await rm(desktop, { force: true });
-    else await writeAtomic(desktop, found.content);
-  };
   try {
     await mkdir(paths.applicationsDir, { recursive: true });
     hadPrevious = await rename(appImage, backup).then(
@@ -279,13 +289,29 @@ export async function installAppImage(options: InstallAppImageOptions): Promise<
         throw error;
       },
     );
+  } catch (error) {
+    // Nothing was set aside, so there is nothing to undo: what is there stays.
+    await rm(file, { force: true });
+    throw error;
+  }
+  let written: Awaited<ReturnType<typeof writeIcon>>;
+  const undo = async (): Promise<void> => {
+    // Over the new file, never deleting first: a failure here keeps one of the two in place.
+    if (hadPrevious) await rename(backup, appImage);
+    else await rm(appImage, { force: true });
+    await written?.undo();
+    // The menu entry goes back to what it was: it may have pointed at the copy in ~/Applications.
+    if (found.content === undefined) await rm(desktop, { force: true });
+    else await writeAtomic(desktop, found.content);
+  };
+  try {
     await place(file, appImage, 0o755);
-    const icon = options.iconUrl ? await installIcon(paths, id, options.iconUrl, options.fetch) : undefined;
-    await writeAtomic(desktop, desktopEntry(id, name, appImage, icon));
+    written = icon && (await writeIcon(paths, id, icon));
+    await writeAtomic(desktop, desktopEntry(id, name, appImage, written?.file));
     return {
       appImage,
       desktop,
-      iconInstalled: icon !== undefined,
+      iconInstalled: written !== undefined,
       commit: async () => {
         await rm(backup, { force: true });
         if (options.owned && found.oldOwn) await rm(found.old, { force: true });
