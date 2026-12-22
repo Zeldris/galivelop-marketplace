@@ -9,6 +9,7 @@ use std::thread;
 use std::time::{Duration, SystemTime};
 
 use crate::aleatorio::hex_aleatorio;
+use crate::disco::{carpeta_de, codigo_node, crear_carpeta, fallo_disco};
 use crate::json::leer_json;
 use crate::registro::{Registro, analizar_registro, serializar_registro};
 
@@ -16,30 +17,6 @@ const ESPERA_LOCK: Duration = Duration::from_millis(25);
 const INTENTOS_LOCK: u32 = 200;
 /// Un lock más viejo que esto es de un proceso que murió.
 const CADUCIDAD_LOCK: Duration = Duration::from_secs(60);
-
-/// El `code` que daría Node; `error` para los que no se distinguen aquí.
-fn codigo_node(error: &io::Error) -> &'static str {
-    match error.kind() {
-        ErrorKind::NotFound => "ENOENT",
-        ErrorKind::PermissionDenied => "EACCES",
-        ErrorKind::AlreadyExists => "EEXIST",
-        ErrorKind::IsADirectory => "EISDIR",
-        ErrorKind::NotADirectory => "ENOTDIR",
-        ErrorKind::InvalidFilename => "ENAMETOOLONG",
-        ErrorKind::ReadOnlyFilesystem => "EROFS",
-        ErrorKind::StorageFull => "ENOSPC",
-        _ => "error",
-    }
-}
-
-/// Un fallo del sistema al escribir o al tomar el lock, con la forma de los de Node: `EACCES: …, open '<ruta>'`.
-fn fallo_disco(operacion: &str, ruta: &Path, error: &io::Error) -> String {
-    format!(
-        "{}: {error}, {operacion} '{}'",
-        codigo_node(error),
-        ruta.display()
-    )
-}
 
 /// `readRegistry`: si no existe está vacío; uno que no se puede leer o no valida es un error que nombra el archivo.
 pub fn leer_registro(archivo: &Path) -> Result<Registro, String> {
@@ -62,18 +39,6 @@ pub fn leer_registro(archivo: &Path) -> Result<Registro, String> {
         .map_err(|motivo| format!("registry {nombre}: {motivo}; fix or remove it by hand"))?;
     analizar_registro(&valor)
         .map_err(|motivo| format!("registry {nombre}: {motivo}; fix or remove it by hand"))
-}
-
-fn carpeta_de(archivo: &Path) -> &Path {
-    archivo
-        .parent()
-        .filter(|carpeta| !carpeta.as_os_str().is_empty())
-        .unwrap_or(Path::new("."))
-}
-
-fn crear_carpeta(archivo: &Path) -> Result<(), String> {
-    let carpeta = carpeta_de(archivo);
-    fs::create_dir_all(carpeta).map_err(|e| fallo_disco("mkdir", carpeta, &e))
 }
 
 /// Crea un archivo que no existía (`wx`), privado en Unix.
