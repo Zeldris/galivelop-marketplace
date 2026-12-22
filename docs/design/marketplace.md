@@ -172,6 +172,21 @@ producto de tipo `script` solo enseña sus instrucciones y la orden `gvmarket in
 rutas y accesos de menú con `gvmarket`, y los dos núcleos se prueban contra `fixtures/client/`. Sus paquetes van a la
 release de cada versión del marketplace, junto a `gvmarket.exe`.
 
+**Contrato de la instalación (paso 4):**
+
+- `ejecutor` define el trait `Ejecutor` (`ejecutar`, `capturar`, `existe`) y su doble; `ejecutor_sistema` es el real.
+  `appimage` y `windows` son ports de `install.ts` y `windows.ts`; `ordenes`, de `commands.ts`.
+- Las órdenes son funciones bloqueantes con un `Contexto` inyectado (entorno, casa, plataforma, `Transporte`, `Ejecutor`,
+  `Interfaz`, `cancelar`). La `Interfaz` contesta las preguntas (`Pregunta`, un enum con los datos que se enseñan), y
+  recibe los avisos y el progreso. No hay texto para una terminal: cada orden devuelve un resultado tipado, y los
+  fallos llevan una `Clave` de `mensajes` con sus valores, que la UI traduce.
+- **apt sin terminal:** `apt` no puede preguntar, así que se corre `pkexec apt-get install -y <archivo>` y `pkexec apt-get
+  remove -y <paquete>`. Como `-y` se salta la pregunta de apt, antes se simula sin privilegios (`apt-get -s`) y el
+  diálogo enseña qué otros paquetes se instalan y se quitan (líneas `Inst` y `Remv`); si la simulación falla, no se
+  sigue. La CLI no cambia: allí pregunta apt.
+- Un producto `script` no se descarga ni se ejecuta: el resultado lleva sus instrucciones y la orden
+  `gvmarket install <id>`. Uno instalado con `gvmarket` se lista, pero la app no lo actualiza ni lo quita.
+
 **Pasos** (cada uno con su commit y el check en verde; revisión de bloque tras los pasos 2, 4 y 6):
 
 1. **Esqueleto:** workspace, ventana vacía con el icono, iconos PNG/ICO generados de `public/brand/gvmk.svg` por un
