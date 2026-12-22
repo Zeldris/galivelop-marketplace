@@ -62,7 +62,8 @@ enum Mensaje {
 
 /// Pide y lee en un hilo aparte: `ureq` lee bloqueando, y quien escribe tiene que poder cancelar y medir la
 /// inactividad. El hilo no toca el disco. Si se le abandona, termina en el siguiente envío (ya no hay quien reciba)
-/// o, si está parado leyendo, cuando vence el plazo por lectura de `TransporteUreq` (30 s).
+/// o, si está parado leyendo, cuando vence el plazo por lectura de `TransporteUreq` (30 s;
+/// un servidor que gotea bytes sin completar un registro TLS lo alarga, aunque quien llama ya haya salido).
 fn pedir(
     transporte: &dyn Transporte,
     url: &str,

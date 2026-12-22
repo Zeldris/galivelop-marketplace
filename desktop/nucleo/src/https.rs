@@ -40,7 +40,7 @@ pub struct TransporteUreq {
 impl TransporteUreq {
     pub fn new() -> Self {
         Self {
-            agente: configuracion().build().new_agent(),
+            agente: configuracion(PLAZO).build().new_agent(),
         }
     }
 }
@@ -51,19 +51,21 @@ impl Default for TransporteUreq {
     }
 }
 
-fn configuracion() -> ureq::config::ConfigBuilder<ureq::typestate::AgentScope> {
+fn configuracion(plazo: Duration) -> ureq::config::ConfigBuilder<ureq::typestate::AgentScope> {
     ureq::Agent::config_builder()
         .user_agent("gvmarket")
         // El tamaño y la sha256 son los de los bytes servidos: que no lleguen comprimidos.
         .accept_encoding("identity")
         .https_only(true)
+        // `ureq` tomaría el proxy del entorno (y sin `socks-proxy` se saltaría uno SOCKS sin avisar); `gvmarket` no usa ninguno.
+        .proxy(None)
         .max_redirects(0)
         .http_status_as_error(false)
-        .timeout_resolve(Some(PLAZO))
-        .timeout_connect(Some(PLAZO))
-        .timeout_recv_response(Some(PLAZO))
+        .timeout_resolve(Some(plazo))
+        .timeout_connect(Some(plazo))
+        .timeout_recv_response(Some(plazo))
         // Sin plazo total (una descarga larga que avanza no caduca), pero una lectura parada sí termina.
-        .timeout_per_read(Some(PLAZO))
+        .timeout_per_read(Some(plazo))
 }
 
 impl Transporte for TransporteUreq {
@@ -371,11 +373,7 @@ mod tests {
             pedidas
         });
         let transporte = TransporteUreq {
-            agente: configuracion()
-                .https_only(false)
-                .proxy(None)
-                .build()
-                .new_agent(),
+            agente: configuracion(PLAZO).https_only(false).build().new_agent(),
         };
         let uno = transporte.get(&url).unwrap();
         assert_eq!(uno.estado, 302);
@@ -392,5 +390,61 @@ mod tests {
             "{pedidas:?}"
         );
         assert!(pedidas[0].contains("accept-encoding: identity\r\n"));
+    }
+
+    // El entorno es de todo el proceso: la prueba de humo se repite en otro, con un proxy que no contesta.
+    #[test]
+    fn no_usa_el_proxy_del_entorno() {
+        let mut orden = std::process::Command::new(std::env::current_exe().unwrap());
+        orden.args(["--exact", "https::tests::humo_del_transporte_de_verdad"]);
+        for variable in ["ALL_PROXY", "HTTPS_PROXY", "HTTP_PROXY"] {
+            orden.env(variable, "http://127.0.0.1:1");
+            orden.env(variable.to_lowercase(), "http://127.0.0.1:1");
+        }
+        let salida = orden
+            .env_remove("NO_PROXY")
+            .env_remove("no_proxy")
+            .output()
+            .unwrap();
+        let texto = String::from_utf8_lossy(&salida.stdout);
+        assert!(
+            salida.status.success() && texto.contains("1 passed"),
+            "{texto}"
+        );
+    }
+
+    // De este plazo depende que termine el hilo de una descarga abandonada.
+    #[test]
+    fn una_lectura_parada_termina_por_su_plazo() {
+        let servidor = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/", servidor.local_addr().unwrap());
+        let hilo = std::thread::spawn(move || {
+            let (mut conexion, _) = servidor.accept().unwrap();
+            let mut trozo = [0u8; 1024];
+            assert!(conexion.read(&mut trozo).unwrap() > 0);
+            conexion
+                .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\na")
+                .unwrap();
+            // Se para hasta que el cliente cierra; el tope evita que un fallo cuelgue la prueba.
+            conexion
+                .set_read_timeout(Some(Duration::from_secs(10)))
+                .unwrap();
+            let _ = conexion.read(&mut trozo);
+        });
+        let transporte = TransporteUreq {
+            agente: configuracion(Duration::from_millis(500))
+                .https_only(false)
+                .build()
+                .new_agent(),
+        };
+        let mut respuesta = transporte.get(&url).unwrap();
+        let fallo = respuesta
+            .cuerpo
+            .read_to_end(&mut Vec::new())
+            .unwrap_err()
+            .to_string();
+        assert!(fallo.contains("per read"), "{fallo}");
+        drop(respuesta);
+        hilo.join().unwrap();
     }
 }
