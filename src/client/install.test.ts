@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, chmodSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -94,6 +94,86 @@ describe('installAppImage', () => {
     await second.undo();
     expect(readFileSync(appImagePath(paths, 'demo'), 'utf8')).toBe('v1');
     expect(readdirSync(paths.applicationsDir)).toEqual(['demo.AppImage']);
+  });
+
+  // Linux only: PATH_MAX is what makes the name of the backup, and not the one of the AppImage, too long.
+  it.runIf(process.platform === 'linux')('keeps the previous version when it cannot be set aside', async () => {
+    let home = root;
+    // <home>/Desktop/galivelop-apps is 4070 long: demo.AppImage fits in PATH_MAX and the backup does not.
+    while (4047 - home.length > 202) home = join(home, 'a'.repeat(200));
+    home = join(home, 'a'.repeat(4047 - home.length - 1));
+    const deep = clientPaths({ XDG_DATA_HOME: join(root, 'data') }, home);
+    mkdirSync(deep.applicationsDir, { recursive: true });
+    writeFileSync(appImagePath(deep, 'demo'), 'old');
+    const file = download();
+    await expect(installAppImage({ paths: deep, id: 'demo', name: 'D', file, owned: true })).rejects.toThrow('ENAMETOOLONG');
+    expect(readFileSync(appImagePath(deep, 'demo'), 'utf8')).toBe('old');
+    expect(existsSync(file)).toBe(false);
+    expect(existsSync(desktopPath(deep, 'demo'))).toBe(false);
+  });
+
+  it('asks for the icon before setting the previous version aside', async () => {
+    await (await installAppImage({ paths, id: 'demo', name: 'Demo', file: download('v1') })).commit();
+    let seen: unknown;
+    const spy: Fetch = async () => {
+      seen = [readdirSync(paths.applicationsDir), readFileSync(appImagePath(paths, 'demo'), 'utf8')];
+      return new Response('png');
+    };
+    await installAppImage({ paths, id: 'demo', name: 'Demo', file: download('v2'), iconUrl: 'https://x.test/i.png', fetch: spy });
+    expect(seen).toEqual([['demo.AppImage'], 'v1']);
+  });
+
+  it('gives up on an icon that stalls', async () => {
+    const stalled: Fetch = async (_url, init) =>
+      new Response(new ReadableStream({ start: (c) => init?.signal?.addEventListener('abort', () => c.error(init.signal?.reason)) }));
+    const result = await installAppImage({ paths, id: 'demo', name: 'D', file: download(), iconUrl: 'https://x.test/i.png', fetch: stalled, iconTimeoutMs: 50 });
+    expect(result.iconInstalled).toBe(false);
+  });
+
+  it('undo puts the previous icon back, or removes the new one on a first install', async () => {
+    const serving = (body: string): Fetch => async () => new Response(body);
+    const run = (body: string) => installAppImage({ paths, id: 'demo', name: 'D', file: download(), iconUrl: 'https://x.test/i.png', fetch: serving(body), owned: true });
+    const icon = join(paths.iconsDir, 'demo.png');
+    await (await run('one')).undo();
+    expect(existsSync(icon)).toBe(false);
+    await (await run('one')).commit();
+    await (await run('two')).undo();
+    expect(readFileSync(icon, 'utf8')).toBe('one');
+    // The same when the install itself fails after the icon was written.
+    chmodSync(paths.desktopDir, 0o500);
+    try {
+      await expect(run('three')).rejects.toThrow('EACCES');
+    } finally {
+      chmodSync(paths.desktopDir, 0o700);
+    }
+    expect(readFileSync(icon, 'utf8')).toBe('one');
+  });
+
+  it('refuses a folder where the AppImage goes, although the registry lists the id', async () => {
+    mkdirSync(appImagePath(paths, 'demo'), { recursive: true });
+    writeFileSync(join(appImagePath(paths, 'demo'), 'mine'), 'mine');
+    const file = download();
+    await expect(installAppImage({ paths, id: 'demo', name: 'D', file, owned: true })).rejects.toThrow('not installed by gvmarket');
+    expect(readdirSync(paths.applicationsDir)).toEqual(['demo.AppImage']);
+    expect(readdirSync(appImagePath(paths, 'demo'))).toEqual(['mine']);
+    expect(existsSync(file)).toBe(false);
+    await removeAppImage(paths, 'demo');
+    expect(readdirSync(appImagePath(paths, 'demo'))).toEqual(['mine']);
+  });
+
+  it('an update leaves a foreign file in ~/Applications', async () => {
+    await (await installAppImage({ paths, id: 'demo', name: 'D', file: download('v1') })).commit();
+    mkdirSync(paths.oldApplicationsDir);
+    writeFileSync(join(paths.oldApplicationsDir, 'demo.AppImage'), 'mine');
+    await (await installAppImage({ paths, id: 'demo', name: 'D', file: download('v2'), owned: true })).commit();
+    expect(readFileSync(join(paths.oldApplicationsDir, 'demo.AppImage'), 'utf8')).toBe('mine');
+  });
+
+  it('an update keeps the only copy when ~/Applications is a link to the new folder', async () => {
+    await (await installAppImage({ paths, id: 'demo', name: 'D', file: download('v1') })).commit();
+    symlinkSync(paths.applicationsDir, paths.oldApplicationsDir);
+    await (await installAppImage({ paths, id: 'demo', name: 'D', file: download('v2'), owned: true })).commit();
+    expect(readFileSync(appImagePath(paths, 'demo'), 'utf8')).toBe('v2');
   });
 
   it('rejects an invalid id', async () => {

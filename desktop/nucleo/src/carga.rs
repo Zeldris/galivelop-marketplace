@@ -8,6 +8,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use crate::catalogo::{Catalogo, DEFAULT_CATALOG_URL, MAX_CATALOG_BYTES, parsear_catalogo_texto};
+use crate::disco::codigo_node;
 use crate::https::{Transporte, https_get};
 
 /// La dirección del catálogo publicado.
@@ -38,15 +39,10 @@ fn leer_archivo(origen: &str) -> Result<String, String> {
         return Err(format!("catalog '{origen}': not a file or an https URL"));
     }
     let datos = fs::read(origen).map_err(|e| {
-        // El código que da Node.
-        let codigo = match e.kind() {
-            io::ErrorKind::NotFound => "ENOENT",
-            io::ErrorKind::PermissionDenied => "EACCES",
-            io::ErrorKind::IsADirectory => "EISDIR",
-            io::ErrorKind::NotADirectory => "ENOTDIR",
-            _ => "error",
-        };
-        format!("catalog {origen}: cannot read the file ({codigo})")
+        format!(
+            "catalog {origen}: cannot read the file ({})",
+            codigo_node(&e)
+        )
     })?;
     Ok(String::from_utf8_lossy(&datos).into_owned())
 }
