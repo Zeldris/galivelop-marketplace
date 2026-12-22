@@ -1,5 +1,7 @@
 //! Núcleo de la app de escritorio de Galivelop Marketplace: lógica sin interfaz, que se prueba sola con `cargo test`.
 
+pub mod catalogo;
+
 /// El nombre del `.desktop` de la entrada de menú y el `app_id` de la ventana.
 pub const APP_ID: &str = "galivelop-marketplace";
 
