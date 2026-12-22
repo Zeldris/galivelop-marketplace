@@ -1,0 +1,33 @@
+[package]
+name = "gvmk"
+description = "Galivelop Marketplace: aplicación de escritorio (Freya)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "galivelop-marketplace"
+path = "src/main.rs"
+
+# Abre una ventana de verdad y necesita el hilo principal: sin el arnés de tests.
+[[test]]
+name = "ventana"
+harness = false
+
+[dependencies]
+# Versión exacta: actualizar Freya es una tarea.
+freya = { version = "=0.5.4", features = ["engine"] }
+gvmk-nucleo = { path = "../nucleo" }
+
+# Incrusta `iconos/icon.ico` en el exe (`build.rs`). Fijada el 2026-12-06:
+# https://crates.io/crates/winresource/0.1.34
+[target.'cfg(windows)'.build-dependencies]
+winresource = "=0.1.34"
+
+[dev-dependencies]
+freya-testing = "=0.5.4"

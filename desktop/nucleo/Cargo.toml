@@ -1,0 +1,8 @@
+[package]
+name = "gvmk-nucleo"
+description = "Núcleo de la app de escritorio de Galivelop Marketplace (sin interfaz)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
