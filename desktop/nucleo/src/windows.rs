@@ -4,13 +4,8 @@
 
 use std::collections::HashMap;
 
-use crate::catalogo::{es_id_valido, tiene_control};
+use crate::catalogo::{Plataforma, es_blanco_js, es_id_valido, tiene_control};
 use crate::ejecutor::Ejecutor;
-
-/// El `\s` y el `trim()` de JavaScript: como `char::is_whitespace`, pero con U+FEFF y sin U+0085.
-fn es_blanco_js(c: char) -> bool {
-    c == '\u{feff}' || (c != '\u{85}' && c.is_whitespace())
-}
 
 /// `^[A-Za-z]:\\`
 fn empieza_por_unidad(ruta: &str) -> bool {
@@ -19,22 +14,12 @@ fn empieza_por_unidad(ruta: &str) -> bool {
 
 /// `win32.normalize` para una ruta que empieza por unidad y `\`: conserva el separador final.
 fn normalizar(ruta: &str) -> String {
-    let mut segmentos = Vec::new();
-    for segmento in ruta[3..].split(['\\', '/']) {
-        match segmento {
-            "" | "." => {}
-            ".." => {
-                segmentos.pop();
-            }
-            otro => segmentos.push(otro),
-        }
+    let (unidad, resto) = ruta.split_at(3);
+    let mut limpia = Plataforma::WindowsX64.limpiar(resto, "\\");
+    if !limpia.is_empty() && resto.ends_with(['\\', '/']) {
+        limpia.push('\\');
     }
-    let final_ = if !segmentos.is_empty() && ruta.ends_with(['\\', '/']) {
-        "\\"
-    } else {
-        ""
-    };
-    format!("{}{}{final_}", &ruta[..3], segmentos.join("\\"))
+    format!("{unidad}{limpia}")
 }
 
 /// `systemRoot`: `SystemRoot` si es una ruta absoluta con unidad; si no, `C:\Windows`. Las herramientas de Windows se
@@ -245,21 +230,19 @@ pub fn correr_instalador(
 mod tests {
     use std::cell::Cell;
 
+    use serde_json::{Value, json};
+
     use super::*;
     use crate::ejecutor::FalloArranque;
     use crate::ejecutor::doble::EjecutorDoble;
+    use crate::registro::casos::{correr, listas, texto};
+
+    const CASOS: &str = include_str!("../../../fixtures/client/windows.json");
 
     const POWERSHELL: &str = "C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe";
 
-    fn entorno(pares: &[(&str, &str)]) -> HashMap<String, String> {
-        pares
-            .iter()
-            .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
-            .collect()
-    }
-
     fn windows() -> HashMap<String, String> {
-        entorno(&[("SystemRoot", "C:\\WINDOWS")])
+        HashMap::from([("SystemRoot".to_owned(), "C:\\WINDOWS".to_owned())])
     }
 
     fn textos(args: &[&str]) -> Vec<String> {
@@ -278,127 +261,36 @@ mod tests {
     }
 
     #[test]
-    fn desinstalacion_aceptada() {
-        for (valor, archivo, args) in [
-            (
-                "\"C:\\Program Files\\Demo\\Uninstall Demo.exe\" /allusers",
-                "C:\\Program Files\\Demo\\Uninstall Demo.exe",
-                &["/allusers", "/S"][..],
-            ),
-            // `/S` no se repite, tampoco en minúscula ni en medio.
-            ("C:\\demo\\unins.exe /S", "C:\\demo\\unins.exe", &["/S"]),
-            (
-                "C:\\demo\\unins.exe /s /x /S",
-                "C:\\demo\\unins.exe",
-                &["/x", "/S"],
-            ),
-            ("C:\\demo\\unins.exe", "C:\\demo\\unins.exe", &["/S"]),
-            // Tabuladores entre opciones, extensión en mayúsculas y unidad en minúscula.
-            (
-                "\"d:\\José\\U.EXE\"\t/a \t /B",
-                "d:\\José\\U.EXE",
-                &["/a", "/B", "/S"],
-            ),
-            // El `trim()` de JS quita también el BOM y el espacio duro.
-            (
-                "\u{feff}\u{a0} C:\\u.exe /a\r\n",
-                "C:\\u.exe",
-                &["/a", "/S"],
-            ),
-        ] {
-            let esperada = OrdenDesinstalar {
-                archivo: archivo.to_owned(),
-                args: textos(args),
-            };
-            assert_eq!(analizar_desinstalacion(valor), Some(esperada), "{valor:?}");
-        }
-    }
-
-    #[test]
-    fn desinstalacion_rechazada() {
-        for valor in [
-            "",
-            " \t\r\n",
-            "\"",
-            "\"\"",
-            "\"\" /S",
-            "é.ex",
-            "unins.exe",
-            "\\\\server\\share\\unins.exe",
-            "\"\\\\server\\share\\unins.exe\"",
-            "\\demo\\unins.exe",
-            "C:demo\\unins.exe",
-            "C:/demo/unins.exe",
-            "é:\\unins.exe",
-            "C:\\demo\\unins.bat",
-            "C:\\demo\\unins.exe.bat",
-            "cmd /c del C:\\x",
-            // Una ruta con espacios y sin comillas es ambigua.
-            "C:\\Program Files\\Demo\\unins.exe",
-            "\"C:\\demo\\unins.exe\" --flag",
-            "\"C:\\demo\\unins.exe\" /a & calc",
-            "\"C:\\demo\\unins.exe\" /",
-            "\"C:\\demo\\unins.exe\" /a/b",
-            "\"C:\\demo\\unins.exe\" /ñ",
-            "\"C:\\demo\\unins.exe\"/S",
-            "\"C:\\demo\\unins.exe",
-            "\"C:\\demo\\unins.exe\" \"/S\"",
-            "C:\\demo\\unins.exe /A=1",
-            // Entre opciones solo valen el espacio y el tabulador.
-            "C:\\demo\\unins.exe\n/a",
-            "C:\\demo\\unins.exe\u{a0}/a",
-            "\"C:\\demo\\unins.exe\" /a\r\n/b",
-            // Caracteres de control o que disfrazan la ruta.
-            "\"C:\\de\u{202e}mo\\unins.exe\"",
-            "\"C:\\de\nmo\\unins.exe\"",
-            "C:\\de\u{7}mo\\unins.exe",
-            "C:\\de\u{85}mo\\unins.exe",
-        ] {
-            assert_eq!(analizar_desinstalacion(valor), None, "{valor:?}");
-        }
-    }
-
-    #[test]
-    fn powershell_por_su_ruta_entera() {
-        for (raiz, normal, carpeta) in [
-            ("D:\\Win", "D:\\Win", "D:\\Win"),
-            ("D:\\Win\\\\", "D:\\Win\\", "D:\\Win"),
-            ("c:\\a/.\\b\\..\\..\\..\\Win", "c:\\Win", "c:\\Win"),
-            ("D:\\", "D:\\", "D:"),
-            ("D:\\..\\", "D:\\", "D:"),
-        ] {
-            let entorno = entorno(&[("SystemRoot", raiz)]);
-            assert_eq!(raiz_sistema(&entorno), normal);
-            assert_eq!(
-                ruta_powershell(&entorno),
-                format!("{carpeta}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe")
-            );
-        }
-    }
-
-    #[test]
-    fn sin_un_systemroot_valido_es_c_windows() {
-        for pares in [
-            &[][..],
-            &[("SystemRoot", "Windows")],
-            &[("SystemRoot", "\\Windows")],
-            &[("SystemRoot", "\\\\server\\share")],
-            &[("SystemRoot", "C:/Windows")],
-            &[("SystemRoot", "D:\\W\nin")],
-            // Como el `??` del TS: una vacía cuenta y no deja pasar a la otra.
-            &[("SystemRoot", ""), ("SYSTEMROOT", "D:\\Win")],
-        ] {
-            let entorno = entorno(pares);
-            assert_eq!(raiz_sistema(&entorno), "C:\\Windows", "{pares:?}");
-            assert_eq!(
-                ruta_powershell(&entorno),
-                "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
-            );
-        }
-        assert_eq!(
-            raiz_sistema(&entorno(&[("SYSTEMROOT", "D:\\Win")])),
-            "D:\\Win"
+    fn casos_compartidos() {
+        listas(
+            CASOS,
+            &[
+                "parseUninstallCommand",
+                "systemRoot",
+                "powershellPath",
+                "elevatedArgs",
+            ],
         );
+        correr(CASOS, "parseUninstallCommand", |v| {
+            Ok(analizar_desinstalacion(texto(v)).map_or(
+                Value::Null,
+                |o| json!({ "file": o.archivo, "args": o.args }),
+            ))
+        });
+        let entorno = |v: &Value| serde_json::from_value(v.clone()).expect("fixtures: entorno");
+        correr(
+            CASOS,
+            "systemRoot",
+            |v| Ok(raiz_sistema(&entorno(v)).into()),
+        );
+        correr(CASOS, "powershellPath", |v| {
+            Ok(ruta_powershell(&entorno(v)).into())
+        });
+        correr(CASOS, "elevatedArgs", |v| {
+            let args: Vec<String> =
+                serde_json::from_value(v["args"].clone()).expect("fixtures: args");
+            args_elevados(texto(&v["file"]), &args).map(Value::from)
+        });
     }
 
     #[test]
@@ -490,80 +382,6 @@ mod tests {
             );
         }
         assert!(llamadas(&doble).is_empty());
-    }
-
-    #[test]
-    fn la_llamada_que_pide_derechos_de_administrador() {
-        // Enteras: sin el 'Stop', el catch y la comprobación de $null, un UAC rechazado saldría con 0.
-        for (args, lista) in [
-            (&[][..], ""),
-            (&["/S"], " -ArgumentList '/S'"),
-            (&["/allusers", "/S"], " -ArgumentList '/allusers','/S'"),
-        ] {
-            assert_eq!(
-                args_elevados("C:\\Users\\a b\\demo.exe", &textos(args)),
-                Ok(vec![
-                    "-NoProfile".to_owned(),
-                    "-NonInteractive".into(),
-                    "-Command".into(),
-                    format!(
-                        "$ErrorActionPreference = 'Stop'; try {{ $p = Start-Process -FilePath 'C:\\Users\\a b\\demo.exe'{lista} -Verb RunAs -Wait -PassThru }} \
-                         catch {{ [Console]::Error.WriteLine($_.Exception.Message); exit 1 }}; if ($null -eq $p -or $null -eq $p.ExitCode) {{ exit 1 }}; exit $p.ExitCode"
-                    ),
-                ])
-            );
-        }
-    }
-
-    #[test]
-    fn dobla_todo_lo_que_powershell_toma_por_comilla_simple() {
-        for (archivo, esperado) in [
-            ("C:\\o'brien\\demo.exe", "'C:\\o''brien\\demo.exe' -Verb"),
-            (
-                "C:\\a\u{2019}; calc; \u{2018}\u{201a}\u{201b}.exe",
-                "'C:\\a\u{2019}\u{2019}; calc; \u{2018}\u{2018}\u{201a}\u{201a}\u{201b}\u{201b}.exe' -Verb",
-            ),
-            // Las dobles tipográficas y el `$` son literales entre comillas simples.
-            (
-                "C:\\\u{201c}$x\u{201d}`.exe",
-                "'C:\\\u{201c}$x\u{201d}`.exe' -Verb",
-            ),
-        ] {
-            let args = args_elevados(archivo, &[]).unwrap();
-            assert!(
-                args[3].contains(&format!("-FilePath {esperado}")),
-                "{}",
-                args[3]
-            );
-        }
-    }
-
-    #[test]
-    fn rechaza_rutas_y_opciones_que_podrian_salirse() {
-        for archivo in [
-            "",
-            "relative.exe",
-            "C:\\",
-            "C:/demo.exe",
-            "\\\\server\\demo.exe",
-            "C:\\de\u{7}mo.exe",
-            "C:\\de\nmo.exe",
-            "C:\\de\u{7f}mo.exe",
-        ] {
-            assert_eq!(
-                args_elevados(archivo, &textos(&["/S"])),
-                Err(format!(
-                    "'{archivo}': cannot be started with administrator rights"
-                ))
-            );
-        }
-        for arg in ["/S; calc", "/S'", "S", "/", "", "/a/b", "/ñ", "/S\n"] {
-            assert_eq!(
-                args_elevados("C:\\demo.exe", &textos(&["/S", arg])),
-                Err("installer switches: not plain".into()),
-                "{arg:?}"
-            );
-        }
     }
 
     /// Solo arranca PowerShell, que da 7.

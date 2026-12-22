@@ -135,7 +135,7 @@ pub fn tiene_control(texto: &str) -> bool {
 }
 
 /// El `\s` de JavaScript: como `char::is_whitespace`, pero con U+FEFF y sin U+0085.
-fn es_blanco_js(c: char) -> bool {
+pub(crate) fn es_blanco_js(c: char) -> bool {
     c == '\u{feff}' || (c != '\u{85}' && c.is_whitespace())
 }
 

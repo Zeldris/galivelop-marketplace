@@ -3,7 +3,7 @@
 
 use std::ffi::{OsStr, OsString};
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, ExitStatus, Stdio};
 
 use crate::ejecutor::{Ejecutor, FalloArranque};
@@ -13,7 +13,7 @@ pub struct EjecutorSistema;
 impl Ejecutor for EjecutorSistema {
     fn ejecutar(&self, programa: &str, args: &[String]) -> Result<i32, FalloArranque> {
         // La salida va a ninguna parte, no a una tubería que nadie lee: llena, pararía al programa.
-        orden(programa, args, std::env::vars_os())
+        orden(programa, args, std::env::vars_os())?
             .stdout(Stdio::null())
             .status()
             .map(codigo)
@@ -21,7 +21,7 @@ impl Ejecutor for EjecutorSistema {
     }
 
     fn capturar(&self, programa: &str, args: &[String]) -> Result<(i32, String), FalloArranque> {
-        orden(programa, args, std::env::vars_os())
+        orden(programa, args, std::env::vars_os())?
             .output()
             .map(|salida| {
                 let texto = String::from_utf8_lossy(&salida.stdout).into_owned();
@@ -31,11 +31,7 @@ impl Ejecutor for EjecutorSistema {
     }
 
     fn existe(&self, nombre: &str) -> bool {
-        // El mismo `PATH` con el que se arrancará.
-        entorno_hijo(std::env::vars_os())
-            .iter()
-            .find(|(variable, _)| variable.eq_ignore_ascii_case("PATH"))
-            .is_some_and(|(_, path)| existe_en(nombre, path))
+        buscar(nombre, &entorno_hijo(std::env::vars_os())).is_some()
     }
 }
 
@@ -44,12 +40,25 @@ fn orden(
     programa: &str,
     args: &[String],
     entorno: impl Iterator<Item = (OsString, OsString)>,
-) -> Command {
-    let mut orden = Command::new(programa);
+) -> Result<Command, FalloArranque> {
+    let entorno = entorno_hijo(entorno);
+    // La búsqueda del sistema miraría también en la carpeta actual: se arranca justo lo que halla `existe`.
+    let ruta = if Path::new(programa).is_absolute() {
+        PathBuf::from(programa)
+    } else if es_nombre(programa) {
+        buscar(programa, &entorno)
+            .ok_or_else(|| no_arranca(programa, "not found in the absolute folders of PATH"))?
+    } else {
+        return Err(no_arranca(
+            programa,
+            "not a program name or an absolute path",
+        ));
+    };
+    let mut orden = Command::new(ruta);
     orden
         .args(args)
         .env_clear()
-        .envs(entorno_hijo(entorno))
+        .envs(entorno)
         .stdin(Stdio::null())
         .stderr(Stdio::null());
     #[cfg(windows)]
@@ -59,7 +68,14 @@ fn orden(
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         orden.creation_flags(CREATE_NO_WINDOW);
     }
-    orden
+    Ok(orden)
+}
+
+fn no_arranca(programa: &str, motivo: &str) -> FalloArranque {
+    FalloArranque {
+        pide_elevacion: false,
+        motivo: format!("'{programa}': {motivo}"),
+    }
 }
 
 fn codigo(estado: ExitStatus) -> i32 {
@@ -85,7 +101,8 @@ fn entorno_hijo(entorno: impl Iterator<Item = (OsString, OsString)>) -> Vec<(OsS
 
 /// El entorno sin lo que añade una AppImage: con sus bibliotecas, un programa del sistema puede fallar o cargar código
 /// de otro sitio. Se quitan las variables del cargador (`LD_*`) y las de la propia AppImage, y de las demás (`PATH`,
-/// `XDG_DATA_DIRS`, `QT_PLUGIN_PATH`…) las carpetas que están dentro de ella.
+/// `XDG_DATA_DIRS`, `QT_PLUGIN_PATH`…) las carpetas que están dentro de ella. Del `PATH` se quitan además las vacías y
+/// las relativas: el hijo también busca ahí sus programas.
 #[cfg(unix)]
 fn entorno_hijo(entorno: impl Iterator<Item = (OsString, OsString)>) -> Vec<(OsString, OsString)> {
     use std::os::unix::ffi::{OsStrExt, OsStringExt};
@@ -102,31 +119,51 @@ fn entorno_hijo(entorno: impl Iterator<Item = (OsString, OsString)>) -> Vec<(OsS
                 .iter()
                 .any(|v| variable == v)
     });
-    let Some(montaje) = montaje else {
-        return entorno;
-    };
-    entorno.retain_mut(|(_, valor)| {
+    entorno.retain_mut(|(variable, valor)| {
+        let es_path = es_path(variable);
         let partes: Vec<_> = valor.as_bytes().split(|b| *b == b':').collect();
-        let fuera: Vec<_> = partes
+        let quedan: Vec<_> = partes
             .iter()
             .copied()
-            .filter(|parte| !Path::new(OsStr::from_bytes(parte)).starts_with(&montaje))
+            .filter(|parte| {
+                let carpeta = Path::new(OsStr::from_bytes(parte));
+                let de_la_appimage = montaje.as_ref().is_some_and(|m| carpeta.starts_with(m));
+                !de_la_appimage && (carpeta.is_absolute() || !es_path)
+            })
             .collect();
-        if fuera.len() == partes.len() {
+        if quedan.len() == partes.len() {
             return true;
         }
-        let queda = fuera.join(&b':');
-        *valor = OsString::from_vec(queda);
+        let quedan = quedan.join(&b':');
+        *valor = OsString::from_vec(quedan);
         !valor.is_empty()
     });
     entorno
 }
 
-/// `hasCommand`: las carpetas relativas del `PATH` no cuentan, y `nombre` es un nombre, no una ruta.
-fn existe_en(nombre: &str, path: &OsStr) -> bool {
+fn es_path(variable: &OsStr) -> bool {
+    if cfg!(windows) {
+        variable.eq_ignore_ascii_case("PATH")
+    } else {
+        variable == "PATH"
+    }
+}
+
+/// Un nombre suelto, no una ruta.
+fn es_nombre(nombre: &str) -> bool {
     Path::new(nombre).file_name() == Some(OsStr::new(nombre))
-        && std::env::split_paths(path)
-            .any(|carpeta| carpeta.is_absolute() && es_ejecutable(&carpeta.join(nombre)))
+}
+
+/// `hasCommand`, y además dónde está: las carpetas vacías o relativas del `PATH` no cuentan.
+fn buscar(nombre: &str, entorno: &[(OsString, OsString)]) -> Option<PathBuf> {
+    if !es_nombre(nombre) {
+        return None;
+    }
+    let (_, path) = entorno.iter().find(|(variable, _)| es_path(variable))?;
+    std::env::split_paths(path)
+        .filter(|carpeta| carpeta.is_absolute())
+        .map(|carpeta| carpeta.join(nombre))
+        .find(|archivo| es_ejecutable(archivo))
 }
 
 fn es_ejecutable(archivo: &Path) -> bool {
@@ -165,6 +202,10 @@ mod tests_unix {
 
     fn sh(guion: &str) -> [String; 2] {
         ["-c".into(), guion.into()]
+    }
+
+    fn existe_en(nombre: &str, path: &str) -> bool {
+        buscar(nombre, &pares(&[("PATH", path)])).is_some()
     }
 
     fn pares(entorno: &[(&str, &str)]) -> Vec<(OsString, OsString)> {
@@ -235,14 +276,87 @@ mod tests_unix {
         assert_eq!((codigo, salida.len()), (5, 1_048_576));
     }
 
+    /// Se corre a sí mismo en otro proceso con una tubería de entrada: la de los tests podría ser ya `/dev/null`.
     #[test]
     fn la_entrada_esta_vacia() {
-        let leer = sh("readlink /proc/self/fd/0; cat");
-        assert_eq!(
-            EjecutorSistema.capturar("sh", &leer),
-            Ok((0, "/dev/null\n".into()))
+        const DENTRO: &str = "GVMK_TEST_ENTRADA";
+        if std::env::var_os(DENTRO).is_some() {
+            let es_nula = sh("[ \"$(readlink /proc/self/fd/0)\" = /dev/null ]");
+            assert_eq!(EjecutorSistema.ejecutar("sh", &es_nula), Ok(0));
+            assert_eq!(
+                EjecutorSistema.capturar("sh", &es_nula),
+                Ok((0, String::new()))
+            );
+            return;
+        }
+        let salida = Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "ejecutor_sistema::tests_unix::la_entrada_esta_vacia",
+            ])
+            .env(DENTRO, "1")
+            .stdin(Stdio::piped())
+            .output()
+            .unwrap();
+        let texto = String::from_utf8_lossy(&salida.stdout);
+        assert!(
+            salida.status.success() && texto.contains("1 passed"),
+            "{texto}"
         );
-        assert_eq!(EjecutorSistema.ejecutar("sh", &sh("read x")), Ok(1));
+    }
+
+    #[test]
+    fn no_arranca_nada_de_la_carpeta_actual() {
+        let carpeta = Carpeta::nueva("actual");
+        for nombre in ["sh", "solo-aqui"] {
+            carpeta.archivo(nombre, 0o755);
+            fs::write(carpeta.0.join(nombre), "#!/bin/sh\necho falso\n").unwrap();
+        }
+        for path in [
+            ":/usr/bin:/bin",
+            ".:/usr/bin:/bin",
+            "/usr/bin:/bin:",
+            "./:/usr/bin:/bin",
+        ] {
+            let con = |programa: &str| {
+                orden(
+                    programa,
+                    &sh("echo real; echo $PATH"),
+                    pares(&[("PATH", path)]).into_iter(),
+                )
+            };
+            let salida = con("sh").unwrap().current_dir(&carpeta.0).output().unwrap();
+            assert!(Path::new(con("sh").unwrap().get_program()).is_absolute());
+            // El hijo tampoco busca en ella.
+            assert_eq!(
+                String::from_utf8_lossy(&salida.stdout),
+                "real\n/usr/bin:/bin\n"
+            );
+            assert_eq!(
+                con("solo-aqui").unwrap_err(),
+                no_arranca("solo-aqui", "not found in the absolute folders of PATH")
+            );
+            for relativa in ["./sh", "a/sh", "../sh", ".", ""] {
+                assert_eq!(
+                    con(relativa).unwrap_err(),
+                    no_arranca(relativa, "not a program name or an absolute path")
+                );
+            }
+        }
+        // Una ruta absoluta se arranca tal cual, sin mirar el `PATH`.
+        let salida = orden("/bin/sh", &sh("echo real"), std::iter::empty())
+            .unwrap()
+            .output()
+            .unwrap();
+        assert_eq!(salida.stdout, b"real\n");
+    }
+
+    #[test]
+    fn otra_variable_path_en_minusculas_no_cuenta() {
+        let entorno = pares(&[("path", "/no/existe:x"), ("PATH", "/usr/bin:/bin")]);
+        assert!(buscar("sh", &entorno).is_some());
+        assert!(buscar("sh", &pares(&[("path", "/usr/bin:/bin")])).is_none());
+        assert_eq!(entorno_hijo(entorno.clone().into_iter()), entorno);
     }
 
     #[test]
@@ -280,7 +394,10 @@ mod tests_unix {
             ("VECINA", "/tmp/.mount_xy/a"),
             ("HOME", "/home/x"),
         ]);
-        let salida = orden("env", &[], entorno.into_iter()).output().unwrap();
+        let salida = orden("env", &[], entorno.into_iter())
+            .unwrap()
+            .output()
+            .unwrap();
         let salida = String::from_utf8(salida.stdout).unwrap();
         let mut lineas: Vec<_> = salida.lines().collect();
         lineas.sort_unstable();
@@ -301,12 +418,12 @@ mod tests_unix {
         for appdir in ["", "/", "usr"] {
             let entorno = pares(&[
                 ("APPDIR", appdir),
-                ("PATH", ":/usr/bin::usr"),
+                ("OTRA", ":/usr/bin::usr"),
                 ("LD_X", "1"),
             ]);
             assert_eq!(
                 entorno_hijo(entorno.into_iter()),
-                pares(&[("PATH", ":/usr/bin::usr")])
+                pares(&[("OTRA", ":/usr/bin::usr")])
             );
         }
     }
@@ -331,7 +448,7 @@ mod tests_unix {
             ("carpeta/../bueno", false),
             ("/bin/sh", false),
         ] {
-            assert_eq!(existe_en(nombre, path.as_ref()), existe, "{nombre:?}");
+            assert_eq!(existe_en(nombre, &path), existe, "{nombre:?}");
         }
 
         // La misma carpeta, dicha en relativo, no cuenta.
@@ -339,6 +456,6 @@ mod tests_unix {
         let subir = "../".repeat(raiz.components().count() - 1);
         let relativa = format!("{subir}{}", carpeta.0.strip_prefix("/").unwrap().display());
         assert!(Path::new(&relativa).join("bueno").is_file());
-        assert!(!existe_en("bueno", relativa.as_ref()));
+        assert!(!existe_en("bueno", &relativa));
     }
 }

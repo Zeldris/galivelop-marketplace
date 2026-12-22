@@ -22,7 +22,7 @@ impl Plataforma {
     }
 
     /// Los segmentos sin vacíos, `.` ni `..`, unidos con el separador.
-    fn limpiar(self, resto: &str, separador: &str) -> String {
+    pub(crate) fn limpiar(self, resto: &str, separador: &str) -> String {
         let mut segmentos = Vec::new();
         for segmento in resto.split(|c| self.es_separador(c)) {
             match segmento {

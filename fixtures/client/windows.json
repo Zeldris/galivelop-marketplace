@@ -1,0 +1,847 @@
+{
+  "parseUninstallCommand": [
+    {
+      "name": "con comillas, espacios y una opción",
+      "input": "\"C:\\Program Files\\Demo\\Uninstall Demo.exe\" /allusers",
+      "expected": {
+        "ok": {
+          "file": "C:\\Program Files\\Demo\\Uninstall Demo.exe",
+          "args": [
+            "/allusers",
+            "/S"
+          ]
+        }
+      }
+    },
+    {
+      "name": "sin opciones",
+      "input": "C:\\demo\\unins.exe",
+      "expected": {
+        "ok": {
+          "file": "C:\\demo\\unins.exe",
+          "args": [
+            "/S"
+          ]
+        }
+      }
+    },
+    {
+      "name": "/S no se repite",
+      "input": "C:\\demo\\unins.exe /S",
+      "expected": {
+        "ok": {
+          "file": "C:\\demo\\unins.exe",
+          "args": [
+            "/S"
+          ]
+        }
+      }
+    },
+    {
+      "name": "/s en minúscula y en medio",
+      "input": "C:\\demo\\unins.exe /s /x /S",
+      "expected": {
+        "ok": {
+          "file": "C:\\demo\\unins.exe",
+          "args": [
+            "/x",
+            "/S"
+          ]
+        }
+      }
+    },
+    {
+      "name": "tabuladores, .EXE y unidad en minúscula",
+      "input": "\"d:\\José\\U.EXE\"\t/a \t /B",
+      "expected": {
+        "ok": {
+          "file": "d:\\José\\U.EXE",
+          "args": [
+            "/a",
+            "/B",
+            "/S"
+          ]
+        }
+      }
+    },
+    {
+      "name": "el trim quita el BOM y el espacio duro",
+      "input": "\ufeff\u00a0 C:\\u.exe /a\r\n",
+      "expected": {
+        "ok": {
+          "file": "C:\\u.exe",
+          "args": [
+            "/a",
+            "/S"
+          ]
+        }
+      }
+    },
+    {
+      "name": "rechaza: vacío",
+      "input": "",
+      "expected": {
+        "ok": null
+      }
+    },
+    {
+      "name": "rechaza: solo blancos",
+      "input": " \t\r\n",
+      "expected": {
+        "ok": null
+      }
+    },
+    {
+      "name": "rechaza: una comilla sola",
+      "input": "\"",
+      "expected": {
+        "ok": null
+      }
+    },
+    {
+      "name": "rechaza: comillas vacías",
+      "input": "\"\"",
+      "expected": {
+        "ok": null
+      }
+    },
+    {
+      "name": "rechaza: comillas vacías con /S",
+      "input": "\"\" /S",
+      "expected": {
+        "ok": null
+      }
+    },
+    {
+      "name": "rechaza: corta y con letras fuera de ASCII",
+      "input": "é.ex",
+      "expected": {
+        "ok": null
+      }
+    },
+    {
+      "name": "rechaza: ruta relativa",
+      "input": "unins.exe",
+      "expected": {
+        "ok": null
+      }
+    },
+    {
+      "name": "rechaza: ruta de red",
+      "input": "\\\\server\\share\\unins.exe",
+      "expected": {
+        "ok": null
+      }
+    },
+    {
+      "name": "rechaza: ruta de red con comillas",
+      "input": "\"\\\\server\\share\\unins.exe\"",
+      "expected": {
+        "ok": null
+      }
+    },
+    {
+      "name": "rechaza: sin unidad",
+      "input": "\\demo\\unins.exe",
+      "expected": {
+        "ok": null
+      }
+    },
+    {
+      "name": "rechaza: relativa a la unidad",
+      "input": "C:demo\\unins.exe",
+      "expected": {
+        "ok": null
+      }
+    },
+    {
+      "name": "rechaza: barras normales",
+      "input": "C:/demo/unins.exe",
+      "expected": {
+        "ok": null
+      }
+    },
+    {
+      "name": "rechaza: unidad que no es una letra ASCII",
+      "input": "é:\\unins.exe",
+      "expected": {
+        "ok": null
+      }
+    },
+    {
+      "name": "rechaza: un .bat",
+      "input": "C:\\demo\\unins.bat",
+      "expected": {
+        "ok": null
+      }
+    },
+    {
+      "name": "rechaza: .exe.bat",
+      "input": "C:\\demo\\unins.exe.bat",
+      "expected": {
+        "ok": null
+      }
+    },
+    {
+      "name": "rechaza: otro programa",
+      "input": "cmd /c del C:\\x",
+      "expected": {
+        "ok": null
+      }
+    },
+    {
+      "name": "rechaza: ruta con espacios y sin comillas",
+      "input": "C:\\Program Files\\Demo\\unins.exe",
+      "expected": {
+        "ok": null
+      }
+    },
+    {
+      "name": "rechaza: opción con guiones",
+      "input": "\"C:\\demo\\unins.exe\" --flag",
+      "expected": {
+        "ok": null
+      }
+    },
+    {
+      "name": "rechaza: otra orden detrás",
+      "input": "\"C:\\demo\\unins.exe\" /a & calc",
+      "expected": {
+        "ok": null
+      }
+    },
+    {
+      "name": "rechaza: opción vacía",
+      "input": "\"C:\\demo\\unins.exe\" /",
+      "expected": {
+        "ok": null
+      }
+    },
+    {
+      "name": "rechaza: dos opciones pegadas",
+      "input": "\"C:\\demo\\unins.exe\" /a/b",
+      "expected": {
+        "ok": null
+      }
+    },
+    {
+      "name": "rechaza: opción fuera de ASCII",
+      "input": "\"C:\\demo\\unins.exe\" /ñ",
+      "expected": {
+        "ok": null
+      }
+    },
+    {
+      "name": "rechaza: opción pegada a la comilla",
+      "input": "\"C:\\demo\\unins.exe\"/S",
+      "expected": {
+        "ok": null
+      }
+    },
+    {
+      "name": "rechaza: comilla sin cerrar",
+      "input": "\"C:\\demo\\unins.exe",
+      "expected": {
+        "ok": null
+      }
+    },
+    {
+      "name": "rechaza: opción entre comillas",
+      "input": "\"C:\\demo\\unins.exe\" \"/S\"",
+      "expected": {
+        "ok": null
+      }
+    },
+    {
+      "name": "rechaza: opción con valor",
+      "input": "C:\\demo\\unins.exe /A=1",
+      "expected": {
+        "ok": null
+      }
+    },
+    {
+      "name": "rechaza: salto de línea antes de la opción",
+      "input": "C:\\demo\\unins.exe\n/a",
+      "expected": {
+        "ok": null
+      }
+    },
+    {
+      "name": "rechaza: espacio duro antes de la opción",
+      "input": "C:\\demo\\unins.exe\u00a0/a",
+      "expected": {
+        "ok": null
+      }
+    },
+    {
+      "name": "rechaza: salto de línea entre opciones",
+      "input": "\"C:\\demo\\unins.exe\" /a\r\n/b",
+      "expected": {
+        "ok": null
+      }
+    },
+    {
+      "name": "rechaza: marca bidireccional",
+      "input": "\"C:\\de\u202emo\\unins.exe\"",
+      "expected": {
+        "ok": null
+      }
+    },
+    {
+      "name": "rechaza: salto de línea en la ruta",
+      "input": "\"C:\\de\nmo\\unins.exe\"",
+      "expected": {
+        "ok": null
+      }
+    },
+    {
+      "name": "rechaza: control C0 en la ruta",
+      "input": "C:\\de\u0007mo\\unins.exe",
+      "expected": {
+        "ok": null
+      }
+    },
+    {
+      "name": "rechaza: control C1 en la ruta",
+      "input": "C:\\de\u0085mo\\unins.exe",
+      "expected": {
+        "ok": null
+      }
+    }
+  ],
+  "systemRoot": [
+    {
+      "name": "sin SystemRoot",
+      "input": {},
+      "expected": {
+        "ok": "C:\\Windows"
+      }
+    },
+    {
+      "name": "otra unidad",
+      "input": {
+        "SystemRoot": "D:\\Win"
+      },
+      "expected": {
+        "ok": "D:\\Win"
+      }
+    },
+    {
+      "name": "SYSTEMROOT en mayúsculas",
+      "input": {
+        "SYSTEMROOT": "D:\\Win"
+      },
+      "expected": {
+        "ok": "D:\\Win"
+      }
+    },
+    {
+      "name": "conserva una barra final",
+      "input": {
+        "SystemRoot": "D:\\Win\\\\"
+      },
+      "expected": {
+        "ok": "D:\\Win\\"
+      }
+    },
+    {
+      "name": "normaliza ., .. y /",
+      "input": {
+        "SystemRoot": "c:\\a/.\\b\\..\\..\\..\\Win"
+      },
+      "expected": {
+        "ok": "c:\\Win"
+      }
+    },
+    {
+      "name": "la raíz de la unidad",
+      "input": {
+        "SystemRoot": "D:\\"
+      },
+      "expected": {
+        "ok": "D:\\"
+      }
+    },
+    {
+      "name": ".. en la raíz",
+      "input": {
+        "SystemRoot": "D:\\..\\"
+      },
+      "expected": {
+        "ok": "D:\\"
+      }
+    },
+    {
+      "name": "relativa",
+      "input": {
+        "SystemRoot": "Windows"
+      },
+      "expected": {
+        "ok": "C:\\Windows"
+      }
+    },
+    {
+      "name": "sin unidad",
+      "input": {
+        "SystemRoot": "\\Windows"
+      },
+      "expected": {
+        "ok": "C:\\Windows"
+      }
+    },
+    {
+      "name": "de red",
+      "input": {
+        "SystemRoot": "\\\\server\\share"
+      },
+      "expected": {
+        "ok": "C:\\Windows"
+      }
+    },
+    {
+      "name": "barras normales",
+      "input": {
+        "SystemRoot": "C:/Win"
+      },
+      "expected": {
+        "ok": "C:\\Windows"
+      }
+    },
+    {
+      "name": "con un carácter de control",
+      "input": {
+        "SystemRoot": "D:\\W\nin"
+      },
+      "expected": {
+        "ok": "C:\\Windows"
+      }
+    },
+    {
+      "name": "vacía: no deja pasar a SYSTEMROOT",
+      "input": {
+        "SystemRoot": "",
+        "SYSTEMROOT": "D:\\Win"
+      },
+      "expected": {
+        "ok": "C:\\Windows"
+      }
+    }
+  ],
+  "powershellPath": [
+    {
+      "name": "sin SystemRoot",
+      "input": {},
+      "expected": {
+        "ok": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+      }
+    },
+    {
+      "name": "otra unidad",
+      "input": {
+        "SystemRoot": "D:\\Win"
+      },
+      "expected": {
+        "ok": "D:\\Win\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+      }
+    },
+    {
+      "name": "SYSTEMROOT en mayúsculas",
+      "input": {
+        "SYSTEMROOT": "D:\\Win"
+      },
+      "expected": {
+        "ok": "D:\\Win\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+      }
+    },
+    {
+      "name": "conserva una barra final",
+      "input": {
+        "SystemRoot": "D:\\Win\\\\"
+      },
+      "expected": {
+        "ok": "D:\\Win\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+      }
+    },
+    {
+      "name": "normaliza ., .. y /",
+      "input": {
+        "SystemRoot": "c:\\a/.\\b\\..\\..\\..\\Win"
+      },
+      "expected": {
+        "ok": "c:\\Win\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+      }
+    },
+    {
+      "name": "la raíz de la unidad",
+      "input": {
+        "SystemRoot": "D:\\"
+      },
+      "expected": {
+        "ok": "D:\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+      }
+    },
+    {
+      "name": ".. en la raíz",
+      "input": {
+        "SystemRoot": "D:\\..\\"
+      },
+      "expected": {
+        "ok": "D:\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+      }
+    },
+    {
+      "name": "relativa",
+      "input": {
+        "SystemRoot": "Windows"
+      },
+      "expected": {
+        "ok": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+      }
+    },
+    {
+      "name": "sin unidad",
+      "input": {
+        "SystemRoot": "\\Windows"
+      },
+      "expected": {
+        "ok": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+      }
+    },
+    {
+      "name": "de red",
+      "input": {
+        "SystemRoot": "\\\\server\\share"
+      },
+      "expected": {
+        "ok": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+      }
+    },
+    {
+      "name": "barras normales",
+      "input": {
+        "SystemRoot": "C:/Win"
+      },
+      "expected": {
+        "ok": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+      }
+    },
+    {
+      "name": "con un carácter de control",
+      "input": {
+        "SystemRoot": "D:\\W\nin"
+      },
+      "expected": {
+        "ok": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+      }
+    },
+    {
+      "name": "vacía: no deja pasar a SYSTEMROOT",
+      "input": {
+        "SystemRoot": "",
+        "SYSTEMROOT": "D:\\Win"
+      },
+      "expected": {
+        "ok": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+      }
+    }
+  ],
+  "elevatedArgs": [
+    {
+      "name": "una opción",
+      "input": {
+        "file": "C:\\Users\\a b\\demo.exe",
+        "args": [
+          "/S"
+        ]
+      },
+      "expected": {
+        "ok": [
+          "-NoProfile",
+          "-NonInteractive",
+          "-Command",
+          "$ErrorActionPreference = 'Stop'; try { $p = Start-Process -FilePath 'C:\\Users\\a b\\demo.exe' -ArgumentList '/S' -Verb RunAs -Wait -PassThru } catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 }; if ($null -eq $p -or $null -eq $p.ExitCode) { exit 1 }; exit $p.ExitCode"
+        ]
+      }
+    },
+    {
+      "name": "sin opciones",
+      "input": {
+        "file": "C:\\demo.exe",
+        "args": []
+      },
+      "expected": {
+        "ok": [
+          "-NoProfile",
+          "-NonInteractive",
+          "-Command",
+          "$ErrorActionPreference = 'Stop'; try { $p = Start-Process -FilePath 'C:\\demo.exe' -Verb RunAs -Wait -PassThru } catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 }; if ($null -eq $p -or $null -eq $p.ExitCode) { exit 1 }; exit $p.ExitCode"
+        ]
+      }
+    },
+    {
+      "name": "dos opciones",
+      "input": {
+        "file": "C:\\demo.exe",
+        "args": [
+          "/allusers",
+          "/S"
+        ]
+      },
+      "expected": {
+        "ok": [
+          "-NoProfile",
+          "-NonInteractive",
+          "-Command",
+          "$ErrorActionPreference = 'Stop'; try { $p = Start-Process -FilePath 'C:\\demo.exe' -ArgumentList '/allusers','/S' -Verb RunAs -Wait -PassThru } catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 }; if ($null -eq $p -or $null -eq $p.ExitCode) { exit 1 }; exit $p.ExitCode"
+        ]
+      }
+    },
+    {
+      "name": "dobla la comilla simple",
+      "input": {
+        "file": "C:\\o'brien\\demo.exe",
+        "args": [
+          "/S"
+        ]
+      },
+      "expected": {
+        "ok": [
+          "-NoProfile",
+          "-NonInteractive",
+          "-Command",
+          "$ErrorActionPreference = 'Stop'; try { $p = Start-Process -FilePath 'C:\\o''brien\\demo.exe' -ArgumentList '/S' -Verb RunAs -Wait -PassThru } catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 }; if ($null -eq $p -or $null -eq $p.ExitCode) { exit 1 }; exit $p.ExitCode"
+        ]
+      }
+    },
+    {
+      "name": "dobla U+2018 a U+201B, que PowerShell toma por comillas simples",
+      "input": {
+        "file": "C:\\a\u2019; calc; \u2018\u201a\u201b.exe",
+        "args": []
+      },
+      "expected": {
+        "ok": [
+          "-NoProfile",
+          "-NonInteractive",
+          "-Command",
+          "$ErrorActionPreference = 'Stop'; try { $p = Start-Process -FilePath 'C:\\a\u2019\u2019; calc; \u2018\u2018\u201a\u201a\u201b\u201b.exe' -Verb RunAs -Wait -PassThru } catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 }; if ($null -eq $p -or $null -eq $p.ExitCode) { exit 1 }; exit $p.ExitCode"
+        ]
+      }
+    },
+    {
+      "name": "las comillas dobles tipográficas, $ y ` son literales",
+      "input": {
+        "file": "C:\\\u201c$x\u201d`.exe",
+        "args": []
+      },
+      "expected": {
+        "ok": [
+          "-NoProfile",
+          "-NonInteractive",
+          "-Command",
+          "$ErrorActionPreference = 'Stop'; try { $p = Start-Process -FilePath 'C:\\\u201c$x\u201d`.exe' -Verb RunAs -Wait -PassThru } catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 }; if ($null -eq $p -or $null -eq $p.ExitCode) { exit 1 }; exit $p.ExitCode"
+        ]
+      }
+    },
+    {
+      "name": "rechaza: ruta vacía",
+      "input": {
+        "file": "",
+        "args": [
+          "/S"
+        ]
+      },
+      "expected": {
+        "error": "'': cannot be started with administrator rights"
+      }
+    },
+    {
+      "name": "rechaza: ruta relativa",
+      "input": {
+        "file": "relative.exe",
+        "args": [
+          "/S"
+        ]
+      },
+      "expected": {
+        "error": "'relative.exe': cannot be started with administrator rights"
+      }
+    },
+    {
+      "name": "rechaza: solo la unidad",
+      "input": {
+        "file": "C:\\",
+        "args": [
+          "/S"
+        ]
+      },
+      "expected": {
+        "error": "'C:\\': cannot be started with administrator rights"
+      }
+    },
+    {
+      "name": "rechaza: barras normales",
+      "input": {
+        "file": "C:/demo.exe",
+        "args": [
+          "/S"
+        ]
+      },
+      "expected": {
+        "error": "'C:/demo.exe': cannot be started with administrator rights"
+      }
+    },
+    {
+      "name": "rechaza: ruta de red",
+      "input": {
+        "file": "\\\\server\\demo.exe",
+        "args": [
+          "/S"
+        ]
+      },
+      "expected": {
+        "error": "'\\\\server\\demo.exe': cannot be started with administrator rights"
+      }
+    },
+    {
+      "name": "rechaza: control en la ruta",
+      "input": {
+        "file": "C:\\de\u0007mo.exe",
+        "args": [
+          "/S"
+        ]
+      },
+      "expected": {
+        "error": "'C:\\de\u0007mo.exe': cannot be started with administrator rights"
+      }
+    },
+    {
+      "name": "rechaza: salto de línea en la ruta",
+      "input": {
+        "file": "C:\\de\nmo.exe",
+        "args": [
+          "/S"
+        ]
+      },
+      "expected": {
+        "error": "'C:\\de\nmo.exe': cannot be started with administrator rights"
+      }
+    },
+    {
+      "name": "rechaza: DEL en la ruta",
+      "input": {
+        "file": "C:\\de\u007fmo.exe",
+        "args": [
+          "/S"
+        ]
+      },
+      "expected": {
+        "error": "'C:\\de\u007fmo.exe': cannot be started with administrator rights"
+      }
+    },
+    {
+      "name": "rechaza la opción \"/S; calc\"",
+      "input": {
+        "file": "C:\\demo.exe",
+        "args": [
+          "/S",
+          "/S; calc"
+        ]
+      },
+      "expected": {
+        "error": "installer switches: not plain"
+      }
+    },
+    {
+      "name": "rechaza la opción \"/S'\"",
+      "input": {
+        "file": "C:\\demo.exe",
+        "args": [
+          "/S",
+          "/S'"
+        ]
+      },
+      "expected": {
+        "error": "installer switches: not plain"
+      }
+    },
+    {
+      "name": "rechaza la opción \"S\"",
+      "input": {
+        "file": "C:\\demo.exe",
+        "args": [
+          "/S",
+          "S"
+        ]
+      },
+      "expected": {
+        "error": "installer switches: not plain"
+      }
+    },
+    {
+      "name": "rechaza la opción \"/\"",
+      "input": {
+        "file": "C:\\demo.exe",
+        "args": [
+          "/S",
+          "/"
+        ]
+      },
+      "expected": {
+        "error": "installer switches: not plain"
+      }
+    },
+    {
+      "name": "rechaza la opción \"\"",
+      "input": {
+        "file": "C:\\demo.exe",
+        "args": [
+          "/S",
+          ""
+        ]
+      },
+      "expected": {
+        "error": "installer switches: not plain"
+      }
+    },
+    {
+      "name": "rechaza la opción \"/a/b\"",
+      "input": {
+        "file": "C:\\demo.exe",
+        "args": [
+          "/S",
+          "/a/b"
+        ]
+      },
+      "expected": {
+        "error": "installer switches: not plain"
+      }
+    },
+    {
+      "name": "rechaza la opción \"/ñ\"",
+      "input": {
+        "file": "C:\\demo.exe",
+        "args": [
+          "/S",
+          "/ñ"
+        ]
+      },
+      "expected": {
+        "error": "installer switches: not plain"
+      }
+    },
+    {
+      "name": "rechaza la opción \"/S\\n\"",
+      "input": {
+        "file": "C:\\demo.exe",
+        "args": [
+          "/S",
+          "/S\n"
+        ]
+      },
+      "expected": {
+        "error": "installer switches: not plain"
+      }
+    }
+  ]
+}
