@@ -183,7 +183,9 @@ release de cada versión del marketplace, junto a `gvmarket.exe`.
 - **apt sin terminal:** `apt` no puede preguntar, así que se corre `pkexec apt-get install -y <archivo>` y `pkexec apt-get
   remove -y <paquete>`. Como `-y` se salta la pregunta de apt, antes se simula sin privilegios (`apt-get -s`) y el
   diálogo enseña qué otros paquetes se instalan y se quitan (líneas `Inst` y `Remv`); si la simulación falla, no se
-  sigue. La CLI no cambia: allí pregunta apt.
+  sigue. La CLI no cambia: allí pregunta apt. (Confirmado por la persona el 2026-12-22.)
+- **Tipo cambiado:** instalar o actualizar sobre algo registrado con otro tipo se rechaza (`TypeChanged`): hay que quitarlo
+  antes, o quedaría en el sistema sin rastro. Solo sobre un `script`, que no se puede quitar, `install` pregunta.
 - Un producto `script` no se descarga ni se ejecuta: el resultado lleva sus instrucciones y la orden
   `gvmarket install <id>`. Uno instalado con `gvmarket` se lista, pero la app no lo actualiza ni lo quita.
 
